@@ -120,6 +120,3 @@ Développer un simulateur de billard 2D réaliste, interactif et scientifiquemen
 - **Intégration scientifique :** analyse statistique des impacts
 - **Intégration mathématique :** traitement des données et génération graphique
 
----
-
-## 5 - Partie individuelle

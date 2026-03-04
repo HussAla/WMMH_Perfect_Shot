@@ -1,56 +1,8 @@
-# Modélisation scientifique et mathématique
+# Synthèse et integration modélisation scientifique et mathématique
 
 > #### 420-SF4-RE | Projet d’intégration en sciences, informatique et mathématique
 
-## Le triptyque documentaire
 
-Votre travail de conception se divise en trois documents distincts. Cette structure vise à isoler les concepts pour mieux les approfondir avant de les fusionner. Les documents I et II servent de références théoriques, tandis que le document III assure la cohérence de l'ensemble et prépare le passage vers l'implémentation informatique. L'excellence de la langue et l'usage précis de $\LaTeX$ pour le formalisme mathématique sont exigés pour l'ensemble des livrables.
-
---- 
-
-## Document I : Fondements scientifiques
-
-Ce premier volet documente votre compréhension du ou des phénomènes étudiés, qu'il relève de la physique ou de la chimie. Vous devez y exposer le fruit de vos recherches documentaires pour situer votre projet dans un contexte scientifique réel. Il ne s'agit pas uniquement de lister des lois, mais d'expliquer comment elles s'appliquent à votre problématique spécifique.
-
-Une section cruciale de ce document concerne vos hypothèses de travail. La modélisation exige souvent des simplifications (par exemple, considérer un système comme isolé ou négliger la friction). Vous devez justifier chaque compromis : expliquez pourquoi une variable est négligée et quel est l'impact de ce choix sur la précision finale de votre simulation. Cette transparence démontre votre capacité à évaluer la portée de votre modèle.
-
-Enfin, vous devez produire un lexique scientifique exhaustif. Pour chaque grandeur physique utilisée, vous devez fournir une description précise ainsi qu'une analyse rigoureuse des unités de mesure selon le Système international (SI). Par exemple, si vous utilisez une constante de rappel $k$, vous devez préciser qu'elle s'exprime en $N/m$ ou en $kg \cdot s^{-2}$ après analyse dimensionnelle.
-
-Formellement, ce document doit inclure :
-- Une introduction présentant le contexte scientifique et les objectifs de votre modélisation.
-- * Une section détaillant les hypothèses initiales.
-- * Une section présentant les équations fondamentales et les relations mathématiques qui régissent votre modèle.
-- * Une section élaborant la résolution analytique et/ou numérique de ces équations, avec des démonstrations rigoureuses.
-- Un lexique scientifique avec des descriptions précises et des analyses d'unités pour chaque grandeur utilisée.
-- Une bibliographie complète et correctement formatée selon les normes académiques.
-
-* Ici, la rigueur scientifique prime sur la concision. Vous devez démontrer une compréhension approfondie de votre sujet et justifier chaque étape de votre modélisation avec des arguments solides. De plus, vous devez justifier vos choix et compromis de manière transparente, en expliquant les impacts potentiels sur la précision et la validité de votre modèle.
-
-Ce document peut faire référence au document II si ce dernier présente des éléments mathématiques nécessaires à la compréhension du modèle scientifique. 
-
-## Document II : Fondements mathématiques
-
-Le second document traite de la mathématique soit comme moteur de résolution du modèle scientifique, soit comme discipline autonome (ex: théorie des graphes, cryptographie ou optimisation). Vous devez d'abord positionner clairement le rôle de la mathématique dans votre projet. Si elle est appliquée, montrez comment elle traduit les concepts physiques en un système résoluble. Si elle est autonome, définissez rigoureusement le cadre théorique et les structures mathématiques utilisées.
-
-L'exigence centrale de ce document est la démonstration formelle. Vous devez inclure des preuves mathématiques complètes (dérivation d'une équation, démonstration d'un théorème ou preuve de convergence d'un algorithme). Encore une fois, l'utilisation de $\LaTeX$ sera gage de votre compréhension de la syntaxe mathématique. 
-
-Si votre projet le requiert, le document doit également aborder la transition entre le modèle mathématique continu et sa résolution numérique discrète. Justifiez le choix de vos méthodes (ex: méthode d'Euler vs Runge-Kutta) en discutant de la précision et de la complexité. 
-
-Un lexique mathématique définissant les domaines de définition, les ensembles et les opérateurs complétera ce volet.
-
-Formalement, ce document doit inclure :
-- Une introduction présentant le contexte mathématique et les objectifs de votre modélisation.
-- * Une section détaillant les structures mathématiques utilisées (espaces vectoriels, graphes, etc.).
-- * Une section présentant les démonstrations formelles des résultats mathématiques essentiels à votre projet.
-- * Une section expliquant la transition entre le modèle mathématique continu et sa résolution numérique, avec une justification des méthodes choisies.
-- Un lexique mathématique avec des définitions précises pour chaque concept utilisé.
-- Une bibliographie complète et correctement formatée selon les normes académiques.
-
-* La rigueur mathématique est essentielle. Vous devez démontrer une compréhension approfondie des concepts mathématiques et justifier chaque étape de vos démonstrations avec des arguments solides. 
-
-Encore une fois, ce document peut faire référence au document I si ce dernier présente des éléments scientifiques nécessaires à la compréhension ou à la contextualisation du modèle mathématique.
-
-## Document III : Synthèse et intégration
 
 Le dernier document est la synthèse de votre travail. Il doit présenter une vision d'ensemble de votre projet, en montrant comment les éléments scientifiques et mathématiques s'articulent pour répondre à la problématique posée. Vous exposez uniquement les résultats finaux de vos modélisations, sans répéter les démonstrations ou les analyses détaillées des documents précédents. L'objectif est de présenter le projet dans sa globalité tout en mettant l'emphase sur les éléments clés issus de votre effort de modélisation.
 

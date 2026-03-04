@@ -1,4 +1,4 @@
-# Modélisation scientifique et mathématique
+# Modélisation mathématique
 
 > #### 420-SF4-RE | Projet d’intégration en sciences, informatique et mathématique
 
@@ -25,22 +25,6 @@ Formalement, ce document doit inclure :
 
 Encore une fois, ce document peut faire référence au document I si ce dernier présente des éléments scientifiques nécessaires à la compréhension ou à la contextualisation du modèle mathématique.
 
-## Document III : Synthèse et intégration
-
-Le dernier document est la synthèse de votre travail. Il doit présenter une vision d'ensemble de votre projet, en montrant comment les éléments scientifiques et mathématiques s'articulent pour répondre à la problématique posée. Vous exposez uniquement les résultats finaux de vos modélisations, sans répéter les démonstrations ou les analyses détaillées des documents précédents. L'objectif est de présenter le projet dans sa globalité tout en mettant l'emphase sur les éléments clés issus de votre effort de modélisation.
-
-Il faut construire un discours narratif qui explique comment les différentes parties du projet s'imbriquent pour atteindre les objectifs fixés. On désire une synthèse claire, concise, rigoureuse et actionnable. 
-
-Ce document agit comme un pont entre la théorie et la conception logicielle. Il ne répète pas les documents précédents, mais expose comment ils s'articulent pour répondre aux objectifs du projet. 
-
-Formellement, ce document doit inclure :
-- Une introduction présentant une synthèse du projet et les objectifs atteints.
-- Une section présentant les résultats finaux de votre modélisation, en mettant l'emphase sur les éléments clés issus de votre effort de modélisation.
-- Une section expliquant comment les éléments scientifiques et mathématiques s'articulent pour répondre à la problématique posée.
-- Si pertinent, quels sont les compromis faits au modèle final et quels sont les impacts.
-- Une conclusion qui résume les points clés et ouvre sur les perspectives d'amélioration ou d'extension du projet.
-
-Ce document doit abondamment référencer les documents I et II pour éviter toute redondance. Il doit être rédigé de manière à ce que le lecteur puisse comprendre la logique d'ensemble du projet sans avoir à plonger dans les détails techniques, tout en offrant des références précises pour ceux qui souhaitent approfondir.
 
 ## Normes sur ces documents
 

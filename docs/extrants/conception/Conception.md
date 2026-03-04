@@ -11,7 +11,7 @@
 * **Interface graphique (GUI) :** Qt (PySide6)
 
 ### Bibliothèques utilitaires
-Certaines parties du modèle comme les calculs des collisions seront écrites en C++ et complilées par la suite en Python. Ceci permettra d'optimiser la performance si nécessaire
+Certaines parties du modèle, comme les calculs des collisions, seront écrites en C++ et complilées par la suite avec Python. Ceci permettra d'optimiser la performance si nécessaire
 
 ## Architecture logicielle (UML)
 
@@ -34,10 +34,10 @@ Votre diagramme doit être professionnel et inclure :
 ![Nouvelle Partie - Étape 1](<Screenshot 2026-03-04 020914.png>)
 ![Nouvelle Partie - Étape 2](<Screenshot 2026-03-04 021901.png>)
 ![Charger une Partie](<Screenshot 2026-03-04 020949.png>)
-![Créer un Profil](<Screenshot 2026-03-04 020931.png>)
+![Créer un Profil](<Screenshot 2026-03-04 074401.png>)
 ![Déroulement de la Partie](<Screenshot 2026-03-04 021007.png>)
 ![Menu Pause](<Screenshot 2026-03-04 021015.png>)
-![Menu Réglages](<Screenshot 2026-03-04 021203.png>)
+![Menu Réglages](<Screenshot 2026-03-04 070056.png>)
 ![Sauvegarder une Partie](<Screenshot 2026-03-04 021413.png>)
 ![Fin de la Partie](<Screenshot 2026-03-04 021232.png>)
 
