@@ -1,8 +1,6 @@
-# Document I : Fondements Scientifiques - Le Coup Parfait
+## 1. Introduction
 
-## 1. Introduction : L'univers du billard en équations
-
-Le billard est souvent approximer pour avoir une vitesse de jeux agréable. Le projet **Le Coup Parfait** ne se contente pas de produire un jeux ; il simule la vie d'une bille qui glisse, tourne, entre en collision et peut-être même saute.
+Le billard est souvent approximer pour avoir une vitesse de jeux agréable. Notre projet ne se contente pas de produire un jeux ; il simule la vie d'une bille qui glisse, tourne, entre en collision et peut-être même saute.
 
 L'objectif de ce document est de détailler comment nous traduisons les lois de la physique en Python, en passant par la gestion du mouvement en 3D et la complexité microscopique des chocs.
 
@@ -22,7 +20,7 @@ Pour qu'un ordinateur puisse calculer 60 images par seconde, nous devons faire d
 
 ### 3.1. Constat
 
-Une bille de billard ne fait pas que se déplacer ($translation$), elle pivote sur elle-même ($rotation$).
+Une bille de billard ne fait pas que se déplacer (translation), elle pivote sur elle-même (rotation).
 
 * **La Translation :** C'est le centre de la bille qui avance. Elle est régie par la deuxième loi de Newton : $F = m \cdot a$.
 * **La Rotation :** C'est l'effet (le "spin"). Elle est régie par le moment d'inertie $I$. Pour une sphère, $I = \frac{2}{5} m R^2$.
@@ -35,7 +33,7 @@ La  **vitesse de glissement** est la vitesse de la boule qui intègre la vitesse
 $$\vec{u} = \vec{v} + \vec{\omega} \times (-R\vec{k})$$
 
 
-Le tapis "frotte" contre ce glissement, ce qui finit par transformer le glissement en **roulement pur**. C'est ce qui fait qu'une bille finit toujours par avancer normalement après un effet.
+Le tapis "frotte" contre ce glissement, ce qui finit par transformer le glissement en roulement pur. C'est ce qui fait qu'une bille finit toujours par avancer normalement après un effet.
 
 ---
 
@@ -43,7 +41,7 @@ Le tapis "frotte" contre ce glissement, ce qui finit par transformer le glisseme
 
 ### 4.1. La dimension verticale ($v_z > 0$)
 
-Dans "Le Coup Parfait", si vous frappez la bille avec une inclinaison vers le bas, la force de réaction du tapis peut projeter la bille en l'air (Jump Shot).
+Dans notre projet, si vous frappez la bille avec une inclinaison vers le bas, la force de réaction du tapis peut projeter la bille en l'air (Jump Shot).
 
 * **En l'air :** La bille suit une parabole parfaite. On ignore le tapis. Seule la gravité $g$ tire la bille vers le bas.
 * **L'impact :** Quand la bille retombe, elle perd de l'énergie verticale selon un coefficient de restitution, mais conserve une grande partie de sa rotation.
@@ -60,17 +58,11 @@ $J$ est l'impulsion qui change instantanément la direction des deux billes.
 
 ### 4.3. Analyse de Déformation Plastique Complète
 
-Pour un réalisme extrême, nous ne considérons pas les billes comme des points. Lors du choc, les billes se compriment légèrement (de l'ordre du micromètre).
+Pour le réalisme, nous ne considérons pas les billes comme des points. Lors du choc, les billes se compriment légèrement (de l'ordre du micromètre).
 
 1. **Phase de compression :** L'énergie cinétique se transforme en énergie potentielle élastique.
 2. **Phase de restitution :** La bille reprend sa forme et repousse l'autre.
-3. **Perte plastique :** Une partie de l'énergie est perdue en chaleur et en vibrations (le "clac" du billard). Nous utilisons le modèle de **Hertz** pour calculer la surface de contact circulaire et la pression exercée, ce qui permet de simuler des chocs plus "mous" ou "secs" selon le matériau choisi.
-
----
-
-## 5. Résolution Numérique : Le "Cerveau" Python
-
-Le moteur physique utilise l'algorithme **Runge-Kutta 4 (RK4)**. Au lieu de calculer la position une seule fois par image, il divise chaque micro-seconde en 4 étapes pour prédire la courbe de la bille avec une précision de $99,9\%$. Cela permet d'éviter que les billes ne "traversent" les bandes ou les autres billes lors de vitesses élevées.
+3. **Perte plastique :** Une partie de l'énergie est perdue en chaleur et en vibrations (le "clac" du billard). Nous utilisons le modèle de Hertz pour calculer la surface de contact circulaire et la pression exercée, ce qui permet de simuler des chocs plus "mous" ou "secs" selon le matériau choisi.
 
 ---
 
