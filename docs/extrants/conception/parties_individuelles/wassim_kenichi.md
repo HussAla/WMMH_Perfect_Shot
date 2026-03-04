@@ -10,7 +10,7 @@ interface graphique du simulateur de billard
 
 ### Description
 je suis responsable de créer l’interface du simulateur en python avec pyside6 (notamment l'affichage de la table de billard).  
-je dois afficher la table, les boules, les trajectoires et permettre à l’utilisateur de choisir l’angle et la puissance du tir.  
+je dois afficher la table, les boules, les trajectoires.
 je m’assure aussi que l’interface fonctionne bien avec le moteur physique du projet.
 
 ### Limites
