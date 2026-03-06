@@ -32,7 +32,7 @@ Votre diagramme doit être professionnel et inclure :
 
 ![Menu Principal](<Screenshot 2026-03-04 020906.png>)
 ![Nouvelle Partie - Étape 1](<Screenshot 2026-03-04 020914.png>)
-![Nouvelle Partie - Étape 2](<Screenshot 2026-03-04 021901.png>)
+![Nouvelle Partie - Étape 2](image-1.png)
 ![Charger une Partie](<Screenshot 2026-03-04 020949.png>)
 ![Créer un Profil](<Screenshot 2026-03-04 074401.png>)
 ![Déroulement de la Partie](<Screenshot 2026-03-04 021007.png>)
@@ -40,6 +40,7 @@ Votre diagramme doit être professionnel et inclure :
 ![Menu Réglages](<Screenshot 2026-03-04 070056.png>)
 ![Sauvegarder une Partie](<Screenshot 2026-03-04 021413.png>)
 ![Fin de la Partie](<Screenshot 2026-03-04 021232.png>)
+![FlowChart](<Screenshot 2026-03-05 153911.png>)
 
 Votre interface doit minimalement inclure et démontrer :
 - **Saisie de champs :** Une zone de saisie pour au moins chacun de ces types de données :
