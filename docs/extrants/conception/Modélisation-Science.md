@@ -1,88 +1,173 @@
-# Modélisation scientifique
-
-> #### 420-SF4-RE | Projet d’intégration en sciences, informatique et mathématique
-
 ## 1. Introduction
 
-Le billard est souvent approximer pour avoir une vitesse de jeux agréable. Notre projet ne se contente pas de produire un jeux ; il simule la vie d'une bille qui glisse, tourne, entre en collision et peut-être même saute.
-
-L'objectif de ce document est de détailler comment nous traduisons les lois de la physique en Python, en passant par la gestion du mouvement en 3D et la complexité microscopique des chocs.
+Le billard est souvent approximer pour avoir une vitesse de jeux agréable. Notre projet ne se contente pas de produire un jeux ; il simule de manière réaliste le comportement d'une boule sur le tapis.
+L'objectif de ce document est de détailler l'aspect physique du projet en passant par le déplacement des boules dans l'espace 2D du tapis et la transmission d'énergie au niveau microscopique entre les boules en jeux. Le défi est de choisir la bonne méthode d'intégration pour simuler de manière réaliste les collisions entre les 16  boules sur le tapis. Deux méthodes éfficaces du point de vue de la conservation énergétique s'offre à nous. La charge de calcul est cependant différente entre les méthodes au même sens que la précision l'est aussi. Nous avons aussi un défi à relever qui concerne les collisions multiples (tunneling).
 
 ---
 
 ## 2. Hypothèses de Travail :
 
-Pour qu'un ordinateur puisse calculer 60 images par seconde, nous devons faire des choix. Voici nos compromis :
+Pour qu'un ordinateur puisse calculer dans un temps raisonnable, nous devons faire des choix. Voici nos compromis :
 
-* **Isotropie du tapis :** Nous considérons que le tapis a la même résistance partout. En réalité, l'usure crée des zones plus rapides, mais nous privilégions ici la prédictibilité du tir pro.
+* **Usure du tapis :** Nous considérons que le tapis a la même résistance partout. En réalité, l'usure crée des zones plus rapides, mais nous allons ignorer ce détail.
 * **Négligence de l'air :** À la vitesse d'une bille ($< 36 \text{ km/h}$), l'air n'offre presque aucune résistance. Nous l'ignorons pour libérer de la puissance de calcul.
-* **Modèle de déformation plastique :** Contrairement aux modèles basiques qui disent "la bille rebondit", nous intégrons une analyse de la perte d'énergie interne lors du choc (voir section 4.3).
+* **Espace 2D :** Nous allons restreindre l'espace à un environnement 2D pour augmenter la vitesse de calculs.
+
+* **Intéraction entre les objets :** Contrairement aux modèles basiques qui disent "la bille rebondit", nous abordons les collisions du point de vue de la mécanique moléculaire.
 
 ---
 
-## 3. Le Mouvement de la Bille (Mécanique de Newton-Euler)
-
-### 3.1. Constat
-
-Une bille de billard ne fait pas que se déplacer (translation), elle pivote sur elle-même (rotation).
-
-* **La Translation :** C'est le centre de la bille qui avance. Elle est régie par la deuxième loi de Newton : $F = m \cdot a$.
-* **La Rotation :** C'est l'effet (le "spin"). Elle est régie par le moment d'inertie $I$. Pour une sphère, $I = \frac{2}{5} m R^2$.
-
-### 3.2. Le Glissement :
-
-La  **vitesse de glissement** est la vitesse de la boule qui intègre la vitesse angulaire et la vitesse angulaire ainsi que l'influence du tapis sur la boule. Cette vitesse est noté $\vec{u}$ :
+## 3. Le Mouvement de la Bille
 
 
-$$\vec{u} = \vec{v} + \vec{\omega} \times (-R\vec{k})$$
+### Constat
+
+La méthode d'intégration de Euler n'est pas super pour conserver l'énergie à long terme car elle mène à des divergences énergitiques à long terme. C'est pour cela que nous allons aborder le projet selon deux approches: la méthode de verlet pour une simulation rapide mais moins précise et la méthode de Runge-Kutta d'ordre 4 (RK4) pour une simulation plus précise, mais une charge de calcul plus importante.
 
 
-Le tapis "frotte" contre ce glissement, ce qui finit par transformer le glissement en roulement pur. C'est ce qui fait qu'une bille finit toujours par avancer normalement après un effet.
+
+
+## **Intégration par Verlet**
+
+### Description
+
+L'intégration de Verlet est une méthode qui analyse directement le changement de position selon la formule:
+$$x_{n+1} \approx 2x_n(t) - x_n(t - \Delta t) + a(t)\Delta t^2$$
+
+ou $x$ est la position, $t$ est le tempt et $a$ est l'accélération.
+
+**Lors d'un déplacement:** 
+$$\text{Accélération} = F_f / m$$
+
+**Lors de l'impulsion initiale:** 
+$$\text{Accélération} = F_{imp} / m$$
+
+**Lors d'un contact:** 
+$$\text{Accélération} = F_{k} / m$$
+
+
+
+
+
+## **Intégration par Runge-Kutta (RK4)**
+
+### Description
+
+La méthode Runge-Kutta d'ordre 4 permet d'évaluer la variation d'un système en prenant la moyenne pondéré de 4 estimation de $t$ au sein de chaque $dt$. La logique mathématique de cette méthode sera expliquer dans le document **Modélisation-Math.md**, mais il serait pertinent de mentionner que RK4 appellera une fonction $f(t, Y)$ ou $t$ est le temps et $Y$ est l'état actuel qui détermine la position pour un $t$ donné.
+
+### **Définition physique de $f(t, Y)$ dans RK4**
+
+#### **1. L'État du Système ($Y$)**
+
+Dans RK4, on ne traite pas la position seule. On regroupe toutes les données physiques d'une bille dans un vecteur d'état $Y$. Pour une bille de billard en 2D, cet état contient quatre valeurs :
+* **Positions :** $x$ (horizontale) et $y$ (verticale).
+
+* **Vitesses :** $v_x$ et $v_y$.
+$$Y = \begin{pmatrix} x \\ y \\ v_x \\ v_y \end{pmatrix}$$
+
+#### **2. La Fonction de Variation ($f$)**
+
+La fonction $f(t, Y)$ représente la **dérivée** de l'état par rapport au temps. Son rôle physique est de transformer l'état actuel en "mouvement futur".
+* La dérivée de la **position** est la **vitesse**.
+* La dérivée de la **vitesse** est l'**accélération** (causée par la friction du tapis).
+$$f(t, Y) = \begin{pmatrix} v_x \\ v_y \\ a_x \\ a_y \end{pmatrix}$$
+
+
+---
+# **Modélisation de la Collision : Approche par Interaction Moléculaire**
+
+Notre modèle aborde les collisions non pas comme des événements instantanés, mais comme une interaction continue au niveau moléculaire. En considérant le comportement de "ressort" des atomes, nous simulons la déformation physique des boules. Cette approche permet d'intégrer avec précision la perte d'énergie sonore et thermique ainsi que le transfert complexe de rotation (spin).
+
+#### **1. La Force de Compression Normale (Modèle de Kelvin-Voigt)**
+
+Lors de l'impact, les molécules se compriment. Nous modélisons cette résistance par une force normale $F_n$ qui dépend de l'interpénétration $\delta$ des deux boules :
+
+$$F_n = k \delta + c \dot{\delta}$$
+
+* **Le terme élastique ($k \delta$) :** Représente la raideur moléculaire (Loi de Hooke). Plus les molécules sont compressées, plus la force de rappel est grande.
+* **Le terme de dissipation ($c \dot{\delta}$) :** Représente l'amortissement interne. C'est ici que l'énergie est convertie en vibrations sonores et en énergie thermique. La vitesse de compression $\dot{\delta}$ détermine la part d'énergie cinétique qui ne sera pas restituée après le choc.
+
+#### **2. Friction de Surface et Transfert de Spin**
+
+À l'instant du contact, les surfaces des boules ne glissent pas parfaitement l'une sur l'autre ; elles interagissent via une force de friction tangentielle $F_t$. Cette force est responsable de l'échange de vitesse angulaire (spin).
+
+La force de friction dépend de la vitesse relative au point de contact ($\vec{v}_{rel}$) et du coefficient de friction moléculaire $\mu$ :
+
+
+$$F_t = \mu F_n$$
+
+#### **3. Création du Moment de Force ($\tau$)**
+
+Cette force tangentielle $F_t$, appliquée à la périphérie de la boule, crée un **moment de force** (ou couple) qui modifie directement l'accélération angulaire de la bille.
+
+Le moment de force est calculé par le produit vectoriel entre le rayon de la bille et la force de friction :
+
+
+$$\tau = R \times F_t$$
+
+#### **4. Équations de mouvement résultantes**
+
+Pour prévoir le changement de trajectoire et de rotation, nous utilisons la relation fondamentale de la dynamique pour les corps en rotation :
+
+* **Accélération linéaire :** $a = \frac{\sum F}{m}$ (incluant $F_n$ et $F_t$).
+* **Accélération angulaire :** $\alpha = \frac{\tau}{I}$ (où $I = \frac{2}{5} m R^2$ est le moment d'inertie d'une sphère pleine).
+
+---
+# **Modélisation du frottement du tapis**
+
+Le tapis de billard exerce une force de résistance qui dépend de l'état cinétique de la boule. On distingue deux types de frottements qui agissent simultanément ou successivement pour ralentir le mouvement.
+
+#### **1. Le Frottement Glissant (Coup initial)**
+
+Lorsqu'une queue de billard frappe la boule, celle-ci commence souvent par "glisser" sur le tapis avant de se mettre à rouler naturellement. Durant cette phase, la vitesse au point de contact avec le tapis n'est pas nulle.
+
+* **Force de frottement cinétique :** $F_g = \mu_c \cdot m \cdot g$
+* **Direction :** Toujours opposée au vecteur vitesse relative du point de contact.
+* **Effet :** Cette force réduit la vitesse linéaire ($v$) tout en augmentant la vitesse angulaire ($\omega$) par création d'un moment de force, jusqu'à ce que la condition de roulement pur soit atteinte.
+
+#### **2. La Condition de Roulement Pur**
+
+La transition s'arrête lorsque la vitesse du point de contact avec le tapis devient nulle. Mathématiquement, cela se produit quand :
+
+
+$$v = R \cdot \omega$$
+
+
+À cet instant précis, la boule ne "griffe" plus le tapis ; elle roule parfaitement. Le frottement glissant disparaît au profit d'une force beaucoup plus faible : la résistance au roulement.
+
+#### **3. La Résistance au Roulement**
+
+Une fois que la boule roule, elle continue de ralentir jusqu'à l'arrêt complet. Ce phénomène est dû à la micro-déformation du tapis (le "creux" que la boule forme sous son poids).
+
+* **Modélisation :** On utilise un coefficient de résistance au roulement $\mu_r$.
+* **Force résultante :** $F_r = \mu_r \cdot m \cdot g$
+* **Physique du tapis :** Un tapis "rapide" aura un $\mu_r$ très faible, tandis qu'un tapis épais ou usé ralentira la boule beaucoup plus vite.
+
+#### **4. Dissipation de l'Énergie (Modèle de décélération)**
+
+Pour prévoir l'arrêt de la boule, nous appliquons une décélération constante qui combine ces effets :
+
+1. **Phase de glissement :** Décélération forte.
+2. **Phase de roulement :** Décélération faible.
 
 ---
 
-## 4. Modélisation Avancée : Sauts et Collisions
+#### **Variables clés pour le modèle :**
 
-### 4.1. La dimension verticale ($v_z > 0$)
-
-Dans notre projet, si vous frappez la bille avec une inclinaison vers le bas, la force de réaction du tapis peut projeter la bille en l'air (Jump Shot).
-
-* **En l'air :** La bille suit une parabole parfaite. On ignore le tapis. Seule la gravité $g$ tire la bille vers le bas.
-* **L'impact :** Quand la bille retombe, elle perd de l'énergie verticale selon un coefficient de restitution, mais conserve une grande partie de sa rotation.
-
-### 4.2. Collision Bille-Bille : L'impulsion
-
-Lorsqu'une bille en touche une autre, elles échangent une quantité de mouvement. Nous calculons le vecteur normal $\vec{n}$ (la ligne passant par les deux centres).
-
-
-$$J = \frac{-(1 + e)v_{relative}}{\frac{1}{m_1} + \frac{1}{m_2}}$$
-
-
-$J$ est l'impulsion qui change instantanément la direction des deux billes.
-
-### 4.3. Analyse de Déformation Plastique Complète
-
-Pour le réalisme, nous ne considérons pas les billes comme des points. Lors du choc, les billes se compriment légèrement (de l'ordre du micromètre).
-
-1. **Phase de compression :** L'énergie cinétique se transforme en énergie potentielle élastique.
-2. **Phase de restitution :** La bille reprend sa forme et repousse l'autre.
-3. **Perte plastique :** Une partie de l'énergie est perdue en chaleur et en vibrations (le "clac" du billard). Nous utilisons le modèle de Hertz pour calculer la surface de contact circulaire et la pression exercée, ce qui permet de simuler des chocs plus "mous" ou "secs" selon le matériau choisi.
-
+* **$\mu_c$ :** Coefficient de friction cinétique.
+* **$\mu_r$ :** Coefficient de résistance au roulement.
+* **$R$ :** Rayon de la boule.
+* **$m$ :** Masse de la boule.
+* **$g$ :** Accélération de la pesanteur ($9.81 \text{ m/s}^2$).
 ---
+## Bibliographie
+ **Articles et sources en ligne:**
+- [Wikipédia. (2021). Intégration de Verlet.](https://fr.wikipedia.org/wiki/Int%C3%A9gration_de_Verlet)
+- [Wikipédia. (2026). Méthode Runge-Kutta](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
+- [Wikipédia. (2022). Physique du billard](https://fr.wikipedia.org/wiki/Physique_du_billard)
 
-## 6. Lexique des Grandeurs Physiques
+**Discussion avec une intelligence artificielle:**
 
-| Terme | Symbole | Unité (SI) | Explication simple |
-| --- | --- | --- | --- |
-| **Vitesse Linéaire** | $\vec{v}$ | $m/s$ | La vitesse de déplacement sur la table. |
-| **Vitesse Angulaire** | $\vec{\omega}$ | $rad/s$ | La vitesse de rotation (l'effet). |
-| **Coefficient de Restitution** | $e$ | sans unité | Le "rebond". $1$ = parfait, $0$ = s'arrête net. |
-| **Friction Cinétique** | $\mu_c$ | sans unité | La "rugosité" du tapis qui ralentit la bille. |
-| **Moment d'Inertie** | $I$ | $kg \cdot m^2$ | La difficulté à faire tourner la bille sur elle-même. |
-| **Impulsion** | $J$ | $N \cdot s$ | La "poussée" subie pendant un choc très bref. |
+Google Gemini (3 Flash).
 
----
-
-
-
-
+ Structuration des concepts de mécanique moléculaire (Kelvin-Voigt), définition du vecteur d'état pour l'intégration RK4 et clarification sur la transition glissement-roulement sur un tapis de billard. Consulté le 2 mars 2026.
