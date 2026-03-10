@@ -15,18 +15,7 @@ Certaines parties du modèle, comme les calculs des collisions, seront écrites 
 
 ## Architecture logicielle (UML)
 
-Vous devez produire un diagramme de classes UML complet, professionnel et détaillé. Ce diagramme doit représenter la structure logique de votre programme, en mettant l'accent sur les classes du **modèle**. 
-
-> **Attention** : Les classes liées à l'interface utilisateur (fenêtres, boutons, widgets) ne **doivent pas** être incluses dans le diagramme de classes. 
->
-> L'objectif est de mettre en lumière la logique applicative, les structures de données et les algorithmes de calcul, indépendamment de l'interaction avec l'utilisateur.
-
-Votre diagramme doit être professionnel et inclure :
-- Les attributs (avec types) ainsi que les opérations (avec paramètres et types de retour).
-- L'identification claire des propriétés Python (avec la notation enseignée).
-- L'affichage clair des concepts supplémentaires comme les méthodes et classes abstraites ainsi que les membres statiques, etc. 
-- Les relations de dépendance, d'agrégation, de composition, d'héritage et autres.
-- Une organisation visuelle facilitant la lecture des flux de données.
+![UML](UML_Integration.png)
 
 ## Interface utilisateur (GUI)
 
