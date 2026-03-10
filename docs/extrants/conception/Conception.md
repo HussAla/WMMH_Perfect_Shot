@@ -54,9 +54,9 @@ Votre interface doit minimalement inclure et démontrer :
   
 - **Affichage :** Une zone dédiée à l'affichage de résultats ou d'informations pour chacune de ces considérations :
   
-    - La barre de puissance du coup de la queue sera affichée à l'aide d'un _custom drawing_ qui se mettra à jour dynamiquement
+    - Dessin Personalisé : Le jeu de billard, c'est à dire le mouvement des balles, leur rotation, leur collisions et les autres éléments de jeu comme la queue et la table seront affichés à l'aide d'un dessin personalisé (_custom drawing_) qui sera mis à jour dynamiquement
   
-    - À la fin de la partie, une carte de chaleur (_heatmap_) de tous les coups frappés pendant la partie et de l'intensité de ceux-ci à chaque point sur la table sera affiché dans un graphique
+    - Graphique Technique : À la fin de la partie, une carte de chaleur (_heatmap_) de tous les coups frappés pendant la partie et de l'intensité de ceux-ci à chaque point sur la table sera affiché dans un graphique
 
 ## Gestion des données persistantes
 

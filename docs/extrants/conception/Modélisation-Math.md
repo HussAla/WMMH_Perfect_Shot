@@ -61,14 +61,12 @@ $$Y_{n+1} = Y_n + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)$$
 
 ## Bibliographie
  **Articles et sources en ligne:**
-- [Wikipédia. (2021). Intégration de Verlet.](https://fr.wikipedia.org/wiki/Int%C3%A9gration_de_Verlet)
-- [Wikipédia. (2026). Méthode Runge-Kutta](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
-- [Wikipédia. (2025). Espace euclidien](https://fr.wikipedia.org/wiki/Espace_euclidien)
+- Wikipédia. (2021). Intégration de Verlet. [🡥](https://fr.wikipedia.org/wiki/Int%C3%A9gration_de_Verlet)
+- Wikipédia. (2026). Méthode Runge-Kutta. [🡥](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
+- Wikipédia. (2025). Espace euclidien. [🡥](https://fr.wikipedia.org/wiki/Espace_euclidien)
 
 **Discussion avec une intelligence artificielle:**
 
 Google Gemini (3 Flash).
 
 - Mise en forme LaTeX et vérification des concepts. Consulté le 8 mars 2026
-
----

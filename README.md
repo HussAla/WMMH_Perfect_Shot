@@ -7,8 +7,8 @@ Jeu de Billard Réaliste en 2D
 | Nom, Prénom | Adresse courriel | Responsabilité attitrée |
 |-------------|------------------|------------------------|
 | Alawieh, Hussein | husseinlego@gmail.com | Mathématique |
-| Maazoun, Mohamed | mohamed_maazoun@hotmail.com | Gestion | 
-| Kenichi, Wassim | wassimkenichi@gmail.com | Informatique |
 | Godard, Mickael | mickgodard@gmail.com | Physique |
+| Kenichi, Wassim | wassimkenichi@gmail.com | Informatique |
+| Maazoun, Mohamed | mohamed_maazoun@hotmail.com | Gestion | 
 
 # Autres sections à ajouter à votre discrétion

@@ -1,7 +1,10 @@
+# Modélisation Scientifique
+
+> #### 420-SF4-RE | Projet d’intégration en sciences, informatique et mathématique
+> 
 ## 1. Introduction
 
-Le billard est souvent approximer pour avoir une vitesse de jeux agréable. Notre projet ne se contente pas de produire un jeux ; il simule de manière réaliste le comportement d'une boule sur le tapis.
-L'objectif de ce document est de détailler l'aspect physique du projet en passant par le déplacement des boules dans l'espace 2D du tapis et la transmission d'énergie au niveau microscopique entre les boules en jeux. Le défi est de choisir la bonne méthode d'intégration pour simuler de manière réaliste les collisions entre les 16  boules sur le tapis. Deux méthodes éfficaces du point de vue de la conservation énergétique s'offre à nous. La charge de calcul est cependant différente entre les méthodes au même sens que la précision l'est aussi. Nous avons aussi un défi à relever qui concerne les collisions multiples (tunneling).
+Le billard est souvent approximé pour avoir une vitesse de jeu agréable. Notre projet ne se contente pas de produire un jeu; il simule de manière réaliste le comportement d'une boule sur le tapis. L'objectif de ce document est de détailler l'aspect physique du projet en passant par le déplacement des boules dans l'espace 2D du tapis et la transmission d'énergie au niveau microscopique entre les boules en jeu. Le défi est de choisir la bonne méthode d'intégration pour simuler de manière réaliste les collisions entre les 16  boules sur le tapis. Deux méthodes éfficaces du point de vue de la conservation énergétique s'offre à nous. La charge de calcul est cependant différente entre les méthodes au même sens que la précision l'est aussi. Nous avons aussi un défi à relever qui concerne les collisions multiples (tunneling).
 
 ---
 
@@ -22,7 +25,7 @@ Pour qu'un ordinateur puisse calculer dans un temps raisonnable, nous devons fai
 
 ### Constat
 
-La méthode d'intégration de Euler n'est pas super pour conserver l'énergie à long terme car elle mène à des divergences énergitiques à long terme. C'est pour cela que nous allons aborder le projet selon deux approches: la méthode de verlet pour une simulation rapide mais moins précise et la méthode de Runge-Kutta d'ordre 4 (RK4) pour une simulation plus précise, mais une charge de calcul plus importante.
+La méthode d'intégration de Euler n'est pas idéale pour conserver l'énergie à long terme car elle mène à des divergences énergitiques. C'est pour cela que nous allons aborder le projet selon deux approches: la méthode de verlet pour une simulation rapide mais moins précise et la méthode de Runge-Kutta d'ordre 4 (RK4) pour une simulation plus précise, mais une charge de calcul plus importante.
 
 
 
@@ -53,7 +56,7 @@ $$\text{Accélération} = F_{k} / m$$
 
 ### Description
 
-La méthode Runge-Kutta d'ordre 4 permet d'évaluer la variation d'un système en prenant la moyenne pondéré de 4 estimation de $t$ au sein de chaque $dt$. La logique mathématique de cette méthode sera expliquer dans le document **Modélisation-Math.md**, mais il serait pertinent de mentionner que RK4 appellera une fonction $f(t, Y)$ ou $t$ est le temps et $Y$ est l'état actuel qui détermine la position pour un $t$ donné.
+La méthode Runge-Kutta d'ordre 4 permet d'évaluer la variation d'un système en prenant la moyenne pondéré de 4 estimation de $t$ au sein de chaque $dt$. La logique mathématique de cette méthode est expliquée en détails dans le document **Modélisation-Math.md**, mais il est pertinent de mentionner que RK4 appellera une fonction $f(t, Y)$ ou $t$ est le temps et $Y$ est l'état actuel qui détermine la position pour un temps $t$ donné.
 
 ### **Définition physique de $f(t, Y)$ dans RK4**
 
@@ -162,9 +165,9 @@ Pour prévoir l'arrêt de la boule, nous appliquons une décélération constant
 ---
 ## Bibliographie
  **Articles et sources en ligne:**
-- [Wikipédia. (2021). Intégration de Verlet.](https://fr.wikipedia.org/wiki/Int%C3%A9gration_de_Verlet)
-- [Wikipédia. (2026). Méthode Runge-Kutta](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
-- [Wikipédia. (2022). Physique du billard](https://fr.wikipedia.org/wiki/Physique_du_billard)
+- Wikipédia. (2021). Intégration de Verlet. [🡥](https://fr.wikipedia.org/wiki/Int%C3%A9gration_de_Verlet)
+- Wikipédia. (2026). Méthode Runge-Kutta. [🡥](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
+- Wikipédia. (2022). Physique du billard. [🡥](https://fr.wikipedia.org/wiki/Physique_du_billard)
 
 **Discussion avec une intelligence artificielle:**
 
