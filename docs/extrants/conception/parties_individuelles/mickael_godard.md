@@ -1,34 +1,34 @@
-
 ## Godard, Mickael
 
 ## 1- Rôles et responsabilités
 
 ### Titre
 
-Initialisation du fichier JSON pour la gestion des données persistantes.
+Initialisation et gestion exclusive du fichier de données persistantes (`players.json`).
 
 ### Description
 
-Ma responsabilité principale est de concevoir et de mettre en œuvre l'architecture de stockage du projet. Cela implique la création d'une structure JSON capable de sauvegarder le profil de chaque utilisateur, incluant leur solde de pièces et leurs statistiques de parties. Je dois m'assurer que les données sont correctement enregistré lors de la fermeture de l'application et récupéré sans erreur au lancement.
+Ma responsabilité principale est de concevoir l'architecture de stockage pour les profils des joueurs. Cela inclut la création d'une structure JSON permettant de sauvegarder le solde de pièces et les statistiques de chaque utilisateur. Je dois garantir la sauvgarde des données lors de la fermeture de l'application et leur récupération au démarrage.
 
 ### Limites
 
-Ma participation se limite à l'initialisation et à l'ajout de donnés dans les fichiers de données persistantes. je ne suis pas responsable du traitement de données et à l'affichage de ces donnés dans le simulateur.
-
-
+Mon intervention est strictement limitée à l'initialisation et à l'écriture dans le fichier `players.json`. Je ne suis pas responsable du traitement logique des données de jeu, de leur calcul ou de leur affichage dans l'interface du simulateur.
 
 ## 2- Opinions Personnelles
 
 ### Partie la plus difficile à réaliser
 
+Assurer la validité et l'intégrité des données avant leur chargement. Une erreur de lecture à ce niveau pourrait compromettre la stabilité de l'ensemble du projet.
 
 ### Partie la plus longue à réaliser
 
+La phase de tests unitaires pour valider le comportement et la robustesse du fichier de données.
 
 ### Intégration des compétences acquises pendant ma formation collégiale
 
-Ce projet est l'aboutissement de plusieurs compétences clés développées durant mon parcours en ingénierie et informatique :
+Ce projet synthétise plusieurs compétences clés de mon parcours :
 
-* **Programmation Structurée :** Utilisation rigoureuse de Python pour la manipulation de dictionnaires et de listes complexes.
-* **Analyse de Données :** Application des principes de gestion de bases de données pour organiser les statistiques de jeu de manière logique et optimisée.
-* **Rigueur Scientifique :** Approche méthodique apprise en physique pour documenter chaque étape du processus, assurant une clarté nécessaire pour le travail en équipe.
+* **Programmation Structurée :** Manipulation avancée de dictionnaires et de listes en Python.
+* **Analyse de Données :** Organisation logique et optimisée des statistiques pour une gestion de type base de données.
+* **Rigueur Scientifique :** Documentation méthodique des processus pour assurer la clarté au sein de l'équipe.
+
