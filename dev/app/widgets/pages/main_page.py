@@ -4,14 +4,12 @@
 # pyside6 imports
 from PySide6.QtCore import QSize, Signal
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QApplication
+from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QApplication
 
 # other imports
 from sys import argv
+# importring images
 
-# style directory
-STYLES = "./dev/app/widgets/styles/main_page_style.qss"
-from __feature__ import snake_case, true_property
 
 class QMainPage(QWidget):
 
@@ -19,10 +17,11 @@ class QMainPage(QWidget):
     onGameLoaded: Signal
     onSettingsClicked: Signal
     
-    def __init__(self):
-        super().__init__()
+    def __init__(self,parent: QWidget):
+        from __feature__ import snake_case, true_property
+
+        super().__init__(parent)
         
-        self.object_name = "main_page_background"
 
         # rendering the ui
 
@@ -30,20 +29,15 @@ class QMainPage(QWidget):
 
     def __render_ui(self):
 
-        with open(STYLES) as f:
-            self.style_sheet = f.read()
-
-
 
         self.__layout = QVBoxLayout(self)
 
         # designing the title widget
         self.__title_container = QWidget(self)
         self.__title_layout = QVBoxLayout(self.__title_container)
-       
         # adding the title image
         self.__title_label = QLabel("",self.__title_container)
-        title_pix_map = QPixmap("./dev/app/assets/logo.png")
+        title_pix_map = QPixmap(":/main_logo")
         self.__title_label.pixmap = title_pix_map
         
         # designing the title
@@ -57,24 +51,19 @@ class QMainPage(QWidget):
 
         self.__play_btn = QPushButton("Nouvelle Partie",self.__buttons_container)
         self.__load_game_btn = QPushButton("Charger une partie",self.__buttons_container)
-        self.__setting_btn = QPushButton("Reglages",self.__buttons_container)
+        self.__setting_btn = QPushButton("Réglages",self.__buttons_container)
+
 
         # assigning the parents
         self.__buttons_layout.add_widget(self.__play_btn)
         self.__buttons_layout.add_widget(self.__load_game_btn)
         self.__buttons_layout.add_widget(self.__setting_btn)
 
-        # setting properties (for styling)
-        self.__play_btn.set_property("class","btn")
-        self.__load_game_btn.set_property("class","btn")
-        self.__setting_btn.set_property("class","btn")
 
         # assigning the parent (main page)
         self.__layout.add_widget(self.__title_container)
         self.__layout.add_widget(self.__buttons_container)
 
-        # adding the style sheet
-        
 def main():
     # testing 
     app = QApplication(argv)
@@ -86,4 +75,4 @@ def main():
 
     exit(app.exec())
 
-main()
+# main()

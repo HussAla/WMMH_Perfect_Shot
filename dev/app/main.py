@@ -1,39 +1,64 @@
 # this file is the entry point of the project, it assemble each widgets together.
 
 # pyside6 imports
-from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget, QApplication
+from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget, QApplication
+
+# resource imports
+from resource import compiled_resource_rc
 
 # other imports
-from sys import argv
-
-from __feature__ import snake_case, true_property
+import sys
 
 # local imports
 from widgets.bar_gauge import QHBarGaugeWidget
-class QMainPoolWidget(QWidget):
-    def __init__(self) -> None:
+from widgets.pages.main_page import QMainPage
+# from widgets.pages.load_page import QLoadPage
+
+# style directory
+STYLES = "./dev/app/widgets/styles/main_page_style.qss"
+
+# settings
+WINDOW_HEIGHT = 600
+WINDOW_WIDTH = 1200
+
+from __feature__ import snake_case, true_property
+
+
+class QPageHandler(QStackedWidget):
+    def __init__(self):
         super().__init__()
-        self.minimum_height = 600
-        self.minimum_width = 1000
+        # adding the style sheet
+        with open(STYLES) as f:
+            self.style_sheet = f.read()
 
-        # handling the widgets
-        self.__layout = QHBoxLayout(self)
-        self.__gauge = QHBarGaugeWidget()
+        self.__render_ui()
+
         
-        self.__right_widget = QWidget(self) # widget on the right side
-        # it contains the ball spin and the gauge
-        self.__right_layout = QVBoxLayout(self.__right_widget)
-        # add it parents
-        self.__right_layout.add_widget(self.__gauge)
+    def __render_ui(self):
 
+        self.__main_page = QMainPage(self)
+        self.add_widget(self.__main_page)
+
+        self.set_current_widget(self.__main_page)
 
 
 def main():
-    app = QApplication(argv)
-    window = QMainPoolWidget()
+
+    app = QApplication(sys.argv)
+    window = QMainWindow()
+
+    # setting the window dimensions
+    window.minimum_height = WINDOW_HEIGHT
+    window.minimum_width = WINDOW_WIDTH
+
+    
+    # setting the central widget
+    central_widget = QPageHandler()
+    window.set_central_widget(central_widget)
+
+
     window.show()
     window.window_title = "WMMH: Le coup parfait!"
-    exit(app.exec())
+    sys.exit(app.exec())
 
 main()
