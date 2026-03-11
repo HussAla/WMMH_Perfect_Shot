@@ -15,7 +15,7 @@ Certaines parties du modèle, comme les calculs des collisions, seront écrites 
 
 ## Architecture logicielle (UML)
 
-![UML](UML_Integration.png)
+![UML](UML_Integration-2.png)
 
 ## Interface utilisateur (GUI)
 

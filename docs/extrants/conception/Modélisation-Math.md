@@ -24,8 +24,8 @@ L'intégration de Verlet est privilégiée pour sa conservation énergétique. E
 **Preuve :**
 Soit le développement de Taylor à l'ordre 3 :
 
-1. $\vec{x}(t + \Delta t) = \vec{x}(t) + \vec{v}(t)\Delta t + \frac{1}{2}\vec{a}(t)\Delta t^2 + \frac{1}{6}\vec{j}(t)\Delta t^3 + O(\Delta t^4)$
-2. $\vec{x}(t - \Delta t) = \vec{x}(t) - \vec{v}(t)\Delta t + \frac{1}{2}\vec{a}(t)\Delta t^2 - \frac{1}{6}\vec{j}(t)\Delta t^3 + O(\Delta t^4)$
+1. $\vec{x}(t +\Delta t) =  \vec{x}(t) +   \vec{v}(t) \Delta t +   \frac{1}{2}\vec{a}(t)\Delta t^2 + \frac{1}{6}\vec{j}(t)\Delta t^3 +  O(\Delta t^4)$
+2. $\vec{x}(t - \Delta t) = \vec{x}(t) - \vec{v}(t)\Delta t + \frac{1}{2} \vec{a}(t)  \Delta t^2 - \frac{1}{6}\vec{j}(t)\Delta t^3 +  O(\Delta t^4)$
 
 En additionnant (1) et (2), les termes de vitesse ($\Delta t$) et de jerk ($\Delta t^3$) s'annulent :
 
@@ -57,6 +57,8 @@ L'état futur est donné par :
 
 $$Y_{n+1} = Y_n + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)$$
 
+
+![RK4](Comparison_of_the_Runge-Kutta_methods_for_the_differential_equation_(red_is_the_exact_solution).svg) Wikipédia. (2026). Méthode Runge-Kutta. [🡥](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
 
 
 ## Bibliographie
