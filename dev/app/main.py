@@ -1,7 +1,7 @@
 # this file is the entry point of the project, it assemble each widgets together.
 
 # pyside6 imports
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget, QApplication
+from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
 
 # resource imports
 from resource import compiled_resource_rc
@@ -32,13 +32,26 @@ class QPageHandler(QStackedWidget):
             self.style_sheet = f.read()
 
         self.__render_ui()
+        self.__btns_links = {}
 
-        
+    def __link_pages_btn(self,pages: list[QWidget],btns: list[QPushButton]):
+        for btn,page in zip(btns,pages):
+            self.__btns_links[btn] = page
+            btn.clicked.connect(lambda: self.set_current_widget(self.__btns_links[btn]))
+            
+
+         
     def __render_ui(self):
 
+        #creating the pages
+
         self.__main_page = QMainPage(self)
+        
+        # adding the widgets
+        # self.add_widget(self.__load_page)
         self.add_widget(self.__main_page)
 
+        # setting the default widget
         self.set_current_widget(self.__main_page)
 
 

@@ -13,9 +13,9 @@ from sys import argv
 
 class QMainPage(QWidget):
 
-    onGameCreated: Signal
-    onGameLoaded: Signal
-    onSettingsClicked: Signal
+    onNewGameBtnClicked: Signal = Signal()
+    onLoadGameBtnCliked: Signal = Signal()
+    onSettingsBtnClicked: Signal = Signal()
     
     def __init__(self,parent: QWidget):
         from __feature__ import snake_case, true_property
@@ -63,6 +63,13 @@ class QMainPage(QWidget):
         # assigning the parent (main page)
         self.__layout.add_widget(self.__title_container)
         self.__layout.add_widget(self.__buttons_container)
+        
+
+        # assinging the signals
+        self.__play_btn.clicked.connect(self.onNewGameBtnClicked.emit)
+        self.__setting_btn.clicked.connect(self.onSettingsBtnClicked.emit)
+        self.__load_game_btn.clicked.connect(self.onLoadGameBtnCliked.emit)
+
 
 def main():
     # testing 

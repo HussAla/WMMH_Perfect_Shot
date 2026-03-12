@@ -1,0 +1,14 @@
+QPushButton {
+	background-color: #C9A24A;
+	color: white;
+	border-radius: 5;
+	padding: 5;
+}
+
+QPushButton:hover {
+	background-color: #F1D27A;
+}
+
+QStackedWidget {
+	background-image: url(:/main_pattern);
+}
