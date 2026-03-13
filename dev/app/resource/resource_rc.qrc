@@ -2,5 +2,7 @@
 <qresource>
     <file alias="main_logo">../assets/logo.png</file>
     <file alias="main_pattern">../assets/pattern.png</file>
+    <file alias="return_img">../assets/return.png</file>
+    <file alias="charger_title">../assets/charger_title.png</file>
 </qresource>
 </RCC>

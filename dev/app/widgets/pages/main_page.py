@@ -1,6 +1,7 @@
 # this page is the starting page
 # Author: Wassim Kenichi
-
+from __future__ import annotations
+from typing import TYPE_CHECKING
 # pyside6 imports
 from PySide6.QtCore import QSize, Signal
 from PySide6.QtGui import QPixmap
@@ -8,25 +9,33 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushBu
 
 # other imports
 from sys import argv
-# importring images
 
+if TYPE_CHECKING:
+    from main import QPageHandler
 
 class QMainPage(QWidget):
+    page_id: str = "main_page"
 
     onNewGameBtnClicked: Signal = Signal()
     onLoadGameBtnCliked: Signal = Signal()
     onSettingsBtnClicked: Signal = Signal()
     
-    def __init__(self,parent: QWidget):
+    def __init__(self,parent: QPageHandler):
         from __feature__ import snake_case, true_property
 
         super().__init__(parent)
         
+        # setting the page changing events
+        self.__parent = parent
 
         # rendering the ui
 
         self.__render_ui()
-
+        self.__handle_widgets()
+    def __handle_widgets(self):
+        # this function handles the switching widgets from the page_handler
+        
+        self.__play_btn.clicked.connect(lambda: self.__parent.go_to_page_from_id("player_name_page"))
     def __render_ui(self):
 
 
@@ -53,7 +62,10 @@ class QMainPage(QWidget):
         self.__load_game_btn = QPushButton("Charger une partie",self.__buttons_container)
         self.__setting_btn = QPushButton("Réglages",self.__buttons_container)
 
-
+        # setting the classes (for the style)
+        self.__play_btn.set_property("class","btn")
+        self.__load_game_btn.set_property("class","btn")
+        self.__setting_btn.set_property("class","btn")
         # assigning the parents
         self.__buttons_layout.add_widget(self.__play_btn)
         self.__buttons_layout.add_widget(self.__load_game_btn)

@@ -10,11 +10,12 @@ from resource import compiled_resource_rc
 import sys
 
 # local imports
+from widgets.pages.player_name_page import QPlayerNamePage
 from widgets.bar_gauge import QHBarGaugeWidget
 from widgets.pages.main_page import QMainPage
 # from widgets.pages.load_page import QLoadPage
 
-# style directory
+STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
 # settings
@@ -31,29 +32,34 @@ class QPageHandler(QStackedWidget):
         with open(STYLES) as f:
             self.style_sheet = f.read()
 
+        self.__registered_pages = {}
         self.__render_ui()
-        self.__btns_links = {}
+    
+    def go_to_page_from_id(self, id:str):
+        self.set_current_widget(self.__registered_pages[id])
+        
+    def __register_page(self,page):
+        self.__registered_pages[page.page_id] = page
 
-    def __link_pages_btn(self,pages: list[QWidget],btns: list[QPushButton]):
-        for btn,page in zip(btns,pages):
-            self.__btns_links[btn] = page
-            btn.clicked.connect(lambda: self.set_current_widget(self.__btns_links[btn]))
-            
 
-         
     def __render_ui(self):
 
         #creating the pages
 
         self.__main_page = QMainPage(self)
-        
+        self.__player_name_page = QPlayerNamePage(self)
+
         # adding the widgets
-        # self.add_widget(self.__load_page)
+        #self.add_widget(self.__load_page)
         self.add_widget(self.__main_page)
+        self.add_widget(self.__player_name_page)
 
         # setting the default widget
-        self.set_current_widget(self.__main_page)
-
+        self.set_current_widget(self.__player_name_page) # TESTING PAGES
+        
+        # registering the pages
+        self.__register_page(self.__main_page)
+        self.__register_page(self.__player_name_page)
 
 def main():
 
