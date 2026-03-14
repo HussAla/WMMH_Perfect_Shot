@@ -176,5 +176,5 @@ ehthumbs.db
 Desktop.ini
 
 # nvim
-.nvim
-
+lazy.nvim/
+lazy-lock.json

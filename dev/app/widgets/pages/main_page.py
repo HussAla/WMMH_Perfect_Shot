@@ -3,7 +3,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 # pyside6 imports
-from PySide6.QtCore import QSize, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QApplication
 
@@ -48,7 +48,7 @@ class QMainPage(QWidget):
         self.__title_label = QLabel("",self.__title_container)
         title_pix_map = QPixmap(":/main_logo")
         self.__title_label.pixmap = title_pix_map
-        
+        self.__title_label.scaled_contents = True
         # designing the title
         self.__title_label.scaled_contents = True
         # assigning the parents

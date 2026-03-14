@@ -20,7 +20,6 @@ class QPlayerNamePage(QWidget):
     def __render_ui(self):
 
         self.__main_layout = QVBoxLayout(self)
-        
         # player container
         self.__player_name_container = QWidget(self)
         self.__player_name_container_layout = QHBoxLayout(self.__player_name_container)
@@ -34,11 +33,12 @@ class QPlayerNamePage(QWidget):
                
 
         # adding player container parents
-
+        self.__main_layout.add_stretch()
         self.__main_layout.add_widget(self.__player_name_container)
         self.__player_name_container_layout.add_widget(self.__player_1_label)
         self.__player_name_container_layout.add_widget(self.__player_2_label)
-        
+        self.__main_layout.add_stretch()
         self.__main_layout.add_widget(self.__return_btn)
 
+        self.set_contents_margins(0,0,0,0)
 

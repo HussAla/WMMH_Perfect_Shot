@@ -43,7 +43,7 @@ class QPageHandler(QStackedWidget):
 
 
     def __render_ui(self):
-
+        
         #creating the pages
 
         self.__main_page = QMainPage(self)

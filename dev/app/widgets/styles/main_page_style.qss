@@ -10,5 +10,21 @@ QPushButton[class="btn"]:hover {
 }
 
 QStackedWidget {
-	background-image: url(:/main_pattern);
+	border-image: url(:/main_pattern) 0 0 0 0 stretch stretch;
+	background-repeat: no-repeat;
+	background-position: center;
+}
+
+#return_btn {
+	background-color: transparent;
+}
+
+#return_bg {
+	border-image: url(:/return_bg);
+	min-height: 180px;
+
+}
+QWidget {
+	margin: 0px;
+	padding: 0px;
 }
