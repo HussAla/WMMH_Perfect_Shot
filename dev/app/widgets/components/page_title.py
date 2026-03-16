@@ -1,7 +1,10 @@
 
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+from widgets.components.aspect_ratio_label import QAspectRatioLabel
 
 
 class QPageTitle(QWidget):
@@ -17,12 +20,10 @@ class QPageTitle(QWidget):
 
         # making the title label
 
-        self.__label = QLabel("",self)
-        self.__pix_map = QPixmap(self.__image_url)
-        self.__label.pixmap = self.__pix_map
+        self.__label = QAspectRatioLabel(self.__image_url,self)
         self.__label.set_property("class","page_title") # setting the class for the qss
 
         # adding the widget
 
-        self.__main_layout.add_widget(self.__label)
+        self.__main_layout.add_widget(self.__label,alignment=Qt.AlignCenter)
 

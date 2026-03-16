@@ -8,5 +8,7 @@
     <file alias="charger_btn">../assets/charger_btn.png</file>
     <file alias="newgame_btn">../assets/newgame_btn.png</file>
     <file alias="reglage_btn">../assets/reglage_btn.png</file>
+    <file alias="nouvelle_partie_title">../assets/nouvelle_partie_label.png</file>
+    <file alias="create_btn">../assets/create_btn.png</file>
 </qresource>
 </RCC>

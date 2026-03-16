@@ -4,7 +4,9 @@ QPushButton[class="btn"] {
 	padding: 0;
 	margin: 0;
 }
-
+QWidget[class="page_title"] {
+	max-height: 100px;
+}
 QStackedWidget {
 	border-image: url(:/main_pattern) 0 0 0 0 stretch stretch;
 	background-repeat: no-repeat;

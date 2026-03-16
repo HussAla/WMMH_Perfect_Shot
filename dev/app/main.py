@@ -16,7 +16,6 @@ from widgets.pages.main_page import QMainPage
 # from widgets.pages.load_page import QLoadPage
 
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
-STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
 # settings
 WINDOW_HEIGHT = 600
