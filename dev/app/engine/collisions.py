@@ -1,5 +1,5 @@
 import numpy as np
-from physics_objects import Ball, Cue
+from physics_objects import Ball
 from table import Table, Pocket
 from settings_manager import SettingsManager, Realism
 

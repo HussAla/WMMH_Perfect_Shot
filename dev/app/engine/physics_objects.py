@@ -1,5 +1,4 @@
 import numpy as np
-from table import Table
 
 class Ball:
     MASS = 0.165

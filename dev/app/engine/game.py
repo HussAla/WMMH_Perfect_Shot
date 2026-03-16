@@ -6,7 +6,7 @@ from datetime import datetime
 import json
 
 
-class ShotData: # si juste 1 heatmap des coups entre baton et balle, strike() de Cue crée un objet ShotData
+class ShotData:
     def __init__(self) -> None:
         self.__force : float = 0
         self.__orientation : np.ndarray = np.zeros(2)

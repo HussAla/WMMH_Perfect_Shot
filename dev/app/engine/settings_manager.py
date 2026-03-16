@@ -1,10 +1,10 @@
 from enum import IntEnum
 from configparser import ConfigParser
 
+
 class Realism(IntEnum):
     REALISTIC = 0
     FAST = 1
-
 
 class SettingsManager:
     def __init__(self) -> None:
