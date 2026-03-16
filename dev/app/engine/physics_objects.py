@@ -7,8 +7,8 @@ class Ball:
     def __init__(self, number, ball_position) -> None:
         self.__number: int = number #number = index in list of colors -> 0 = white (cue ball), 8 = black (8-ball), etc.
         self.__position : np.ndarray = ball_position
-        self.__velocity : np.ndarray = np.zeros
-        self.__angular_velocity : np.ndarray = np.zeros
+        self.__velocity : np.ndarray = np.zeros(2)
+        self.__angular_velocity : np.ndarray = np.zeros(2)
         self.__spin : float = 0
         self.__is_pocketed : bool = False
 
@@ -52,8 +52,8 @@ class Ball:
 class Cue:
     def __init__(self) -> None:
         self.__force : float = 0
-        self.__orientation : np.ndarray = np.zeros
-        self.__hit_offset : np.ndarray = np.zeros
+        self.__orientation : np.ndarray = np.zeros(2)
+        self.__hit_offset : np.ndarray = np.zeros(2)
 
     @property
     def force(self):

@@ -1,71 +1,63 @@
 import json
-from time import time
+from datetime import datetime
 
 class Profile:
     def __init__(self, name : str) -> None:
-        self.__name : str = name
-        self.__money : float = 0
-        self.__creation_time : float = time()
-        self.__games_played : int = 0
-        self.__games_won : int = 0
+        self._name : str = name
+        self._money : float = 0
+        self._creation_time : float = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
+        self._games_played : int = 0
+        self._games_won : int = 0
 
     @property
     def name(self):
-        return self.__name
+        return self._name
     
     @property
     def money(self):
-        return self.__money
+        return self._money
     
     @property
     def games_played(self):
-        return self.__games_played
+        return self._games_played
     
     @property
     def games_won(self):
-        return self.__games_won
+        return self._games_won
     
-    @money.setter
-    def money(self, value : float) -> None:
-        self.__money = value
-    
-    @games_played.setter
-    def games_played(self, value: int) -> None:
-        self.__games_played = value
-    
-    @games_won.setter
-    def games_won(self, value: int) -> None:
-        self.__games_won = value
-    
-    def increment_games_won(self) -> None:
-        self.__games_won += 1
-        self.__games_played += 1
+    @classmethod
+    def increment_games_won(cls) -> None:
+        cls._games_won += 1
+        cls._games_played += 1
 
-    def increment_games_lost(self) -> None:
-        self.__games_played += 1
+    @classmethod
+    def increment_games_lost(cls) -> None:
+        cls._games_played += 1
 
-    def increment_games_played(self) -> None:
-        self.__games_played += 1
+    @classmethod
+    def increment_games_played(cls) -> None:
+        cls._games_played += 1
     
-    def to_dict(self) -> dict[str, float, int, int, time]:
-        profile_dict: dict = {
+    def to_dict(self) -> dict:
+        profile_dict = {
             "name": self.name,
             "money": self.money,
             "games_played": self.games_played,
             "game_won": self.games_won,
-            "creation_time": self.__creation_time
+            "creation_time": self._creation_time
         }
         return profile_dict
     
-    def from_dict(dict) -> Profile:
+    @classmethod
+    def from_dict(cls, data : dict) -> Profile:
         # this function creates a profile from the data in a dictionnary
-        new_profile = Profile(dict["name"])
-        new_profile.money = dict["money"]
+        new_profile = cls(data["name"])
 
         # setting the games data
-        new_profile.games_played = dict["games_played"]
-        new_profile.games_won = dict["games_won"]
-        new_profile.__creation_time = Profile(dict["creation_time"])
+        new_profile._money = data["money"]
+        new_profile._games_played = data["games_played"]
+        new_profile._games_won = data["games_won"]
+        new_profile._creation_time = data["creation_time"]
 
         return new_profile
 
@@ -96,30 +88,23 @@ class ProfileManager:
     
     # charge les données du json et peuple self.__profiles de ces données
     def load_profiles(self) -> None:
-        with open("profiles.json", mode="r") as file:
+        with open("profiles.json", "r") as file:
             data = json.load(file)
             self.profiles.extend(data)
     
     # prends les données de self.__profiles et les mets dans le json
     def save_profiles(self) -> None:
-        with open("profiles.json", mode="w", encoding="utf-8") as write_file:
+        with open("profiles.json", "w") as write_file:
             json.dump(self.profiles, write_file)
 
     # ajoute un objet Profile à self.__profiles
     def add_profile(self, profile : Profile) -> None:
-        for p in self.profiles:
-            if p["name"] == profile["name"]:
-                raise ProfileExistsError(profile["name"])
-            self.profiles.append(profile)
+        if profile["name"] in self.profiles:
+            raise ProfileExistsError(profile["name"])
+        self.profiles.append(profile)
 
     # Recherche et retourne un profil à partir de son nom
     def get_profile(self, name : str) -> Profile:
-        for p in self.profiles:
-            if p["name"] == name:
-                return p
-            else:
-                raise ProfileNotFoundError(name)
-
-    # Retourne la liste de tous les profils
-    def get_all_profiles(self) -> list[Profile]:
-        return self.profiles
+        if name not in self.profiles:
+            raise ProfileNotFoundError(name)
+        return self.profiles[name]
