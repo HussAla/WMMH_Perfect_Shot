@@ -1,4 +1,4 @@
-import numpy as np
+import jax.numpy as jnp
 from physics_objects import Ball
 from table import Table, Pocket
 from settings_manager import SettingsManager, Realism
@@ -6,11 +6,11 @@ from settings_manager import SettingsManager, Realism
 
 class Collision:
     def __init__(self) -> None:
-        self.__ball : Ball = Ball(0, np.ndarray[(0, 0)])
+        self.__ball : Ball = Ball(0, jnp.ndarray[(0, 0)])
         self.__other_object : object = None
-        self.__collision_point : np.ndarray = np.zeros(2) # point hit on the ball by the cue
-        self.__orientation : np.ndarray = np.zeros(2) # angle at which the objects meet
-        self.__penetration : np.ndarray = np.zeros(2) # for estimation, how much one object is "inside" the other
+        self.__collision_point : jnp.ndarray = jnp.zeros(2) # point hit on the ball by the cue
+        self.__orientation : jnp.ndarray = jnp.zeros(2) # angle at which the objects meet
+        self.__penetration : jnp.ndarray = jnp.zeros(2) # for estimation, how much one object is "inside" the other
         self.__table : Table = Table
 
 

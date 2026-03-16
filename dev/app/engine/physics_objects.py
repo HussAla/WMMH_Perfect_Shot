@@ -1,13 +1,13 @@
-import numpy as np
+import jax.numpy as jnp
 
 class Ball:
     MASS = 0.165
     BALL_RADIUS = 0.057
     def __init__(self, number, ball_position) -> None:
         self.__number: int = number #number = index in list of colors -> 0 = white (cue ball), 8 = black (8-ball), etc.
-        self.__position : np.ndarray = ball_position
-        self.__velocity : np.ndarray = np.zeros(2)
-        self.__angular_velocity : np.ndarray = np.zeros(2)
+        self.__position : jnp.ndarray = ball_position
+        self.__velocity : jnp.ndarray = jnp.zeros(2)
+        self.__angular_velocity : jnp.ndarray = jnp.zeros(2)
         self.__spin : float = 0
         self.__is_pocketed : bool = False
 
@@ -35,11 +35,11 @@ class Ball:
     def is_pocketed(self):
         return self.__is_pocketed
     
-    def apply_force(self, force: np.ndarray) -> None:
+    def apply_force(self, force: jnp.ndarray) -> None:
         # équations de la force (transfert, conservation, énergie, etc.)
         pass
 
-    def apply_spin(self, spin: np.ndarray) -> None:
+    def apply_spin(self, spin: jnp.ndarray) -> None:
         # équations de l'inertie, conservation du mouvement, etc.
         pass
 
@@ -51,8 +51,8 @@ class Ball:
 class Cue:
     def __init__(self) -> None:
         self.__force : float = 0
-        self.__orientation : np.ndarray = np.zeros(2)
-        self.__hit_offset : np.ndarray = np.zeros(2)
+        self.__orientation : jnp.ndarray = jnp.zeros(2)
+        self.__hit_offset : jnp.ndarray = jnp.zeros(2)
 
     @property
     def force(self):

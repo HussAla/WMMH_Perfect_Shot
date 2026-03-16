@@ -1,4 +1,4 @@
-import numpy as np
+import jax.numpy as jnp
 from player_profile import Profile, ProfileManager
 from table import Table
 from pygame.time import Clock
@@ -9,8 +9,8 @@ import json
 class ShotData:
     def __init__(self) -> None:
         self.__force : float = 0
-        self.__orientation : np.ndarray = np.zeros(2)
-        self.__hit_offset : np.ndarray = np.zeros(2)
+        self.__orientation : jnp.ndarray = jnp.zeros(2)
+        self.__hit_offset : jnp.ndarray = jnp.zeros(2)
 
     @property
     def force(self):

@@ -1,11 +1,11 @@
-import numpy as np
+import jax.numpy as jnp
 from physics_objects import Ball
 from collisions import Collision
 
 class Pocket:
     POCKET_RADIUS : float = 0.0 # ??? look at graph of dimensions -> pocket mouth != pocket radius, corner pocket != side pocket
     def __init__(self) -> None:
-        self.__pocket_position : np.ndarray = np.zeros # better to have a pocket_number which is an index in a list of positions?
+        self.__pocket_position : jnp.ndarray = jnp.zeros # better to have a pocket_number which is an index in a list of positions?
 
     @property
     def pocket_position(self):
@@ -52,7 +52,7 @@ class Table:
     def handle_ball_pocketed(self, ball : Ball) -> None:
         if ball.number == 0:
             # faire revenir la cue ball??? 
-            ball.position = np.zeros(2) #???
+            ball.position = jnp.zeros(2) #???
         elif ball.number == 8:
             # fin de la partie (?)
             # à gérer dans game?
