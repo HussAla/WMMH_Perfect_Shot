@@ -3,7 +3,10 @@
     <file alias="main_logo">../assets/logo.png</file>
     <file alias="main_pattern">../assets/pattern.png</file>
     <file alias="return_img">../assets/return.png</file>
-    <file alias="charger_title">../assets/charger_title.png</file>
     <file alias="return_bg">../assets/bottom_panel.png</file>
+    <file alias="charger_title">../assets/charger_title.png</file>
+    <file alias="charger_btn">../assets/charger_btn.png</file>
+    <file alias="newgame_btn">../assets/newgame_btn.png</file>
+    <file alias="reglage_btn">../assets/reglage_btn.png</file>
 </qresource>
 </RCC>

@@ -55,7 +55,7 @@ class QPageHandler(QStackedWidget):
         self.add_widget(self.__player_name_page)
 
         # setting the default widget
-        self.set_current_widget(self.__player_name_page) # TESTING PAGES
+        self.set_current_widget(self.__main_page) # TESTING PAGES
         
         # registering the pages
         self.__register_page(self.__main_page)

@@ -1,13 +1,15 @@
 QPushButton[class="btn"] {
-	background-color: #C9A24A;
-	color: white;
-	border-radius: 5;
-	padding: 5;
+	border: none;
+	background: transparent;
+	padding: 0;
+	margin: 0;
 }
 
-QPushButton[class="btn"]:hover {
-	background-color: #F1D27A;
+
+#main_page_title {
+	min-height: 500px;
 }
+
 
 QStackedWidget {
 	border-image: url(:/main_pattern) 0 0 0 0 stretch stretch;
@@ -16,7 +18,8 @@ QStackedWidget {
 }
 
 #return_btn {
-	background-color: transparent;
+	border: none;
+	background: transparent;
 }
 
 #return_bg {

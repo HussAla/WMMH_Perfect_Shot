@@ -5,6 +5,8 @@ from PySide6.QtCore import QMargins, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
+from widgets.components.image_button import QImageButton
+
 if TYPE_CHECKING:
     from main import QPageHandler
 
@@ -24,14 +26,9 @@ class QReturnBtn(QFrame):
         self.__main_layout = QHBoxLayout(self)
         
         self.object_name = "return_bg"
-
-
-        # creating an image button (hacky)
-        self.__image_btn = QPushButton(self)
-        self.__image_btn.icon = QIcon(":/return_img")
-        self.__image_btn.icon_size = QSize(200,60)
-        self.__image_btn.flat = True
-        self.__image_btn.focus_policy = Qt.NoFocus
+        
+        # creating the image button
+        self.__image_btn = QImageButton(self,":/return_img")
         self.__image_btn.object_name = "return_btn"
         # adding the childs
         

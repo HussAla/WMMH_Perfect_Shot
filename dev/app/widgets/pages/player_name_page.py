@@ -3,6 +3,8 @@
 
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
+# paths are relative to main.py
+# it is therefore normal your intelisense flag it as error
 from widgets.components.return_btn import QReturnBtn
 
 
@@ -30,7 +32,8 @@ class QPlayerNamePage(QWidget):
         # return button
 
         self.__return_btn = QReturnBtn(self,self.__parent)
-               
+                       
+        # title
 
         # adding player container parents
         self.__main_layout.add_stretch()
