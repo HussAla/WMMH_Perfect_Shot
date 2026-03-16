@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QApplication
+from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.components.image_button import QImageButton
 
 # other imports
@@ -46,16 +47,11 @@ class QMainPage(QWidget):
         # designing the title widget
         self.__title_container = QWidget(self)
         self.__title_container.object_name = "main_page_title"
-        self.__title_layout = QVBoxLayout(self.__title_container)
+        self.__title_layout = QHBoxLayout(self.__title_container)
         # adding the title image
-        self.__title_label = QLabel("",self.__title_container)
-        title_pix_map = QPixmap(":/main_logo")
-        self.__title_label.pixmap = title_pix_map
-        self.__title_label.scaled_contents = True
-        # designing the title
-        self.__title_label.scaled_contents = True
+        self.__title_label = QAspectRatioLabel(":/main_logo",self.__title_container)
         # assigning the parents
-        self.__title_layout.add_widget(self.__title_label)
+        self.__title_layout.add_widget(self.__title_label,alignment=Qt.AlignCenter)
 
         # designing the buttons widget
         self.__buttons_container = QWidget(self)
@@ -65,7 +61,7 @@ class QMainPage(QWidget):
         self.__load_game_btn = QImageButton(self,":/charger_btn")
         self.__setting_btn = QImageButton(self,":/reglage_btn")
         
-        icon_size = QSize(300,50)
+        icon_size = QSize(500,100)
         self.__play_btn.icon_size = icon_size
         self.__load_game_btn.icon_size = icon_size
         self.__setting_btn.icon_size = icon_size
@@ -75,7 +71,6 @@ class QMainPage(QWidget):
         self.__load_game_btn.set_property("class","btn")
         self.__setting_btn.set_property("class","btn")
         # assigning the parents
-        self.__buttons_layout.add_stretch(0)
         self.__buttons_layout.spacing = 0
         self.__buttons_layout.add_widget(self.__play_btn)
         self.__buttons_layout.add_widget(self.__load_game_btn)

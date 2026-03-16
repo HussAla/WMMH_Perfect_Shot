@@ -5,12 +5,6 @@ QPushButton[class="btn"] {
 	margin: 0;
 }
 
-
-#main_page_title {
-	min-height: 500px;
-}
-
-
 QStackedWidget {
 	border-image: url(:/main_pattern) 0 0 0 0 stretch stretch;
 	background-repeat: no-repeat;
