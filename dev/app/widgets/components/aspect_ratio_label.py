@@ -21,3 +21,5 @@ class QAspectRatioLabel(QLabel):
                     Qt.SmoothTransformation
                 )
             self.pixmap = scaled
+
+

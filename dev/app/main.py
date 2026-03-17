@@ -10,19 +10,21 @@ from resource import compiled_resource_rc
 import sys
 
 # local imports
+from widgets.pages.abstract_page import QPage
 from widgets.pages.player_name_page import QPlayerNamePage
-from widgets.bar_gauge import QHBarGaugeWidget
 from widgets.pages.main_page import QMainPage
-# from widgets.pages.load_page import QLoadPage
+from widgets.pages.settings_page import QSettingsPage
+from widgets.pages.load_page import QLoadGamePage
 
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
-# settings
 WINDOW_HEIGHT = 600
 WINDOW_WIDTH = 1200
 
 from __feature__ import snake_case, true_property
 
+
+WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage]
 
 class QPageHandler(QStackedWidget):
     def __init__(self):
@@ -37,28 +39,24 @@ class QPageHandler(QStackedWidget):
     def go_to_page_from_id(self, id:str):
         self.set_current_widget(self.__registered_pages[id])
         
-    def __register_page(self,page):
+    def __register_page(self,page: QPage):
         self.__registered_pages[page.page_id] = page
 
 
     def __render_ui(self):
         
         #creating the pages
-
-        self.__main_page = QMainPage(self)
-        self.__player_name_page = QPlayerNamePage(self)
-
-        # adding the widgets
-        #self.add_widget(self.__load_page)
-        self.add_widget(self.__main_page)
-        self.add_widget(self.__player_name_page)
+        
+        created_pages = [page(self) for page in WIDGETS]
+        
+        # adding the widgets to the stack
+        [self.add_widget(page) for page in created_pages]
 
         # setting the default widget
-        self.set_current_widget(self.__main_page) # TESTING PAGES
+        self.set_current_widget(created_pages[0]) # TESTING PAGES
         
         # registering the pages
-        self.__register_page(self.__main_page)
-        self.__register_page(self.__player_name_page)
+        [self.__register_page(page) for page in created_pages]
 
 def main():
 

@@ -1,68 +1,46 @@
-# this page is the starting page
-
-# pyside6 imports
-from PySide6.QtCore import QSize, Signal
-from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QPushButton, QTableView, QTableWidget, QVBoxLayout, QWidget, QApplication
-
-# other imports
-from sys import argv
-
-from typing import TypedDict
-
-class GameData(TypedDict):
-    player_1: str
-    player_2: str
-    name: str
-    date: float
+# this page handles the loading game logic
+# basically you can pick up where you were once you started the game
 
 
-class QLoadPage(QWidget):
-    onGameLoad: Signal = Signal();
+# paths are relative to main.py
+# it is therefore normal your intelisense flag it as error
+from typing import TYPE_CHECKING, override
 
-    def __init__(self):
-        super().__init__()
+from PySide6.QtWidgets import QVBoxLayout
+from widgets.pages.abstract_page import QPage
+from widgets.components.input_label import QInputLabel
+from widgets.components.page_title import QPageTitle
+from widgets.components.return_btn import QReturnBtn
+
+if TYPE_CHECKING:
+    from main import QPageHandler
+
+class QLoadGamePage(QPage):
+    return_id = "main_page"
+    page_id = "load_game_page"
+
+    def __init__(self, parent: 'QPageHandler'):
+        super().__init__(parent)
+    
+    @override
+    def _render_ui(self):
         from __feature__ import snake_case, true_property
-
-        self.__data = data
         
-        self.__render_ui()
+        self.__main_layout = QVBoxLayout(self)
         
-    def __render_ui(self):
+        # adding the page title first
+        self.__page_title = QPageTitle(self,":/load_title")
 
-        # designing the title container
+        # adding the return component
+        self.__return_comp = QReturnBtn(self,self._parent)
 
-        self.__layout = QVBoxLayout(self)
+        # finally adding to the layout
         
-        self.__title_container = QWidget()
-        self.__title_layout = QVBoxLayout(self.__title_container)
-
-        self.__title_label = QLabel("Charger une partie")
-        self.__title_layout.add_widget(self.__title_label)
-        
-        # designing the table
-
-        self.__table_widget = QTableView()
-
-
-        self.__table_container = QWidget()
-
-        # assigning parents to the current widget (self)
-        self.__layout.add_widget(self.__title_label)
-        self.__layout.add_widget(self.__table_container)
-
-    @property
-    def data(self):
-        return self.__data
-
-    @data.setter
-    def data(self,data: GameData):
-        self.__data = data
-        self.update_table()
-
-    def update_table(self):
-        # this function updates the table visually
-        # TODO: implement this
-        
+        self.__main_layout.add_widget(self.__page_title)
+        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(self.__return_comp)
         
 
-        
+    @override
+    def _handle_widgets(self):
+        pass      

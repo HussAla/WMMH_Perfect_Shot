@@ -1,11 +1,14 @@
 # this page is the starting page
 # Author: Wassim Kenichi
 from __future__ import annotations
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 # pyside6 imports
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QApplication
+
+#local imports
+from widgets.pages.abstract_page import QPage
 from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.components.image_button import QImageButton
 
@@ -16,31 +19,31 @@ from sys import argv
 if TYPE_CHECKING:
     from main import QPageHandler
 
-class QMainPage(QWidget):
+class QMainPage(QPage):
     page_id: str = "main_page"
 
     onNewGameBtnClicked: Signal = Signal()
     onLoadGameBtnCliked: Signal = Signal()
     onSettingsBtnClicked: Signal = Signal()
-    
-    def __init__(self,parent: QPageHandler):
-        from __feature__ import snake_case, true_property
 
-        super().__init__(parent)
-        
-        # setting the page changing events
-        self.__parent = parent
 
-        # rendering the ui
+    def __init__(self,parent: 'QPageHandler'):
+       super().__init__(parent)
+       
 
-        self.__render_ui()
-        self.__handle_widgets()
-    def __handle_widgets(self):
+    @override
+    def _handle_widgets(self):
         # this function handles the switching widgets from the page_handler
+        self.__play_btn.clicked.connect(lambda: self.go_to_page_from_id("player_name_page"))
         
-        self.__play_btn.clicked.connect(lambda: self.__parent.go_to_page_from_id("player_name_page"))
-    def __render_ui(self):
+        self.__setting_btn.clicked.connect(lambda: self.go_to_page_from_id("settings_page"))
+        
+        self.__load_game_btn.clicked.connect(lambda: self.go_to_page_from_id("load_game_page"))
+                                             
+    @override
+    def _render_ui(self):
 
+        from __feature__ import snake_case, true_property
 
         self.__layout = QVBoxLayout(self)
 
@@ -98,4 +101,4 @@ def main():
 
     exit(app.exec())
 
-# main()
+# main(
