@@ -21,8 +21,7 @@ STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 WINDOW_HEIGHT = 600
 WINDOW_WIDTH = 1200
 
-from __feature__ import snake_case, true_property
-
+from __feature__ import snake_case, true_property # pyright: ignore
 
 WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage]
 

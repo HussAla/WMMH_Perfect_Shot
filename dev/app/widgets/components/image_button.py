@@ -11,7 +11,7 @@ class QImageButton(QPushButton):
     def __init__(self,parent: QWidget, image_url: str):
         super().__init__(parent)
 
-        from __feature__ import snake_case, true_property
+        from __feature__ import snake_case, true_property # pyright: ignore
         
         self.set_property("class","img_btn")
         

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 class QReturnBtn(QFrame):
     onClicked: Signal = Signal()
     def __init__(self,parent: QWidget,page_handler: QPageHandler):
-        from __feature__ import snake_case, true_property
+        from __feature__ import snake_case, true_property # pyright: ignore
 
         super().__init__(parent) 
         self.__parent = parent

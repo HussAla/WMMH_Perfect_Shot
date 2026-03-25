@@ -43,18 +43,18 @@ class QMainPage(QPage):
     @override
     def _render_ui(self):
 
-        from __feature__ import snake_case, true_property
+        from __feature__ import snake_case, true_property # pyright: ignore
 
         self.__layout = QVBoxLayout(self)
 
         # designing the title widget
         self.__title_container = QWidget(self)
         self.__title_container.object_name = "main_page_title"
-        self.__title_layout = QHBoxLayout(self.__title_container)
+        self.__title_layout = QVBoxLayout(self.__title_container)
         # adding the title image
-        self.__title_label = QAspectRatioLabel(":/main_logo",self.__title_container)
+        self.__title_label = QAspectRatioLabel(self.__title_container,":/main_logo")
         # assigning the parents
-        self.__title_layout.add_widget(self.__title_label,alignment=Qt.AlignCenter)
+        self.__title_layout.add_widget(self.__title_label,alignment=Qt.AlignmentFlag.AlignCenter)
 
         # designing the buttons widget
         self.__buttons_container = QWidget(self)
@@ -70,9 +70,9 @@ class QMainPage(QPage):
         self.__setting_btn.icon_size = icon_size
 
         # setting the classes (for the style)
-        self.__play_btn.set_property("class","btn")
-        self.__load_game_btn.set_property("class","btn")
-        self.__setting_btn.set_property("class","btn")
+        self.__play_btn.set_property("class","btn") # pyright: ignore
+        self.__load_game_btn.set_property("class","btn") # pyright: ignore
+        self.__setting_btn.set_property("class","btn") # pyright: ignore
         # assigning the parents
         self.__buttons_layout.spacing = 0
         self.__buttons_layout.add_widget(self.__play_btn)
@@ -90,15 +90,3 @@ class QMainPage(QPage):
         self.__load_game_btn.clicked.connect(self.onLoadGameBtnCliked.emit)
 
 
-def main():
-    # testing 
-    app = QApplication(argv)
-    window = QMainPage()
-
-    window.minimum_height = 700
-    window.minimum_width = 1000
-    window.show()
-
-    exit(app.exec())
-
-# main(

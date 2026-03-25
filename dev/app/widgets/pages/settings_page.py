@@ -6,7 +6,7 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtWidgets import QVBoxLayout
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 from widgets.pages.abstract_page import QPage
 from widgets.components.input_label import QInputLabel
 from widgets.components.page_title import QPageTitle
@@ -37,6 +37,8 @@ class QSettingsPage(QPage):
         # finally adding to the layout
         
         self.__main_layout.add_widget(self.__page_title)
+        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(QWidget())
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__return_comp)
         

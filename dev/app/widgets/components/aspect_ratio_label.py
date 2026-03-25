@@ -2,24 +2,43 @@
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
+
+
+# QLabels are hard to deal with, it is easier to use a container instead
+class QAspectRatioWidget(QWidget):
+    def __init__(self,parent,image_url: str):
+        super().__init__(parent)
+        from __feature__ import snake_case, true_property
+        self.__layout = QVBoxLayout(self)
+        self.__label = QAspectRatioLabel(self,image_url)
+
+        self.__layout.add_widget(self.__label)
+
+    @property
+    def label(self):
+        return self.__label
+
 
 
 class QAspectRatioLabel(QLabel):
-    def __init__(self, image_url: str, parent):
-        super().__init__(parent)
-
+    def __init__(self, parent: QWidget,image_url: str):
         from __feature__ import snake_case, true_property
-
+        super().__init__(parent)
+        
+        self.size_policy = QSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+        self.alignment = Qt.AlignmentFlag.AlignCenter
         self.pixmap_original = QPixmap(image_url)
         self.__parent = parent
+
     def resize_event(self, event):
         if not self.pixmap_original.is_null():
-            scaled = self.pixmap_original.scaled(
+            scaled: QPixmap = None
+            scaled =  self.pixmap_original.scaled(
                     self.__parent.size,
-                    Qt.KeepAspectRatio,
-                    Qt.SmoothTransformation
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
                 )
             self.pixmap = scaled
 
-
+        super().resize_event(event)

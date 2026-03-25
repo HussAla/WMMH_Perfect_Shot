@@ -5,16 +5,9 @@ QPushButton[class="btn"] {
 	margin: 0;
 }
 
-QWidget[class="page_title"] {
-	max-height: 100px;
-}
-
-QWidget[class="image_container"] {
-	max-height: 50;
-}
 
 QLineEdit {
-	background: white;
+	background: transparent;
 	color: white;
 	border: none;
 }
@@ -25,7 +18,7 @@ QStackedWidget {
 	background-position: center;
 }
 
-#return_btn {
+QPushButton[class="img_btn"] {
 	border: none;
 	background: transparent;
 }
@@ -33,9 +26,12 @@ QStackedWidget {
 #return_bg {
 	border-image: url(:/return_bg);
 	min-height: 180px;
+	background-color: black;
 
 }
-QWidget {
-	margin: 0px;
-	padding: 0px;
+QLabel {
+	background: transparent;
+}
+QWidget[class="debug"]{
+	background-color: red;
 }
