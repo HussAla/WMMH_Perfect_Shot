@@ -174,3 +174,7 @@ Thumbs.db
 Thumbs.db:encryptable
 ehthumbs.db
 Desktop.ini
+
+# nvim
+lazy.nvim/
+lazy-lock.json

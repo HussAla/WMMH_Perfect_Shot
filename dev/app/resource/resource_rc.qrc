@@ -1,0 +1,19 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource>
+    <file alias="main_logo">../assets/logo.png</file>
+    <file alias="main_pattern">../assets/pattern.png</file>
+    <file alias="return_img">../assets/return.png</file>
+    <file alias="return_bg">../assets/bottom_panel.png</file>
+    <file alias="charger_title">../assets/charger_title.png</file>
+    <file alias="charger_btn">../assets/charger_btn.png</file>
+    <file alias="newgame_btn">../assets/newgame_btn.png</file>
+    <file alias="reglage_btn">../assets/reglage_btn.png</file>
+    <file alias="nouvelle_partie_title">../assets/nouvelle_partie_label.png</file>
+    <file alias="create_btn">../assets/create_btn.png</file>
+    <file alias="input_bg">../assets/input_bg.png</file>
+    <file alias="settings_title">../assets/settings_label.png</file>
+    <file alias="load_title">../assets/charger_partie_label.png</file>	
+    <file alias="joueur_1_label">../assets/joueur_1_label.png</file>	
+    <file alias="joueur_2_label">../assets/joueur_2_label.png</file>	
+</qresource>
+</RCC>

@@ -1,7 +1,8 @@
 # this file is the entry point of the project, it assemble each widgets together.
-
+# by going through the other files you might notice that __feature__ is inside the __init__ method
+# that is because packages in python don't have the same context, for exemple the 
 # pyside6 imports
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget, QApplication
+from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
 
 # resource imports
 from resource import compiled_resource_rc
@@ -10,19 +11,20 @@ from resource import compiled_resource_rc
 import sys
 
 # local imports
-from widgets.bar_gauge import QHBarGaugeWidget
+from widgets.pages.abstract_page import QPage
+from widgets.pages.player_name_page import QPlayerNamePage
 from widgets.pages.main_page import QMainPage
-# from widgets.pages.load_page import QLoadPage
+from widgets.pages.settings_page import QSettingsPage
+from widgets.pages.load_page import QLoadGamePage
 
-# style directory
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
-# settings
 WINDOW_HEIGHT = 600
 WINDOW_WIDTH = 1200
 
-from __feature__ import snake_case, true_property
+from __feature__ import snake_case, true_property # pyright: ignore
 
+WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage]
 
 class QPageHandler(QStackedWidget):
     def __init__(self):
@@ -31,16 +33,30 @@ class QPageHandler(QStackedWidget):
         with open(STYLES) as f:
             self.style_sheet = f.read()
 
+        self.__registered_pages = {}
         self.__render_ui()
-
+    
+    def go_to_page_from_id(self, id:str):
+        self.set_current_widget(self.__registered_pages[id])
         
+    def __register_page(self,page: QPage):
+        self.__registered_pages[page.page_id] = page
+
+
     def __render_ui(self):
+        
+        #creating the pages
+        
+        created_pages = [page(self) for page in WIDGETS]
+        
+        # adding the widgets to the stack
+        [self.add_widget(page) for page in created_pages]
 
-        self.__main_page = QMainPage(self)
-        self.add_widget(self.__main_page)
-
-        self.set_current_widget(self.__main_page)
-
+        # setting the default widget
+        self.set_current_widget(created_pages[0]) # TESTING PAGES
+        
+        # registering the pages
+        [self.__register_page(page) for page in created_pages]
 
 def main():
 
