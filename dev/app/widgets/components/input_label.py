@@ -3,16 +3,16 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QVBox
 
 from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRatioWidget
 
+MAX_NAME_SIZE = 10 # the maximum supported name length (in characters)
 
 class QInputLabel(QWidget):
     def __init__(self,parent,image_url : str, placeholder: str):
+        from __feature__ import snake_case, true_property # pyright: ignore
         super().__init__(parent)
         
-        from __feature__ import snake_case, true_property # pyright: ignore
         # private properties
         self.__image_url = image_url
         self.__placeholder_text = placeholder
-        self.__parent = parent
         # rendering the ui
         self.__render_ui()
 
@@ -40,5 +40,13 @@ class QInputLabel(QWidget):
         self.__input_bg_layout.add_widget(self.__line_edit)
         self.__input_bg_layout.contents_margins = QMargins(50,0,50,0)        # pyright: ignore
         self.__line_edit.placeholder_text = self.__placeholder_text
+        self.__line_edit.max_length = MAX_NAME_SIZE
+
+        # finally adding the widgets
         self.__main_layout.add_widget(self.__label_container)
         self.__main_layout.add_widget(self.__input_container)
+
+    def validate_name(self) -> bool:
+        # a method that validates if the input matches the name constraint
+        # we won't need regex for now since we are only accepting alpha characters (Aa-Zz)
+        return self.__line_edit.text.isalpha()

@@ -1,5 +1,6 @@
 # this file is the entry point of the project, it assemble each widgets together.
-
+# by going through the other files you might notice that __feature__ is inside the __init__ method
+# that is because packages in python don't have the same context, for exemple the 
 # pyside6 imports
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
 
