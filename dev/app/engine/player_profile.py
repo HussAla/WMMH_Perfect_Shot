@@ -1,12 +1,17 @@
 import json
-from datetime import datetime
+
+from PySide6.QtCore import QDateTime
+
+from shibokensupport import feature # type: ignore[import-not-found]
+feature.set_selection(feature.snake_case | feature.true_property)
+assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 class Profile:
     def __init__(self, name : str) -> None:
         self._name : str = name
-        self._money : float = 0
-        self._creation_time : float = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
-        self._games_played : int = 0
+        self._money : float = 0.0
+        self._creation_time : str = QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss")
+        self._games_lost : int = 0
         self._games_won : int = 0
 
     @property
@@ -25,25 +30,20 @@ class Profile:
     def games_won(self):
         return self._games_won
     
-    @classmethod
-    def increment_games_won(cls) -> None:
-        cls._games_won += 1
-        cls._games_played += 1
+    def increment_games_won(self) -> None:
+        self._games_won += 1
+        self._games_played += 1
 
-    @classmethod
-    def increment_games_lost(cls) -> None:
-        cls._games_played += 1
-
-    @classmethod
-    def increment_games_played(cls) -> None:
-        cls._games_played += 1
+    def increment_games_lost(self) -> None:
+        self._games_lost += 1
+        self.games_played += 1
     
     def to_dict(self) -> dict:
         profile_dict = {
             "name": self.name,
             "money": self.money,
             "games_played": self.games_played,
-            "game_won": self.games_won,
+            "games_won": self.games_won,
             "creation_time": self._creation_time
         }
         return profile_dict
@@ -80,31 +80,32 @@ class ProfileExistsError(Exception):
 
 class ProfileManager:
     def __init__(self) -> None:
-        self.__profiles : list[Profile] = []
+        self._profiles : list[Profile] = []
 
     @property
-    def profiles(self) -> None:
-        return self.__profiles
+    def profiles(self) -> list[Profile]:
+        return self._profiles
     
     # charge les données du json et peuple self.__profiles de ces données
     def load_profiles(self) -> None:
         with open("profiles.json", "r") as file:
             data = json.load(file)
-            self.profiles.extend(data)
+            self.profiles = [Profile.from_dict(p) for p in data]
     
     # prends les données de self.__profiles et les mets dans le json
     def save_profiles(self) -> None:
         with open("profiles.json", "w") as write_file:
-            json.dump(self.profiles, write_file)
+            json.dump([p.to_dict() for p in self.profiles], write_file)
 
     # ajoute un objet Profile à self.__profiles
     def add_profile(self, profile : Profile) -> None:
-        if profile["name"] in self.profiles:
-            raise ProfileExistsError(profile["name"])
+        if any(p.name == profile.name for p in self.profiles):
+            raise ProfileExistsError(profile.name)
         self.profiles.append(profile)
 
     # Recherche et retourne un profil à partir de son nom
     def get_profile(self, name : str) -> Profile:
-        if name not in self.profiles:
-            raise ProfileNotFoundError(name)
-        return self.profiles[name]
+        for p in self.profiles:
+            if p.name == name:
+                return p
+        raise ProfileNotFoundError(name)

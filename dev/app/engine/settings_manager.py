@@ -8,36 +8,36 @@ class Realism(IntEnum):
 
 class SettingsManager:
     def __init__(self) -> None:
-        self.__sound_enabled : bool = True
-        self.__show_trajectory : bool = True
-        self.__realism : Realism = Realism.REALISTIC
-        self.__config : ConfigParser = ConfigParser()
+        self._sound_enabled : bool = True
+        self._show_trajectory : bool = True
+        self._realism : Realism = Realism.REALISTIC
+        self._config : ConfigParser = ConfigParser()
 
     @property
     def sound_enabled(self):
-        return self.__sound_enabled
+        return self._sound_enabled
     
     @property
     def show_trajectory(self):
-        return self.__show_trajectory
+        return self._show_trajectory
     
     @property
     def realism(self):
-        return self.__realism
+        return self._realism
 
     def save(self) -> None:
-        self.__config["Settings"] = {
-            "sound_enabled" : str(self.__sound_enabled),
-            "show_trajectory" : str(self.__show_trajectory),
-            "realism" : str(self.__realism.value)
+        self._config["Settings"] = {
+            "sound_enabled" : str(self._sound_enabled),
+            "show_trajectory" : str(self._show_trajectory),
+            "realism" : str(self._realism.value)
         }
 
         with open("game_settings.ini", "w") as file:
-            self.__config.write(file)
+            self._config.write(file)
 
 
     def load(self) -> None:
-        self.__config.read("game_settings.ini")
-        self.__sound_enabled = self.__config.getboolean("Settings", "sound_enabled")
-        self.__show_trajectory = self.__config.getboolean("Settings", "show_trajectory")
-        self.__realism = Realism(self.__config.getint("Settings", "realism"))
+        self._config.read("game_settings.ini")
+        self._sound_enabled = self._config.getboolean("Settings", "sound_enabled")
+        self._show_trajectory = self._config.getboolean("Settings", "show_trajectory")
+        self._realism = Realism(self._config.getint("Settings", "realism"))
