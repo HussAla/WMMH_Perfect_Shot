@@ -15,5 +15,7 @@
     <file alias="load_title">../assets/charger_partie_label.png</file>	
     <file alias="joueur_1_label">../assets/joueur_1_label.png</file>	
     <file alias="joueur_2_label">../assets/joueur_2_label.png</file>	
+    <file alias="pool_table">../assets/pool_table.png</file>	
+    <file alias="profile_label">../assets/profile_label.png</file>	
 </qresource>
 </RCC>

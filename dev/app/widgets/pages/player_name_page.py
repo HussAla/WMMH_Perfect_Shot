@@ -2,11 +2,13 @@
 
 
 from typing import TYPE_CHECKING, override
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
 # paths are relative to main.py
 # it is therefore normal your intelisense flag it as error
+from engine.player_profile import Profile, ProfileManager
+from widgets.pages.game_page import QGamePage
 from widgets.components.create_btn import QCreateButton
 from widgets.pages.abstract_page import QPage
 from widgets.components.input_label import QInputLabel
@@ -23,10 +25,22 @@ class QPlayerNamePage(QPage):
 
     def __init__(self,parent: 'QPageHandler'):
         super().__init__(parent)
-    
+
     @override
     def _handle_widgets(self):
         pass
+    
+    @Slot()
+    def create_game(self):
+        # this slot handles the game creation.
+        
+        # create first the profiles
+        profile_manager: ProfileManager = self.create_profile_manager()
+        
+        game_page: QGamePage = self.get_page_from_id("game_page")
+        
+        game_page.init_game(profile_manager)
+        self.go_to_page_from_id("game_page")
 
     def _render_ui(self):
         from __feature__ import snake_case, true_property # pyright: ignore
@@ -38,6 +52,7 @@ class QPlayerNamePage(QPage):
         self.__page_title = QPageTitle(self,":/nouvelle_partie_title")
         
         # player container
+
         self.__player_name_container = QWidget(self)
         self.__player_name_container_layout = QHBoxLayout(self.__player_name_container)
 
@@ -47,6 +62,7 @@ class QPlayerNamePage(QPage):
         # create button
 
         self.__create_widget = QCreateButton(self)
+        self.__create_widget.onClick.connect(self.create_game)
 
         # return button
 
@@ -71,4 +87,22 @@ class QPlayerNamePage(QPage):
 
         # remove the margins
         self.set_contents_margins(0,0,0,0)
+
+    def create_profile_manager(self) -> ProfileManager:
+
+        if not self.__player_2_label.validate_name() and not self.__player_2_label.validate_name():
+            # TODO: warn the user that the name is not valid
+            pass
+            
+        profile_1 = Profile(self.__player_1_label.profile_name)
+        profile_2 = Profile(self.__player_2_label.profile_name)
+
+        profile_manager = ProfileManager()
+        profile_manager.add_profile(profile_1)
+        profile_manager.add_profile(profile_2)
+
+        return profile_manager
+
+
+
 

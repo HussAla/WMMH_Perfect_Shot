@@ -16,7 +16,7 @@ class QPage(QWidget):
     def __init__(self,parent: 'QPageHandler'):
         super().__init__(parent)
 
-        from __feature__ import snake_case, true_property
+        from __feature__ import snake_case, true_property # pyright: ignore
 
         self._parent = parent
         self._render_ui()
@@ -28,6 +28,10 @@ class QPage(QWidget):
 
     def _handle_widgets(self):
         raise NotImplementedError
+
+    @Slot()
+    def get_page_from_id(self,id: str) -> "QPage":
+        return self._parent.get_page_from_id(id)
 
     @Slot()
     def go_to_page_from_id(self,id: str):

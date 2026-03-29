@@ -1,16 +1,17 @@
-# this file is the entry point of the project, it assemble each widgets together.
+#this file is the entry point of the project, it assemble each widgets together.
 # by going through the other files you might notice that __feature__ is inside the __init__ method
 # that is because packages in python don't have the same context, for exemple the 
 # pyside6 imports
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
 
 # resource imports
-from resource import compiled_resource_rc
+from resource import compiled_resource_rc # pyright: ignore
 
 # other imports
 import sys
 
 # local imports
+from widgets.pages.game_page import QGamePage
 from widgets.pages.abstract_page import QPage
 from widgets.pages.player_name_page import QPlayerNamePage
 from widgets.pages.main_page import QMainPage
@@ -24,7 +25,7 @@ WINDOW_WIDTH = 1200
 
 from __feature__ import snake_case, true_property # pyright: ignore
 
-WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage]
+WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage,QGamePage]
 
 class QPageHandler(QStackedWidget):
     def __init__(self):
@@ -36,8 +37,11 @@ class QPageHandler(QStackedWidget):
         self.__registered_pages = {}
         self.__render_ui()
     
+    def get_page_from_id(self, id:str) -> QPage:
+        return self.__registered_pages[id]
+
     def go_to_page_from_id(self, id:str):
-        self.set_current_widget(self.__registered_pages[id])
+        self.set_current_widget(self.get_page_from_id(id))
         
     def __register_page(self,page: QPage):
         self.__registered_pages[page.page_id] = page

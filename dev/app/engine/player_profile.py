@@ -49,7 +49,7 @@ class Profile:
         return profile_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> Profile:
+    def from_dict(cls, data : dict) -> "Profile":
         # this function creates a profile from the data in a dictionnary
         new_profile = cls(data["name"])
 

@@ -1,11 +1,12 @@
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from widgets.components.image_button import QImageButton
 
 
 class QCreateButton(QWidget):
-
+    onClick: Signal = Signal()
     def __init__(self,parent: QWidget):
         super().__init__(parent)
 
@@ -20,4 +21,4 @@ class QCreateButton(QWidget):
         
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__button)
-
+        self.__button.clicked.connect(self.onClick.emit)
