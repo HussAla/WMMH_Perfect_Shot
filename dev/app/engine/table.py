@@ -37,13 +37,10 @@ class Pocket:
 
 class WallSegment:
     def __init__(self, x1: float, x2: float, y1: float, y2: float) -> None:
-        self._x1 : float = self.clamp(x1)
-        self._x2 : float = self.clamp(x2)
-        self._y1 : float = self.clamp(y1)
-        self._y2 : float = self.clamp(y2)
-
-    def clamp(self, value : float) -> float:
-        return min(1, max(value, -1))
+        self._x1 : float = jnp.clip(x1, -1, 1)
+        self._x2 : float = jnp.clip(x2, -1, 1)
+        self._y1 : float = jnp.clip(y1, -1, 1)
+        self._y2 : float = jnp.clip(y2, -1, 1)
     
     def create_segment(self):
         return QLineF(self._x1, self._x2, self._y1, self._y2)
