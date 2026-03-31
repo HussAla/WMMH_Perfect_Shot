@@ -1,7 +1,7 @@
 import json
 import jax.numpy as jnp
 
-from PySide6.QtCore import QDateTime, QTimer
+from PySide6.QtCore import QDateTime
 
 from shibokensupport import feature # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -10,19 +10,78 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 from player_profile import Profile, ProfileManager
 from table import Table
 from collisions import Collision
+from game_rules import RuleSet
 
     
-class RuleSet:
-    pass
+
+class GameExistsError(Exception):
+    def __init__(self, name : str):
+        self.name = name
+        super().__init__(f"Une partie avec le nom {name} existe déjà")
+
+
+class GameNotFoundError(Exception):
+    def __init__(self, name : str):
+        self.name = name
+        super().__init__(f"Aucune partie avec le nom {name} n'a été trouvée")
+
+
+
+class SaveManager:
+    def __init__(self) -> None:
+        self._saved_games : dict[str, Game] = {}
+
+    @property
+    def saved_games(self) -> dict[str, Game]:
+        return self._saved_games
+
+    @saved_games.setter
+    def saved_games(self, saved_games : dict[str, Game]) -> None:
+        self._saved_games = saved_games
+
+    def load_games(self) -> None:
+        try:
+            with open("saved_games.json", "r") as file:
+                data = json.load(file)
+                self._saved_games = {name : Game.from_dict(data[name]) for name in data}
+        except FileNotFoundError:
+            self._saved_games = {}
+
+    def save_game(self, name : str, game : Game) -> None:
+        if name in self.saved_games:
+            raise GameExistsError(name)
+        self._saved_games[name] = game
+
+    def save_games(self) -> None:
+        with open("saved_games.json", "w") as write_file:
+            json.dump({name : game.to_dict() for name, game in self.saved_games.items()}, write_file)
+
+    def get_game(self, name : str) -> Game:
+        if name not in self.saved_games:
+            raise GameNotFoundError(name)
+        return self.saved_games[name]
+    
+    def delete_game(self, name : str) -> None:
+        del self.saved_games[name]
+    
+
+
 
 class Game:
-    def __init__(self, profile_manager : ProfileManager) -> None:
+    def __init__(self, profile_manager : ProfileManager, save_manager : SaveManager, rule_set : RuleSet) -> None:
         self._players : list[Profile] = profile_manager.profiles # protected to avoid name mangling with the class method
         self._table : Table = Table()
         self._current_turn : int = 0
         self._collisions : list[Collision] = []
         self._is_finished : bool = False
-        self._game_time : QTimer = QTimer(self)
+        self._elapsed_game_time : int = 0 # in ms (time elapsed since the start of the game)
+        self._turn_time_limit : int = 0 # max time to pass per turn
+        self._current_turn_time : int = 0 # time elapsed since start of turn
+        self._is_paused : bool = False
+        self._profiles_manager : ProfileManager = profile_manager
+        self._save_manager : SaveManager = save_manager
+        self._bet : float = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
+        self._rule_set : RuleSet = rule_set
 
     @property
     def players(self):
@@ -45,21 +104,50 @@ class Game:
         return self._is_finished
     
     @property
-    def game_time(self):
-        return self._game_time
+    def elapsed_game_time(self):
+        return self._elapsed_game_time
     
     def start(self) -> None:
-        pass
+        self._elapsed_game_time = 0
+        # reset all positions (balls in triangle and cue ball behind service line), set players, table, etc.
+
+    def pause(self) -> None:
+        self._is_paused = True
+
+    def resume(self) -> None:
+        self._is_paused = False
+
+    def save(self, name : str) -> None:
+        self._save_manager.save_game(name, self)
+        self._save_manager.save_games()
+
+    def delete_save(self, name : str):
+        self._save_manager.delete_game(name)
 
     def update(self, dt) -> None:
-        pass
+        if not self._is_paused:
+            self._elapsed_game_time += dt
+            self._current_turn_time += dt / 1000
+            if self._current_turn_time >= self._turn_time_limit:
+                self._rule_set # .advance_turn or something similar
+                self._current_turn_time = 0.0
+            self.table.update(dt)
+            new_collisions = self.table.detect_collision()
+            for c in new_collisions:
+                c._time_of_collision = self.elapsed_game_time
+            self.table.handle_impacts(new_collisions)
+            self._collisions.extend(new_collisions)
+            self.process_turn()
 
     def process_turn(self) -> None:
-        # règles du jeu (?) - handle tous les cas possibles ? -> Règles définies ds RuleSet et appelées ici (?)
-        pass
+        # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
+        self._current_turn += 1
+        self._current_turn_time = 0.0
 
     def end_game(self) -> None:
-        pass
+        self._is_finished = True
+        # save_btn.clicked.connect(self.save()) 
+
 
     def to_dict(self) -> dict:
         game_dict = {
@@ -68,13 +156,14 @@ class Game:
             "current_turn" : self.current_turn,
             "collisions" : [c.to_dict() for c in self.collisions],
             "is_finished" : self.is_finished, # if finished, do we still save or remove from saved?
-            "time_of_save" : QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss")
+            "time_of_save" : QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss"),
+            "elapsed_game_time" : self.elapsed_game_time
         }
         return game_dict
 
     @classmethod
     def from_dict(cls, data : dict) -> Game:
-        new_game = cls()
+        new_game = cls.__new__(cls)
         new_game._players = [Profile.from_dict(p) for p in data["players"]]
         new_game._table = Table.from_dict(data["table"])
         new_game._current_turn = data["current_turn"]
@@ -82,44 +171,3 @@ class Game:
         new_game._is_finished = data["is_finished"]
 
         return new_game
-    
-
-
-class GameExistsError(Exception):
-    def __init__(self, name : str):
-        self.name = name
-        super().__init__(f"Une partie avec le nom {name} existe déjà")
-
-
-class GameNotFoundError(Exception):
-    def __init__(self, name : str):
-        self.name = name
-        super().__init__(f"Aucune partie avec le nom {name} n'a été trouvée")
-
-
-class SaveManager:
-    def __init__(self) -> None:
-        self._saved_games : dict[str, Game] = {}
-
-    @property
-    def saved_games(self):
-        return self._saved_games
-
-    def load_games(self) -> None:
-        with open("saved_games.json", "r") as file:
-            data = json.load(file)
-            self._saved_games = {name : Game.from_dict(data[name]) for name in data}
-
-    def save_game(self, name : str, game : Game) -> None:
-        if name in self.saved_games:
-            raise GameExistsError(name)
-        self._saved_games[name] = game
-
-    def save_games(self) -> None:
-        with open("saved_games.json", "w") as write_file:
-            json.dump({name : game.to_dict() for name, game in self.saved_games.items()}, write_file)
-
-    def get_game(self, name : str) -> Game:
-        if name not in self.saved_games:
-            raise GameNotFoundError(name)
-        return self.saved_games[name]

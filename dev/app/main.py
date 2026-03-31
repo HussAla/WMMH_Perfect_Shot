@@ -10,7 +10,6 @@ from resource import compiled_resource_rc
 import sys
 
 # local imports
-from widgets.bar_gauge import QHBarGaugeWidget
 from widgets.pages.main_page import QMainPage
 # from widgets.pages.load_page import QLoadPage
 
