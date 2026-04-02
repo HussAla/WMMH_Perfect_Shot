@@ -98,6 +98,11 @@ class QPlayerNamePage(QPage):
         profile_2 = Profile(self.__player_2_label.profile_name)
 
         profile_manager = ProfileManager()
+
+        # loading the profiles first
+        profile_manager.load_profiles()
+
+        # then add the new profiles
         profile_manager.add_profile(profile_1)
         profile_manager.add_profile(profile_2)
 

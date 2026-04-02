@@ -2,15 +2,28 @@
 
 from enum import Enum
 from PySide6.QtCore import QMargins
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
 
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 from engine.player_profile import Profile, ProfileManager
 
 
 class ProfileDirection(Enum):
-    Left = 0
-    Right = 1
+    Left = True
+    Right = False
+    
+    def __str__(self) -> str:
+        return "left" if self.value else "right"
+
+class QBallSlot(QWidget):
+
+    def __init__(self,parent: QWidget):
+        super().__init__(parent)
+
+    def fill_ball(ball_color):
+        pass
+
 
 
 class QProfileWidget(QWidget):
@@ -18,8 +31,9 @@ class QProfileWidget(QWidget):
     def __init__(self, parent: QWidget, profile: Profile, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
         super().__init__(parent)
-
-
+        
+        self.__profile: Profile = profile
+        self.__direction = direction
         self.__render_ui()
     
     def __render_ui(self):
@@ -27,10 +41,14 @@ class QProfileWidget(QWidget):
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        
 
+        self.__profile_container = QAspectRatioWidget(self,f":/profile_label_{self.__direction}")
+        self.__profile_label = self.__profile_container.label
+        self.__profile_layout = QVBoxLayout(self.__profile_label)
 
-        self.__profile_label = QAspectRatioWidget(self,":/profile_label")
-        self.__profile_label.set_fixed_height(150)
+        self.__profile_balls_container = QWidget(self.__profile_label)
+        
 
         self.__main_layout.add_widget(self.__profile_label)
 

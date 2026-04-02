@@ -54,3 +54,9 @@ class QInputLabel(QWidget):
     @property
     def profile_name(self) -> str:
         return self.__line_edit.text
+
+    def _suggest_profile_names(self,profile_pattern: str) -> list[str]:
+        pass
+
+    def _update_suggestions(self):
+        pass

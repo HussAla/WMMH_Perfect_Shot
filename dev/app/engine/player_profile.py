@@ -88,9 +88,9 @@ class ProfileManager:
     
     # charge les données du json et peuple self.__profiles de ces données
     def load_profiles(self) -> None:
-        with open("profiles.json", "r") as file:
+        with open("./dev/app/engine/profiles.json", "r") as file:
             data = json.load(file)
-            self.profiles = [Profile.from_dict(p) for p in data]
+            self._profiles = [Profile.from_dict(p) for p in data]
     
     # prends les données de self.__profiles et les mets dans le json
     def save_profiles(self) -> None:
