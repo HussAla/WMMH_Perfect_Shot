@@ -1,12 +1,20 @@
 # This is the UI showing the player's user name as well as its scored balls.
 
+# PySide imports and Python
+
 from enum import Enum
 from PySide6.QtCore import QMargins
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+# widgets imports
 
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
+
+# engine imports
+
 from engine.player_profile import Profile, ProfileManager
+from engine.physics_objects import BallColor,Ball
+
 
 
 class ProfileDirection(Enum):
@@ -21,7 +29,7 @@ class QBallSlot(QWidget):
     def __init__(self,parent: QWidget):
         super().__init__(parent)
 
-    def fill_ball(ball_color):
+    def fill_ball(ball_color: BallColor):
         pass
 
 

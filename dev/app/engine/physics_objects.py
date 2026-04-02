@@ -1,35 +1,63 @@
+import re
 import jax.numpy as np
 from typing import Final
 from enum import Enum, auto
 
-class BallColors(Enum):
-    WHITE = auto
-    YELLOW = auto
-    TEAL = auto
-    RED = auto
-    PURPLE = auto
-    ORANGE = auto
-    GREEN = auto
-    BROWN = auto
-    BLACK = auto
+class BallColor(Enum):
+    WHITE = "white"
+    YELLOW = "yellow"
+    TEAL = "teal"
+    RED = "red"
+    PURPLE = "purple"
+    ORANGE = "orange"
+    GREEN = "green"
+    BROWN = "brown"
+    BLACK = "black"
+
+    def __str__(self) -> str:
+        return self.value
+
+
+class BallStyle:
+    def __init__(self,ball_color: BallColor,is_striped: bool) -> None:
+        super().__init__()
+
+        self.__ball_color = ball_color
+        self.__is_striped = is_striped
+
+    # read-only
+    @property
+    def ball_color(self) -> BallColor:
+        return self.__ball_color
+
+    # read-only
+    @property 
+    def is_striped(self) -> bool:
+        return self.__is_striped
+        
+    # read-only
+    @property
+    def image(self) -> str:
+        return f":/ball_color_{self.ball_color}"
+    
 
 
 class Ball:
     MASS : Final[float] = 0.165
     BALL_RADIUS : Final[float] = 0.057
-    def __init__(self, number, ball_position) -> None:
-        self._number: int = number 
+    def __init__(self, ball_position, ball_style: BallStyle):
         self._position : np.ndarray = ball_position
         self._velocity : np.ndarray = np.zeros(2)
         self._angular_velocity : np.ndarray = np.zeros(2)
         self._hit_offset : float = 0.0
         self._is_pocketed : bool = False
         self._is_draggable : bool = False
-        self._is_striped : bool = self._number >= 9
+        self._ball_style = ball_style
+
 
     @property
-    def number(self) -> int:
-        return self._number
+    def ball_color(self) -> BallColor:
+        return self._ball_style.ball_color
     
     @property
     def position(self) -> np.ndarray:
@@ -75,10 +103,6 @@ class Ball:
     def is_draggable(self, boolean : bool) -> bool:
         self._is_draggable = boolean
 
-    @property
-    def is_striped(self, boolean : bool) -> bool:
-        self._is_striped = boolean
-    
     def apply_force(self, force: np.ndarray) -> None:
         # force, energie, transfer, conservation, etc
         pass

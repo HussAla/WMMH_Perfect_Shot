@@ -4,6 +4,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Compiled resources
+compiled_resource_rc.py
+
+
 # C extensions
 *.so
 
