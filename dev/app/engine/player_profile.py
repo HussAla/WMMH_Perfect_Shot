@@ -9,10 +9,13 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 class Profile:
     def __init__(self, name : str) -> None:
         self._name : str = name
-        self._money : float = 0.0
+        self._money : float = 1.5 # in thousands (?) because if not what's the point of it being a float? 
+        # (no one will put 1100.45$ for example) or is it better to instead have the scrollvalue for the bet 
+        # be a percentage of how much money the player has, and the money itself is an int?
         self._creation_time : str = QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss")
         self._games_lost : int = 0
         self._games_won : int = 0
+        self._games_played : int = 0
 
     @property
     def name(self):
@@ -36,7 +39,7 @@ class Profile:
 
     def increment_games_lost(self) -> None:
         self._games_lost += 1
-        self.games_played += 1
+        self._games_played += 1
     
     def to_dict(self) -> dict:
         profile_dict = {
@@ -44,6 +47,7 @@ class Profile:
             "money": self.money,
             "games_played": self.games_played,
             "games_won": self.games_won,
+            "games_lost": self._games_lost,
             "creation_time": self._creation_time
         }
         return profile_dict
@@ -57,6 +61,7 @@ class Profile:
         new_profile._money = data["money"]
         new_profile._games_played = data["games_played"]
         new_profile._games_won = data["games_won"]
+        new_profile._games_lost = data["games_lost"]
         new_profile._creation_time = data["creation_time"]
 
         return new_profile
@@ -85,12 +90,19 @@ class ProfileManager:
     @property
     def profiles(self) -> list[Profile]:
         return self._profiles
+
+    @profiles.setter
+    def profiles(self, profiles : list[Profile]) -> None:
+        self._profiles = profiles
     
     # charge les données du json et peuple self.__profiles de ces données
     def load_profiles(self) -> None:
-        with open("./dev/app/engine/profiles.json", "r") as file:
-            data = json.load(file)
-            self._profiles = [Profile.from_dict(p) for p in data]
+        try:
+            with open("profiles.json", "r") as file:
+                data = json.load(file)
+                self._profiles = [Profile.from_dict(p) for p in data]
+        except FileNotFoundError:
+            self._profiles = []
     
     # prends les données de self.__profiles et les mets dans le json
     def save_profiles(self) -> None:
