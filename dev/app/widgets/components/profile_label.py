@@ -3,11 +3,13 @@
 # PySide imports and Python
 
 from enum import Enum
-from PySide6.QtCore import QMargins
+from PySide6.QtCore import QMargins, QPointF, QSizeF
+from PySide6.QtGui import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 # widgets imports
 
+from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 
 # engine imports
@@ -52,13 +54,21 @@ class QProfileWidget(QWidget):
         
 
         self.__profile_container = QAspectRatioWidget(self,f":/profile_label_{self.__direction}")
-        self.__profile_label = self.__profile_container.label
-        self.__profile_layout = QVBoxLayout(self.__profile_label)
-
-        self.__profile_balls_container = QWidget(self.__profile_label)
         
+        # USER NAME HANDLING
+        self.__user_name_container = QAbsolutePositionWidget(self.__profile_container)
+        
+        # these sizings/positions are approximations and are subject to change.
+        self.__user_name_container.relative_position = QPointF(0.042,.67) if self.__direction == ProfileDirection.Right else QPointF(.70,.67)
+        self.__user_name_container.relative_size = QSizeF(.25,.1)
 
-        self.__main_layout.add_widget(self.__profile_label)
+        self.__user_name_layout = QVBoxLayout(self.__user_name_container)
+        self.__user_name_label = QLabel(self.__profile.name,self.__user_name_container)
+        self.__user_name_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        self.__user_name_label.style_sheet = "color: white"
+        self.__user_name_layout.add_widget(self.__user_name_label,1,alignment=Qt.AlignmentFlag.AlignBaseline)
+
+        self.__main_layout.add_widget(self.__profile_container)
 
 
 

@@ -127,7 +127,7 @@ class Ball:
         return ball_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> Ball:
+    def from_dict(cls, data : dict) -> "Ball":
         new_ball = cls(data["number"], np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
