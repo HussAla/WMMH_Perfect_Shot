@@ -1,4 +1,4 @@
-import jax.numpy as jnp
+import jax.numpy as np
 from typing import Final
 from enum import Enum, auto
 
@@ -11,7 +11,7 @@ class BallColors(Enum):
     ORANGE = auto
     GREEN = auto
     BROWN = auto
-    BLACk = auto
+    BLACK = auto
 
 
 class Ball:
@@ -19,9 +19,9 @@ class Ball:
     BALL_RADIUS : Final[float] = 0.057
     def __init__(self, number, ball_position) -> None:
         self._number: int = number 
-        self._position : jnp.ndarray = ball_position
-        self._velocity : jnp.ndarray = jnp.zeros(2)
-        self._angular_velocity : jnp.ndarray = jnp.zeros(2)
+        self._position : np.ndarray = ball_position
+        self._velocity : np.ndarray = np.zeros(2)
+        self._angular_velocity : np.ndarray = np.zeros(2)
         self._hit_offset : float = 0.0
         self._is_pocketed : bool = False
         self._is_draggable : bool = False
@@ -32,27 +32,27 @@ class Ball:
         return self._number
     
     @property
-    def position(self) -> jnp.ndarray:
+    def position(self) -> np.ndarray:
         return self._position
     
     @position.setter
-    def position(self, pos : jnp.ndarray) -> None:
+    def position(self, pos : np.ndarray) -> None:
         self._position = pos
     
     @property
-    def velocity(self) -> jnp.ndarray:
+    def velocity(self) -> np.ndarray:
         return self._velocity
     
     @velocity.setter
-    def velocity(self, velocity : jnp.ndarray) -> None:
+    def velocity(self, velocity : np.ndarray) -> None:
         self._velocity = velocity
     
     @property
-    def angular_velocity(self) -> jnp.ndarray:
+    def angular_velocity(self) -> np.ndarray:
         return self._angular_velocity
     
     @angular_velocity.setter
-    def angular_velocity(self, ang_velocity : jnp.ndarray) -> None:
+    def angular_velocity(self, ang_velocity : np.ndarray) -> None:
         self._angular_velocity = ang_velocity
     
     @property
@@ -79,11 +79,11 @@ class Ball:
     def is_striped(self, boolean : bool) -> bool:
         self._is_striped = boolean
     
-    def apply_force(self, force: jnp.ndarray) -> None:
+    def apply_force(self, force: np.ndarray) -> None:
         # force, energie, transfer, conservation, etc
         pass
 
-    def apply_spin(self, hit_offset: jnp.ndarray) -> None:
+    def apply_spin(self, hit_offset: np.ndarray) -> None:
         # spin based on hit offset, spin amount, etc.
         pass
 
@@ -104,9 +104,9 @@ class Ball:
     
     @classmethod
     def from_dict(cls, data : dict) -> Ball:
-        new_ball = cls(data["number"], jnp.array(data["position"]))
-        new_ball._velocity = jnp.array(data["velocity"])
-        new_ball._angular_velocity = jnp.array(data["angular_velocity"])
+        new_ball = cls(data["number"], np.array(data["position"]))
+        new_ball._velocity = np.array(data["velocity"])
+        new_ball._angular_velocity = np.array(data["angular_velocity"])
         new_ball._hit_offset = data["spin"]
         new_ball._is_pocketed = data["is_pocketed"]
 
@@ -115,8 +115,8 @@ class Ball:
 class Cue: 
     def __init__(self) -> None:
         self.__force : float = 0.0
-        self.__orientation : jnp.ndarray = jnp.zeros(2)
-        self.__hit_offset : jnp.ndarray = jnp.zeros(2)
+        self.__orientation : np.ndarray = np.zeros(2)
+        self.__hit_offset : np.ndarray = np.zeros(2)
 
     @property
     def force(self):

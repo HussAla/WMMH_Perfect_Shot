@@ -1,5 +1,5 @@
 import json
-import jax.numpy as jnp
+import jax.numpy as np
 
 from PySide6.QtCore import QDateTime
 
@@ -107,9 +107,10 @@ class Game:
     def elapsed_game_time(self):
         return self._elapsed_game_time
     
-    def start(self) -> None:
+    def start(self) -> None: # break stage
         self._elapsed_game_time = 0
-        # reset all positions (balls in triangle and cue ball behind service line), set players, table, etc.
+        # reset all positions (balls in triangle and cue ball behind service line (percentage position (same as for table polygon))),
+        # set players, table, etc.
 
     def pause(self) -> None:
         self._is_paused = True

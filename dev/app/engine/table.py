@@ -1,4 +1,4 @@
-import jax.numpy as jnp
+import jax.numpy as np
 from typing import Final
 
 from PySide6.QtCore import QLineF
@@ -15,7 +15,7 @@ from game_rules import RuleSet
 class Pocket:
     POCKET_RADIUS : float = 0.0 # ??? look at graph of dimensions -> pocket mouth != pocket radius, corner pocket != side pocket
     def __init__(self) -> None:
-        self._pocket_position : jnp.ndarray = jnp.zeros(2) # better to have a pocket_number which is an index in a list of positions?
+        self._pocket_position : np.ndarray = np.zeros(2) # better to have a pocket_number which is an index in a list of positions?
 
     @property
     def pocket_position(self):
@@ -30,17 +30,17 @@ class Pocket:
     @classmethod
     def from_dict(cls, data : dict) -> Pocket:
         new_pocket = cls()
-        new_pocket._pocket_position = jnp.array(data["pocket_pos"])
+        new_pocket._pocket_position = np.array(data["pocket_pos"])
 
         return new_pocket
     
 
 class WallSegment:
     def __init__(self, x1: float, x2: float, y1: float, y2: float) -> None:
-        self._x1 : float = jnp.clip(x1, -1, 1)
-        self._x2 : float = jnp.clip(x2, -1, 1)
-        self._y1 : float = jnp.clip(y1, -1, 1)
-        self._y2 : float = jnp.clip(y2, -1, 1)
+        self._x1 : float = np.clip(x1, -1, 1)
+        self._x2 : float = np.clip(x2, -1, 1)
+        self._y1 : float = np.clip(y1, -1, 1)
+        self._y2 : float = np.clip(y2, -1, 1)
     
     def create_segment(self):
         return QLineF(self._x1, self._x2, self._y1, self._y2)
@@ -100,18 +100,18 @@ class Table:
         # update positions, velocities, etc.
 
 
-    def detect_collision(self) -> list[Collision]: #use settings to tell Collision which collision type it is
+    def detect_collision(self) -> list[Collision]:
         collisions = []
         # collision detection with penetration, radius, position, etc.
-        collision = Collision(self.balls[0], object, self, self._settings_manager) 
-        # ball would be the cue ball (self.balls[0] ?), other object would be 
-        # the one its colliding with(need to change (how?)) /
+        collision = Collision(Ball, object, self, self._settings_manager) 
+        # first object is the ball -> need to change,
+        # other object would be the one its colliding with(need to change (how?))
         # settings tells it the realism
         collisions.append(collision)
         return collisions
 
 
-    def handle_impacts(self, collisisons : list[Collision]): #use settings to tell Collision which collision type it is
+    def handle_impacts(self, collisisons : list[Collision]):
         for c in collisisons:
             c.handle_collision()
 
@@ -119,7 +119,7 @@ class Table:
     def handle_ball_pocketed(self, ball : Ball) -> None:
         if ball.number == 0:
             # faire revenir la cue ball??? avec RuleSet
-            ball.position = jnp.zeros(2) #???
+            ball.position = np.zeros(2) #???
         elif ball.number == 8:
             # fin de la partie (dépends des autres balles/tours/etc.)
             # avec RuleSet / Game
