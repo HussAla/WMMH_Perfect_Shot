@@ -1,29 +1,40 @@
-import re
+from PySide6.QtGui import QPixmap
 import jax.numpy as np
 from typing import Final
 from enum import Enum, auto
 
+from numpy import floor
+
 class BallColor(Enum):
-    WHITE = "white"
-    YELLOW = "yellow"
-    TEAL = "teal"
-    RED = "red"
-    PURPLE = "purple"
-    ORANGE = "orange"
-    GREEN = "green"
-    BROWN = "brown"
-    BLACK = "black"
-
-    def __str__(self) -> str:
-        return self.value
-
+    YELLOW = auto()
+    BLUE = auto()
+    RED = auto()
+    PURPLE = auto()
+    ORANGE = auto()
+    GREEN = auto()
+    DARK_RED = auto()
+    BLACK = auto()
+    EMPTY = auto()
 
 class BallStyle:
-    def __init__(self,ball_color: BallColor,is_striped: bool) -> None:
-        super().__init__()
+    SLOT_WIDTH: int = 162
+    SLOT_HEIGHT: int = 101
+    PADDING_1: int = 3
+    PADDING_2: int = 18
+    PADDING_Y: int = 23
 
+
+    def __init__(self,ball_color: BallColor,is_striped: bool,sprite_sheet: QPixmap) -> None:
+        super().__init__()
+        
+
+        self.__SPRITE_SHEET: QPixmap =  sprite_sheet
         self.__ball_color = ball_color
         self.__is_striped = is_striped
+
+        if ball_color == BallColor.EMPTY:
+            self.__is_striped = True # force the "stripes" for the empty slot
+
 
     # read-only
     @property
@@ -34,12 +45,23 @@ class BallStyle:
     @property 
     def is_striped(self) -> bool:
         return self.__is_striped
-        
+    
+    @property
+    def number(self) -> int:
+        return self.ball_color.value - 1 + (8 if self.__is_striped else 0) - (1 if self.ball_color == BallColor.EMPTY else 0)
+
     # read-only
     @property
-    def image(self) -> str:
-        return f":/ball_color_{self.ball_color}"
-    
+    def slot_pixmap(self) -> QPixmap:
+        # it should return a pixmap of its corresponding slot image
+        row = self.number // 4 # the row of the sprite-sheet, from 0-3
+        column = self.number % 4 # the current column ranging from 0-3
+
+        # I know it is over complicated due to it having an asymetrical padding
+        X = column * BallStyle.SLOT_WIDTH + floor(column/2) * BallStyle.PADDING_1 + round(column/3) * BallStyle.PADDING_2
+        Y = row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row
+
+        return self.__SPRITE_SHEET.copy(X,Y,BallStyle.SLOT_WIDTH,BallStyle.SLOT_HEIGHT)
 
 
 class Ball:

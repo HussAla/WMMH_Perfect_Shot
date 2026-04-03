@@ -1,6 +1,6 @@
 # i had trouble making an image without it stretching and thus losing its quality
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QMargins, QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 class QAspectRatioWidget(QWidget):
     def __init__(self,parent,image_url: str):
         super().__init__(parent)
-        from __feature__ import snake_case, true_property
+        from __feature__ import snake_case, true_property # pyright: ignore
         self.__layout = QVBoxLayout(self)
         self.__label = QAspectRatioLabel(self,image_url)
 
