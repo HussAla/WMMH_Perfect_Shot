@@ -6,11 +6,13 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget, QSpacerItem, QSizePolicy
 from widgets.pages.abstract_page import QPage
 from widgets.components.input_label import QInputLabel
 from widgets.components.page_title import QPageTitle
 from widgets.components.return_btn import QReturnBtn
+from widgets.components.image_button import QImageButton
+from widgets.utils.q_real_scroll_spin import QRealScrollSpin
 
 if TYPE_CHECKING:
     from main import QPageHandler
@@ -35,9 +37,22 @@ class QSettingsPage(QPage):
         self.__return_comp = QReturnBtn(self,self._parent)
 
         # finally adding to the layout
+
+        self.__button_layout = QVBoxLayout(self)
+
+        self.__sound_enabled_btn = QImageButton(self, ":/create_btn")
+        self.__show_trajectory_btn = QImageButton(self, ":/create_btn")
+        self.__sensitivity_slider = QRealScrollSpin("Dead Zone", self)
+
+        self.__button_layout.add_widget(self.__sound_enabled_btn)
+        self.__button_layout.add_stretch(1)
+        self.__button_layout.add_widget(self.__show_trajectory_btn)
+        self.__button_layout.add_stretch(10)
+        self.__button_layout.add_widget(self.__sensitivity_slider)
         
         self.__main_layout.add_widget(self.__page_title)
         self.__main_layout.add_stretch(1)
+        self.__main_layout.add_layout(self.__button_layout)
         self.__main_layout.add_widget(QWidget())
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__return_comp)
