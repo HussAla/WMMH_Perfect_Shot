@@ -58,7 +58,7 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
         return collision_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> Collision:
+    def from_dict(cls, data : dict) -> "Collision":
         new_collision = cls()
         new_collision._other_object = data["other_object"]
         new_collision._position = data["position"]
