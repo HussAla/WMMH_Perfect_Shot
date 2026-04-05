@@ -1,4 +1,4 @@
-import jax.numpy as np
+import numpy as np
 from typing import Final
 from enum import Enum, auto
 

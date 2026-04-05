@@ -1,5 +1,5 @@
 import json
-import jax.numpy as np
+import numpy as np
 
 from PySide6.QtCore import QDateTime
 

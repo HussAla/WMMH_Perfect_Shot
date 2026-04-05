@@ -1,4 +1,4 @@
-import jax.numpy as np
+import numpy as np
 from physics_objects import Ball, Cue
 from table import Table, WallSegment, Pocket
 from settings_manager import SettingsManager
