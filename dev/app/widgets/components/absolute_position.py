@@ -18,8 +18,8 @@ class QAbsolutePositionWidget(QWidget):
 
         self._absolute_size = QSize(0,0)
         self._relative_size = QSizeF(0.0, 0.0)
-#        self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground,True)       
-#        self.style_sheet = "background: red;"
+        #self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground,True)       
+        #self.style_sheet = "background: red;"
         self._anchor_point = QPointF(.0,.0)
 
         parent.install_event_filter(self)

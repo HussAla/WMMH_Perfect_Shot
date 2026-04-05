@@ -1,9 +1,10 @@
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QObject, QPoint, QPointF, Signal, Slot
+from PySide6.QtGui import QPainter, QPixmap
 import jax.numpy as np
 from typing import Final
 from enum import Enum, auto
 
-from numpy import floor
+from numpy import cos, floor, pi, sin
 
 class BallColor(Enum):
     YELLOW = auto()
@@ -158,11 +159,27 @@ class Ball:
 
         return new_ball
 
-class Cue: 
-    def __init__(self) -> None:
-        self.__force : float = 0.0
-        self.__orientation : np.ndarray = np.zeros(2)
-        self.__hit_offset : np.ndarray = np.zeros(2)
+class QCue(QObject): 
+    onOrientationChanged: Signal = Signal(float)
+
+
+    def __init__(self,parent: QObject) -> None:
+        super().__init__(parent)
+        self.__force : float = 0.0 # normalized floating point number [0-1]
+        self.__orientation : float = 30.0 # changed the orientation from 2D to 1D
+        self.__pivot_point = QPoint(300,300) # the position of the cue around which it rotates/spin
+        self.__visible = True
+        self.__cue_pm = QPixmap(":/cue")
+    
+    # properties
+
+    @property
+    def pivot_point(self) -> QPoint:
+        return self.__pivot_point
+
+    @pivot_point.setter
+    def pivot_point(self, value: QPoint):
+        self.pivot_point = value
 
     @property
     def force(self):
@@ -171,11 +188,26 @@ class Cue:
     @property
     def orientation(self):
         return self.__orientation
+
+    @Slot()
+    def set_orientation(self,value: float):
+        self.__orientation = value;
+        self.onOrientationChanged.emit(value)
     
-    @property
-    def hit_offset(self):
-        return self.__hit_offset
-    
+    def draw(self,painter: QPainter):
+        # draws the cue when needed
+        if not self.__visible:
+            return
+
+        painter.save()
+        painter.draw_rect(self.__pivot_point.x(),self.__pivot_point.y(),20,20)
+        painter.translate(self.pivot_point)
+        painter.rotate(self.orientation)
+        painter.translate(-self.__cue_pm.width(),-self.__cue_pm.height()/2)
+        painter.draw_pixmap(0,0,self.__cue_pm)
+        painter.restore()
+
+
     def strike(self, ball : Ball):
         ball.apply_force(self.force)
         ball.apply_spin(self.hit_offset)

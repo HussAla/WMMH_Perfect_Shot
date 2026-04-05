@@ -99,11 +99,11 @@ class QBallSlotContainer(QAbsolutePositionWidget):
 
 class QProfileWidget(QWidget):
 
-    def __init__(self, parent: QWidget, profile: Profile, direction: ProfileDirection):
+    def __init__(self, parent: QWidget, profile: Profile | None, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
         super().__init__(parent)
         
-        self.__profile: Profile = profile
+        self.__profile: Profile | None = profile
         self.__direction = direction
         self.__render_ui()
     
@@ -128,20 +128,22 @@ class QProfileWidget(QWidget):
         self.__user_name_container.relative_size = QSizeF(.25,.1)
 
         self.__user_name_layout = QVBoxLayout(self.__user_name_container)
-        self.__user_name_label = QLabel(self.__profile.name,self.__user_name_container)
+        self.__user_name_label = QLabel(self.__profile.name if self.__profile else "Unnamed user",self.__user_name_container)
         self.__user_name_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
         self.__user_name_label.style_sheet = "color: white"
         self.__user_name_layout.add_widget(self.__user_name_label,1,alignment=Qt.AlignmentFlag.AlignBaseline)
 
         self.__main_layout.add_widget(self.__profile_container)
-
-
+        
+    def set_profile(self, profile: Profile):
+        self.__user_name_label.text = profile.name
+        self.__profile = profile
 
 
 
 
 class QProfileContainer(QWidget):
-    def __init__(self, parent: QWidget, profile_manager: ProfileManager):
+    def __init__(self, parent: QWidget, profile_manager: ProfileManager | None):
         super().__init__(parent)
         self.__profile_manager = profile_manager
 
@@ -154,13 +156,16 @@ class QProfileContainer(QWidget):
         self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
 
 
-        self.__left_profile = QProfileWidget(self,self.__profile_manager.profiles[0],ProfileDirection.Left)
-        self.__right_profile = QProfileWidget(self,self.__profile_manager.profiles[1],ProfileDirection.Right)
+        self.__left_profile = QProfileWidget(self,self.__profile_manager.profiles[0] if self.__profile_manager else None,ProfileDirection.Left)
+        self.__right_profile = QProfileWidget(self,self.__profile_manager.profiles[1] if self.__profile_manager else None,ProfileDirection.Right)
         
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__left_profile)
         self.__main_layout.add_widget(self.__right_profile)
         self.__main_layout.add_stretch(1)
-
+    
+    def update_data(self, profile_manager: ProfileManager):
+        self.__left_profile.set_profile(profile_manager.profiles[0])
+        self.__right_profile.set_profile(profile_manager.profiles[1])
 
 

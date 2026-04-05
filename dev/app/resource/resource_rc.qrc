@@ -20,5 +20,6 @@
     <file alias="profile_label_right">../assets/profile_label_right.png</file>	
     <file alias="existing_profile_btn">../assets/existing_profile_btn.png</file>	
     <file alias="ball_slots">../assets/ball_slots.png</file>	
+    <file alias="cue">../assets/cue.webp</file>	
 </qresource>
 </RCC>

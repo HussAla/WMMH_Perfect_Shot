@@ -6,13 +6,16 @@
 from typing import TYPE_CHECKING, override
 
 from PySide6.QtWidgets import QVBoxLayout, QWidget
-from widgets.components.profile_label import QProfileContainer
+from widgets.objects.controller import QController
+from widgets.objects.game_overlay import QGameOverlay
 from engine.player_profile import Profile, ProfileManager
+
+# widgets imports
+
+from widgets.components.game.pool_table import QPoolTable
+from widgets.components.profile_label import QProfileContainer
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 from widgets.pages.abstract_page import QPage
-from widgets.components.input_label import QInputLabel
-from widgets.components.page_title import QPageTitle
-from widgets.components.return_btn import QReturnBtn
 
 if TYPE_CHECKING:
     from main import QPageHandler
@@ -33,11 +36,21 @@ class QGamePage(QPage):
         from __feature__ import snake_case, true_property # pyright: ignore
         
         self.__main_layout = QVBoxLayout(self)
-        
-        self.__pool_label = QAspectRatioWidget(self,":/pool_table")
-        
 
+        self.__profile_container = QProfileContainer(self,None)
+        
+        self.__pool_label = QPoolTable(self)
+        
+    
+        # CONTROLS
+        self.__controller = QController(self,self.__pool_label)
+        
+        # MAIN LAYOUT
+        self.__main_layout.add_widget(self.__profile_container)
         self.__main_layout.add_widget(self.__pool_label)
+
+        # GAME OVERLAY (drawing)
+        self.__game_overlay = QGameOverlay(self)
         
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
@@ -49,8 +62,7 @@ class QGamePage(QPage):
         # TODO: update the UI's so that it matches the player's name.
 
         # creating the profile UI
-        self.__profile_container = QProfileContainer(self,pm)
-        
+        self.__profile_container.update_data(pm)
         self.__main_layout.insert_widget(0,self.__profile_container)
 
     @override
