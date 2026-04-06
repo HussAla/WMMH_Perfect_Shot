@@ -1,4 +1,4 @@
-import jax.numpy as np
+import numpy as np
 from typing import Final
 
 from PySide6.QtCore import QLineF
@@ -103,7 +103,7 @@ class Table:
     def detect_collision(self) -> list[Collision]:
         collisions = []
         # collision detection with penetration, radius, position, etc.
-        collision = Collision(Ball, object, self, self._settings_manager) 
+        collision = Collision(Ball, object, self) 
         # first object is the ball -> need to change,
         # other object would be the one its colliding with(need to change (how?))
         # settings tells it the realism
@@ -116,17 +116,17 @@ class Table:
             c.handle_collision()
 
 
-    def handle_ball_pocketed(self, ball : Ball) -> None:
-        if ball.number == 0:
-            # faire revenir la cue ball??? avec RuleSet
-            ball.position = np.zeros(2) #???
-        elif ball.number == 8:
-            # fin de la partie (dépends des autres balles/tours/etc.)
-            # avec RuleSet / Game
-            pass
-        else:
-            ball.is_pocketed = True # encore utile?
-            self._balls.remove(ball)
+    # def handle_ball_pocketed(self, ball : Ball) -> None: #TODO 
+    #     if ball.number == 0:
+    #         # faire revenir la cue ball??? avec RuleSet
+    #         ball.position = np.zeros(2) #???
+    #     elif ball.number == 8:
+    #         # fin de la partie (dépends des autres balles/tours/etc.)
+    #         # avec RuleSet / Game
+    #         pass
+    #     else:
+    #         ball.is_pocketed = True # encore utile?
+    #         self._balls.remove(ball)
 
     def to_dict(self) -> dict:
         table_dict = {

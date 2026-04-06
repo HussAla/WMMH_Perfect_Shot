@@ -123,14 +123,14 @@ class Ball:
         self._is_pocketed = boolean
 
     @property
-    def is_draggable(self, boolean : bool) -> bool:
-        self._is_draggable = boolean
+    def is_draggable(self) -> bool:
+        return self._is_draggable
 
-    def apply_force(self, force: np.ndarray) -> None:
+    def apply_force(self, force: float) -> None:
         # force, energie, transfer, conservation, etc
         pass
 
-    def apply_spin(self, hit_offset: np.ndarray) -> None:
+    def apply_spin(self, hit_offset: QPoint) -> None:
         # spin based on hit offset, spin amount, etc.
         pass
 
@@ -140,7 +140,6 @@ class Ball:
 
     def to_dict(self) -> dict:
         ball_dict = {
-            "number" : self.number,
             "position" : self.position.tolist(),
             "velocity" : self.velocity.tolist(),
             "angular_velocity" : self.angular_velocity.tolist(),
@@ -151,7 +150,7 @@ class Ball:
     
     @classmethod
     def from_dict(cls, data : dict) -> "Ball":
-        new_ball = cls(data["number"], np.array(data["position"]))
+        new_ball = cls.__new__(cls)
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
         new_ball._hit_offset = data["spin"]
@@ -179,7 +178,7 @@ class QCue(QObject):
 
     @pivot_point.setter
     def pivot_point(self, value: QPoint):
-        self.pivot_point = value
+        self.__pivot_point = value
 
     @property
     def force(self):
@@ -191,7 +190,7 @@ class QCue(QObject):
 
     @Slot()
     def set_orientation(self,value: float):
-        self.__orientation = value;
+        self.__orientation = value
         self.onOrientationChanged.emit(value)
     
     def draw(self,painter: QPainter):
@@ -210,4 +209,4 @@ class QCue(QObject):
 
     def strike(self, ball : Ball):
         ball.apply_force(self.force)
-        ball.apply_spin(self.hit_offset)
+        ball.apply_spin(self.__pivot_point)
