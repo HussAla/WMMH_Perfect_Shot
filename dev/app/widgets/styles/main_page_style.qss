@@ -35,3 +35,7 @@ QLabel {
 QWidget[class="debug"]{
 	background-color: red;
 }
+
+#spin_ball_overlay {
+	background-color: rgba(0,0,0,.5);
+}

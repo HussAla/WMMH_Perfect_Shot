@@ -19,13 +19,13 @@ class QInputLabel(QWidget):
     def __render_ui(self):
         self.contents_margins = QMargins(0,0,0,0) # pyright: ignore
         self.__main_layout = QVBoxLayout(self)
-        self.maximum_height = 200       
         # debug
         # the tag near it
-        self.__label_container = QAspectRatioWidget(self,self.__image_url)
+        self.__label_container = QAspectRatioLabel(self,self.__image_url)
 
         # i didn't use qss so that i could keep the aspect ratio of the image.
         # the parent of the input will be a normal widget
+
         self.__input_container = QWidget(self)
         self.__input_container_layout = QVBoxLayout(self.__input_container)       
         self.__input_bg = QAspectRatioLabel(self.__input_container,":/input_bg")
@@ -43,8 +43,8 @@ class QInputLabel(QWidget):
         self.__line_edit.max_length = MAX_NAME_SIZE
 
         # finally adding the widgets
-        self.__main_layout.add_widget(self.__label_container)
-        self.__main_layout.add_widget(self.__input_container)
+        self.__main_layout.add_widget(self.__label_container,1)
+        self.__main_layout.add_widget(self.__input_container,1)
 
     def validate_name(self) -> bool:
         # a method that validates if the input matches the name constraint

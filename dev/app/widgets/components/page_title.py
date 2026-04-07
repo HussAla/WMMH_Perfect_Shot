@@ -24,4 +24,4 @@ class QPageTitle(QWidget):
         self.__label.set_property("class","page_title") # setting the class for the qss
         # adding the widget
         self.minimum_height = 100
-        self.__main_layout.add_widget(self.__label,alignment=Qt.AlignmentFlag.AlignCenter)
+        self.__main_layout.add_widget(self.__label)

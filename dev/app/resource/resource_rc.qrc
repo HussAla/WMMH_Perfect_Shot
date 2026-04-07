@@ -21,5 +21,7 @@
     <file alias="existing_profile_btn">../assets/existing_profile_btn.png</file>	
     <file alias="ball_slots">../assets/ball_slots.png</file>	
     <file alias="cue">../assets/cue.webp</file>	
+    <file alias="spin_ball_bg">../assets/spin_ball_background.png</file>	
+    <file alias="spin_ball">../assets/spin_ball.png</file>	
 </qresource>
 </RCC>

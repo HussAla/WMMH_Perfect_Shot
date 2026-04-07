@@ -5,14 +5,14 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.objects.controller import QController
 from widgets.objects.game_overlay import QGameOverlay
 from engine.player_profile import Profile, ProfileManager
 
 # widgets imports
 
-from widgets.components.game.pool_table import QPoolTable
+from widgets.components.game.pool_table import QPoolTable, QPoolTableContainer
 from widgets.components.profile_label import QProfileContainer
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 from widgets.pages.abstract_page import QPage
@@ -39,19 +39,19 @@ class QGamePage(QPage):
 
         self.__profile_container = QProfileContainer(self,None)
         
-        self.__pool_label = QPoolTable(self)
+        self.__pool_container = QPoolTableContainer(self)
+
         
     
         # CONTROLS
-        self.__controller = QController(self,self.__pool_label)
+        self.__controller = QController(self,self.__pool_container) # TODO: second argument must a game overlay
         
         # MAIN LAYOUT
         self.__main_layout.add_widget(self.__profile_container)
-        self.__main_layout.add_widget(self.__pool_label)
+        self.__main_layout.add_widget(self.__pool_container)
 
         # GAME OVERLAY (drawing)
         self.__game_overlay = QGameOverlay(self)
-        
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass
@@ -63,7 +63,6 @@ class QGamePage(QPage):
 
         # creating the profile UI
         self.__profile_container.update_data(pm)
-        self.__main_layout.insert_widget(0,self.__profile_container)
 
     @override
     def _handle_widgets(self):

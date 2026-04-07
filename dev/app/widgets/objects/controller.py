@@ -19,12 +19,11 @@ class Device(Enum):
 class QController(QObject):
     onDeviceChanged: Signal = Signal()
 
-    def __init__(self, parent: QObject, game_overlay: QGameOverlay):
+    def __init__(self, parent: QObject, game_overlay: 'QGameOverlay'):
         super().__init__(parent)
         from __feature__ import snake_case, true_property # pyright: ignore
 
         self.__overlay = game_overlay
-        self.__pool_table = pool_table
  
     # TODO: implement ipad support
     def connect_ipad(self):

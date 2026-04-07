@@ -1,11 +1,26 @@
-#this file is the entry point of the project, it assemble each widgets together.
+#his file is the entry point of the project, it assemble each widgets together.
 # by going through the other files you might notice that __feature__ is inside the __init__ method
 # that is because packages in python don't have the same context, for exemple the 
 # pyside6 imports
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
 
 # resource imports
-from resource import compiled_resource_rc # pyright: ignore
+try:
+    from resource import compiled_resource_rc # pyright: ignore
+except ImportError as err:
+     print(
+"""
+Les images ne sont pas compilées. Veuillez exécuter la commande suivante :
+
+    pyside6-rcc ./dev/app/resource/resource_rc.qrc \
+        -o ./dev/app/resource/compiled_resource_rc.py
+
+Assurez-vous également d’être dans le bon répertoire, soit « WMMH_Le_coup_parfait ».
+Pour le vérifier, exécutez la commande suivante :
+
+    pwd
+"""           )
+     exit(1)
 
 # other imports
 import sys

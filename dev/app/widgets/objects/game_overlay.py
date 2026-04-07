@@ -3,7 +3,7 @@
 # PySide imports
 from typing import TYPE_CHECKING, override
 from PySide6.QtCore import QElapsedTimer, QEvent, QMargins, QPoint, QPointF, QSize, QSizeF, QTime, QTimer, Signal, Slot
-from PySide6.QtGui import QPaintEvent, QPainter, QPixmap, QTransform, Qt
+from PySide6.QtGui import QMouseEvent, QPaintEvent, QPainter, QPixmap, QTransform, Qt
 from typing_extensions import ReadOnly
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
@@ -37,11 +37,15 @@ class QGameOverlay(QAbsolutePositionWidget):
         # TESTING
         self.__timer = QTimer(self)
         self.__timer.start(16)
-        self.__timer.timeout.connect(self.update_orientation)
+        #self.__timer.timeout.connect(self.update_orientation)
 
         self.__cue.onOrientationChanged.connect(self.update)
     def update_orientation(self):
         self.__cue.set_orientation(self.__cue.orientation + 5)
+    
+    @override
+    def mouse_press_event(self, event: QMouseEvent):
+        print(event.pos())
 
     @property
     def cue(self) -> QCue:

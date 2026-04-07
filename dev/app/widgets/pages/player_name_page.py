@@ -70,9 +70,9 @@ class QPlayerNamePage(QPage):
                        
         # handling the player names widget
         self.__player_name_container_layout.add_stretch(2)
-        self.__player_name_container_layout.add_widget(self.__player_1_label)
+        self.__player_name_container_layout.add_widget(self.__player_1_label,3)
         self.__player_name_container_layout.add_stretch(1)
-        self.__player_name_container_layout.add_widget(self.__player_2_label)
+        self.__player_name_container_layout.add_widget(self.__player_2_label,3)
         self.__player_name_container_layout.add_stretch(2)
         
         # adding player container parents

@@ -65,7 +65,7 @@ class BallStyle:
         return self.__SPRITE_SHEET.copy(X,Y,BallStyle.SLOT_WIDTH,BallStyle.SLOT_HEIGHT)
 
 
-class Ball:
+class QBall(QObject):
     MASS : Final[float] = 0.165
     BALL_RADIUS : Final[float] = 0.057
     def __init__(self, ball_position, ball_style: BallStyle):
@@ -76,6 +76,11 @@ class Ball:
         self._is_pocketed : bool = False
         self._is_draggable : bool = False
         self._ball_style = ball_style
+
+    
+    def draw(self, painter: QPainter):
+        #  drawing the ball
+        pass
 
 
     @property
@@ -150,7 +155,7 @@ class Ball:
         return ball_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> "Ball":
+    def from_dict(cls, data : dict) -> "QBall":
         new_ball = cls(data["number"], np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
@@ -208,6 +213,6 @@ class QCue(QObject):
         painter.restore()
 
 
-    def strike(self, ball : Ball):
+    def strike(self, ball : QBall):
         ball.apply_force(self.force)
         ball.apply_spin(self.hit_offset)

@@ -3,9 +3,9 @@
 # PySide imports and Python
 
 from enum import Enum
-from typing import cast
+from typing import cast, override
 from PySide6.QtCore import QMargins, QPointF, QSizeF
-from PySide6.QtGui import QPixmap, Qt
+from PySide6.QtGui import QPixmap, QResizeEvent, Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QVBoxLayout, QWidget
 
 # widgets imports
@@ -16,7 +16,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRati
 # engine imports
 
 from engine.player_profile import Profile, ProfileManager
-from engine.physics_objects import BallColor,Ball, BallStyle
+from engine.physics_objects import BallColor,QBall, BallStyle
 
 
 class ProfileDirection(Enum):
@@ -97,11 +97,11 @@ class QBallSlotContainer(QAbsolutePositionWidget):
             ball_slot = QBallSlot(self,BallStyle(BallColor.EMPTY,True,self.sprite_sheet)) # testing
             self.__main_layout.add_widget(ball_slot,1)
 
-class QProfileWidget(QWidget):
+class QProfileWidget(QAspectRatioLabel):
 
     def __init__(self, parent: QWidget, profile: Profile | None, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
-        super().__init__(parent)
+        super().__init__(parent,f":/profile_label_{direction}")
         
         self.__profile: Profile | None = profile
         self.__direction = direction
@@ -110,18 +110,13 @@ class QProfileWidget(QWidget):
     def __render_ui(self):
         from __feature__ import snake_case, true_property # pyright: ignore
 
-        self.__main_layout = QVBoxLayout(self)
-        self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
-        
 
-        self.__profile_container = QAspectRatioWidget(self,f":/profile_label_{self.__direction}")
-        
         # BALL SLOTS HANDLING
         sprite_sheet = QPixmap(":/ball_slots")
         self.__ball_slots_container = QBallSlotContainer(self,self.__direction,[BallStyle(BallColor.EMPTY,True, sprite_sheet) for i in range(8)])
 
         # USER NAME HANDLING
-        self.__user_name_container = QAbsolutePositionWidget(self.__profile_container)
+        self.__user_name_container = QAbsolutePositionWidget(self)
         
         # these sizings/positions are approximations and are subject to change.
         self.__user_name_container.relative_position = QPointF(0.042,.67) if self.__direction == ProfileDirection.Right else QPointF(.70,.67)
@@ -133,12 +128,17 @@ class QProfileWidget(QWidget):
         self.__user_name_label.style_sheet = "color: white"
         self.__user_name_layout.add_widget(self.__user_name_label,1,alignment=Qt.AlignmentFlag.AlignBaseline)
 
-        self.__main_layout.add_widget(self.__profile_container)
         
     def set_profile(self, profile: Profile):
         self.__user_name_label.text = profile.name
         self.__profile = profile
 
+    @override
+    def resize_event(self, event: QResizeEvent):
+        super().resize_event(event)
+        self.__user_name_container.absolute_position = self.pixmap_position
+
+        
 
 
 
@@ -152,6 +152,8 @@ class QProfileContainer(QWidget):
     def _render_ui(self):
         from __feature__ import snake_case, true_property # pyright: ignore
         
+        self.set_fixed_height(150)
+        
         self.__main_layout = QHBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
 
@@ -159,10 +161,8 @@ class QProfileContainer(QWidget):
         self.__left_profile = QProfileWidget(self,self.__profile_manager.profiles[0] if self.__profile_manager else None,ProfileDirection.Left)
         self.__right_profile = QProfileWidget(self,self.__profile_manager.profiles[1] if self.__profile_manager else None,ProfileDirection.Right)
         
-        self.__main_layout.add_stretch(1)
-        self.__main_layout.add_widget(self.__left_profile)
-        self.__main_layout.add_widget(self.__right_profile)
-        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(self.__left_profile,1)
+        self.__main_layout.add_widget(self.__right_profile,1)
     
     def update_data(self, profile_manager: ProfileManager):
         self.__left_profile.set_profile(profile_manager.profiles[0])
