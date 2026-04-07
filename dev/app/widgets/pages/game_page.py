@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, override
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 from widgets.objects.controller import QController
 from widgets.objects.game_overlay import QGameOverlay
+from engine.physics_objects import QCue
 from engine.player_profile import Profile, ProfileManager
 
 # widgets imports
@@ -27,7 +28,6 @@ class QGamePage(QPage):
     def __init__(self, parent: 'QPageHandler'):
         super().__init__(parent)
         self.__profile_manager: ProfileManager
-        
     
     @override
     def _render_ui(self):
@@ -39,11 +39,12 @@ class QGamePage(QPage):
 
         self.__profile_container = QProfileContainer(self,None)
         
-        self.__pool_label = QPoolTable(self)
+        # CONTROLS
+        self.__cue : QCue = QCue(self._parent)
+        self.__controller = QController(self,self.__cue)
+        self.__pool_label = QPoolTable(self, self.__controller)
         
     
-        # CONTROLS
-        self.__controller = QController(self,self.__pool_label)
         
         # MAIN LAYOUT
         self.__main_layout.add_widget(self.__profile_container)

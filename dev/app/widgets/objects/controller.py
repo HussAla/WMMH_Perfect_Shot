@@ -6,9 +6,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal, QPointF
 from PySide6.QtWidgets import QWidget
 
-from widgets.components.game.pool_table import QPoolTable
 from engine.physics_objects import QCue
-from engine.table import Table
 
 
 if TYPE_CHECKING:
@@ -73,4 +71,3 @@ class QController(QObject):
     # TODO: implement ipad support
     def connect_ipad(self):
         pass
-
