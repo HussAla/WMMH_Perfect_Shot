@@ -50,3 +50,13 @@ class QInputLabel(QWidget):
         # a method that validates if the input matches the name constraint
         # we won't need regex for now since we are only accepting alpha characters (Aa-Zz)
         return self.__line_edit.text.isalpha()
+
+    @property
+    def profile_name(self) -> str:
+        return self.__line_edit.text
+
+    def _suggest_profile_names(self,profile_pattern: str) -> list[str]:
+        pass
+
+    def _update_suggestions(self):
+        pass

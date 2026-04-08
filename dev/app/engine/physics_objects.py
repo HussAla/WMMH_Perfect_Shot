@@ -1,17 +1,68 @@
-import numpy as np
+from PySide6.QtCore import QObject, QPoint, QPointF, Signal, Slot
+from PySide6.QtGui import QPainter, QPixmap
+import jax.numpy as np
 from typing import Final
 from enum import Enum, auto
 
-class BallColors(Enum):
-    WHITE = auto
-    YELLOW = auto
-    TEAL = auto
-    RED = auto
-    PURPLE = auto
-    ORANGE = auto
-    GREEN = auto
-    BROWN = auto
-    BLACK = auto
+from numpy import cos, floor, pi, sin
+
+class BallColor(Enum):
+    YELLOW = auto()
+    BLUE = auto()
+    RED = auto()
+    PURPLE = auto()
+    ORANGE = auto()
+    GREEN = auto()
+    DARK_RED = auto()
+    BLACK = auto()
+    EMPTY = auto()
+
+class BallStyle:
+    SLOT_WIDTH: int = 162
+    SLOT_HEIGHT: int = 101
+    PADDING_1: int = 3
+    PADDING_2: int = 18
+    PADDING_Y: int = 23
+
+
+    def __init__(self,ball_color: BallColor,is_striped: bool,sprite_sheet: QPixmap) -> None:
+        super().__init__()
+        
+
+        self.__SPRITE_SHEET: QPixmap =  sprite_sheet
+        self.__ball_color = ball_color
+        self.__is_striped = is_striped
+
+        if ball_color == BallColor.EMPTY:
+            self.__is_striped = True # force the "stripes" for the empty slot
+
+
+    # read-only
+    @property
+    def ball_color(self) -> BallColor:
+        return self.__ball_color
+
+    # read-only
+    @property 
+    def is_striped(self) -> bool:
+        return self.__is_striped
+    
+    @property
+    def number(self) -> int:
+        return self.ball_color.value - 1 + (8 if self.__is_striped else 0) - (1 if self.ball_color == BallColor.EMPTY else 0)
+
+    # read-only
+    @property
+    def slot_pixmap(self) -> QPixmap:
+        # it should return a pixmap of its corresponding slot image
+        row = self.number // 4 # the row of the sprite-sheet, from 0-3
+        column = self.number % 4 # the current column ranging from 0-3
+
+        # I know it is over complicated due to it having an asymetrical padding
+        X = column * BallStyle.SLOT_WIDTH + floor(column/2) * BallStyle.PADDING_1 + round(column/3) * BallStyle.PADDING_2
+        Y = row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row
+
+        return self.__SPRITE_SHEET.copy(X,Y,BallStyle.SLOT_WIDTH,BallStyle.SLOT_HEIGHT)
 
 
 class Ball:
@@ -27,7 +78,12 @@ class Ball:
         self._is_moving : bool = False
         self._is_pocketed : bool = False
         self._is_draggable : bool = False
+        self._ball_style = ball_style
 
+
+    @property
+    def ball_color(self) -> BallColor:
+        return self._ball_style.ball_color
     
     @property
     def position(self) -> np.ndarray:
@@ -137,8 +193,8 @@ class Ball:
         return ball_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> Ball:
-        new_ball = cls(np.array(data["position"]))
+    def from_dict(cls, data : dict) -> "Ball":
+        new_ball = cls.__new__(cls)
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
         new_ball._spin = data["spin"]
@@ -146,11 +202,27 @@ class Ball:
 
         return new_ball
 
-class Cue: 
-    def __init__(self) -> None:
-        self.__force : float = 0.0
-        self.__orientation : np.ndarray = np.zeros(2)
-        self.__hit_offset : np.ndarray = np.zeros(2)
+class QCue(QObject): 
+    onOrientationChanged: Signal = Signal(float)
+
+
+    def __init__(self,parent: QObject) -> None:
+        super().__init__(parent)
+        self.__force : float = 0.0 # normalized floating point number [0-1]
+        self.__orientation : float = 30.0 # changed the orientation from 2D to 1D
+        self.__pivot_point = QPoint(300,300) # the position of the cue around which it rotates/spin
+        self.__visible = True
+        self.__cue_pm = QPixmap(":/cue")
+    
+    # properties
+
+    @property
+    def pivot_point(self) -> QPoint:
+        return self.__pivot_point
+
+    @pivot_point.setter
+    def pivot_point(self, value: QPoint):
+        self.__pivot_point = value
 
     @property
     def force(self):
@@ -159,11 +231,26 @@ class Cue:
     @property
     def orientation(self):
         return self.__orientation
+
+    @Slot()
+    def set_orientation(self,value: float):
+        self.__orientation = value
+        self.onOrientationChanged.emit(value)
     
-    @property
-    def hit_offset(self):
-        return self.__hit_offset
-    
+    def draw(self,painter: QPainter):
+        # draws the cue when needed
+        if not self.__visible:
+            return
+
+        painter.save()
+        painter.draw_rect(self.__pivot_point.x(),self.__pivot_point.y(),20,20)
+        painter.translate(self.pivot_point)
+        painter.rotate(self.orientation)
+        painter.translate(-self.__cue_pm.width(),-self.__cue_pm.height()/2)
+        painter.draw_pixmap(0,0,self.__cue_pm)
+        painter.restore()
+
+
     def strike(self, ball : Ball):
         o_x, o_y = self.__orientation
         

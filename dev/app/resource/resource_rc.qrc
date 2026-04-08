@@ -15,5 +15,11 @@
     <file alias="load_title">../assets/charger_partie_label.png</file>	
     <file alias="joueur_1_label">../assets/joueur_1_label.png</file>	
     <file alias="joueur_2_label">../assets/joueur_2_label.png</file>	
+    <file alias="pool_table">../assets/pool_table.png</file>	
+    <file alias="profile_label_left">../assets/profile_label_left.png</file>	
+    <file alias="profile_label_right">../assets/profile_label_right.png</file>	
+    <file alias="existing_profile_btn">../assets/existing_profile_btn.png</file>	
+    <file alias="ball_slots">../assets/ball_slots.png</file>	
+    <file alias="cue">../assets/cue.webp</file>	
 </qresource>
 </RCC>
