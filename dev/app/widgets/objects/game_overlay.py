@@ -3,7 +3,7 @@
 # PySide imports
 from typing import TYPE_CHECKING, override
 from PySide6.QtCore import QElapsedTimer, QEvent, QMargins, QPoint, QPointF, QSize, QSizeF, QTime, QTimer, Signal, Slot
-from PySide6.QtGui import QMouseEvent, QPaintEvent, QPainter, QPixmap, QTransform, Qt
+from PySide6.QtGui import QMouseEvent, QPaintEvent, QPainter, QPixmap, QResizeEvent, QTransform, Qt
 from typing_extensions import ReadOnly
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
@@ -23,17 +23,19 @@ if TYPE_CHECKING:
 class QGameOverlay(QAbsolutePositionWidget):
     # the main drawing class
 
-    def __init__(self, parent: QWidget):
+    
+    def __init__(self, parent: QWidget,widget_limit_x: QWidget,widget_limit_y: QWidget):
         from __feature__ import snake_case, true_property # pyright: ignore
         super().__init__(parent)
-        self.relative_size = QSizeF(1.0,1.0) # make it take the whole screen
-        self.raise_()
-        self.raise_()
-
+        #self.relative_size = QSizeF(1.0,1.0) # make it take the whole screen
 
         # create the objects
         self.__cue = QCue(self)
         
+        # overlay limitations
+        self.__widget_limit_x = widget_limit_x
+        self.__widget_limit_y = widget_limit_y
+
         # TESTING
         self.__timer = QTimer(self)
         self.__timer.start(16)
@@ -60,4 +62,13 @@ class QGameOverlay(QAbsolutePositionWidget):
         self.__cue.draw(painter)
 
         return super().paint_event(event)
-
+    
+    @override
+    def resize_event(self, event: QResizeEvent):
+        super().resize_event(event)
+        
+        x_limit = self.__widget_limit_x.map_to_global(QPoint()).x()
+        y_limit = self.__widget_limit_y.map_to_global(QPoint()).y()
+        print(x_limit,y_limit)
+        self.absolute_size = QSize(x_limit,y_limit)
+        event.accept()

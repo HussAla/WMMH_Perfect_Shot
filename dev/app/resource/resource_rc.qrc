@@ -23,5 +23,6 @@
     <file alias="cue">../assets/cue.webp</file>	
     <file alias="spin_ball_bg">../assets/spin_ball_background.png</file>	
     <file alias="spin_ball">../assets/spin_ball.png</file>	
+    <file alias="cursor">../assets/cursor.png</file>	
 </qresource>
 </RCC>

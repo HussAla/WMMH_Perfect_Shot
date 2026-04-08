@@ -168,6 +168,7 @@ class QCue(QObject):
 
 
     def __init__(self,parent: QObject) -> None:
+        from __feature__ import snake_case, true_property # pyright: ignore
         super().__init__(parent)
         self.__force : float = 0.0 # normalized floating point number [0-1]
         self.__orientation : float = 30.0 # changed the orientation from 2D to 1D

@@ -38,25 +38,19 @@ class QGamePage(QPage):
         self.__main_layout = QVBoxLayout(self)
 
         self.__profile_container = QProfileContainer(self,None)
-        
-        self.__pool_container = QPoolTableContainer(self)
-
-        
-    
-        # CONTROLS
-        self.__controller = QController(self,self.__pool_container) # TODO: second argument must a game overlay
+        self.__last_widget_test= QWidget(self)
         # CONTROLS
         self.__cue : QCue = QCue(self._parent)
         self.__controller = QController(self,self.__cue)
-        self.__pool_label = QPoolTable(self, self.__controller)
+        self.__pool_container = QPoolTableContainer(self, self.__controller)
         
         
         # MAIN LAYOUT
         self.__main_layout.add_widget(self.__profile_container)
         self.__main_layout.add_widget(self.__pool_container)
-
+        self.__main_layout.add_widget(self.__last_widget_test)
         # GAME OVERLAY (drawing)
-        self.__game_overlay = QGameOverlay(self)
+        self.__game_overlay = QGameOverlay(self,self.__pool_container.spin_ball,self.__last_widget_test)
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass
