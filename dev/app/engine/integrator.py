@@ -1,7 +1,7 @@
 from physics_objects import Ball
 import numpy as np
 
-class Integrator:
+class RK4:
     @staticmethod
     def f_variation(state_vector: np.ndarray, ball: Ball) -> np.ndarray:
         """
@@ -13,7 +13,7 @@ class Integrator:
         v = state_vector[2:4]
         omega = state_vector[4:7]
 
-        force, torque = ball.apply_force(v, omega)
+        force, torque = ball.calculate_forces(v, )
 
         acceleration = force / ball.MASS
         angular_acceleration = torque / ball._inertia
@@ -33,17 +33,17 @@ class Integrator:
         state_vector = np.concatenate([ball._position, ball._velocity, ball._angular_velocity])
 
 
-        k1 = Integrator.f_variation(state_vector, ball)
+        k1 = RK4.f_variation(state_vector, ball)
 
         state_k2 = state_vector + (dt / 2) * k1
-        k2 = Integrator.f_variation(state_k2, ball)
+        k2 = RK4.f_variation(state_k2, ball)
 
         state_k3 = state_vector + (dt / 2) * k2
-        k3 = Integrator.f_variation(state_k3, ball)
+        k3 = RK4.f_variation(state_k3, ball)
 
 
         state_k4 = state_vector + dt * k3
-        k4 = Integrator.f_variation(state_k4, ball)
+        k4 = RK4.f_variation(state_k4, ball)
 
         dY_dt = (k1 + 2*k2 + 2*k3 + k4) / 6.0
         state_vector_n = state_vector + dt * dY_dt

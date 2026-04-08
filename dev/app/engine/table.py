@@ -98,39 +98,8 @@ class Table:
         return self._wall_segments
 
 
-    def update(self, dt : float) -> None:
-        for b in self.balls:
-            b.apply_friction(self.FRICTION_COEFF)
-        # update positions, velocities, etc.
-
-
-    def detect_collision(self) -> list[Collision]:
-        collisions = []
-        # collision detection with penetration, radius, position, etc.
-        collision = Collision(Ball, object, self, self._settings_manager) 
-        # first object is the ball -> need to change,
-        # other object would be the one its colliding with(need to change (how?))
-        # settings tells it the realism
-        collisions.append(collision)
-        return collisions
-
-
-    def handle_impacts(self, collisisons : list[Collision]):
-        for c in collisisons:
-            c.handle_collision()
-
-
     def handle_ball_pocketed(self, ball : Ball) -> None:
-        if ball.number == 0:
-            # faire revenir la cue ball??? avec RuleSet
-            ball.position = np.zeros(2) #???
-        elif ball.number == 8:
-            # fin de la partie (dépends des autres balles/tours/etc.)
-            # avec RuleSet / Game
-            pass
-        else:
-            ball.is_pocketed = True # encore utile?
-            self._balls.remove(ball)
+        pass
 
     def to_dict(self) -> dict:
         table_dict = {
