@@ -1,4 +1,4 @@
-import jax.numpy as np
+import numpy as np
 from typing import Final
 
 from PySide6.QtCore import QLineF
@@ -45,6 +45,9 @@ class WallSegment:
     def create_segment(self):
         return QLineF(self._x1, self._x2, self._y1, self._y2)
     
+    def normal(self):
+        return self.create_segment().normal_vector()
+    
     def to_dict(self):
         wall_segments_dict = {
             "x1" : self._x1,
@@ -63,7 +66,8 @@ class WallSegment:
     
 
 class Table:
-    FRICTION_COEFF : Final[float] = 1.0 # pas vraie valeur -> voir document Dr. Dave Pool pour vraies constantes physiques
+    MU_ROLLING : Final[float] = 0.06
+    MU_KINETIC : Final[float] = 0.35
     def __init__(self, settings_manager : SettingsManager, rule_set : RuleSet)  -> None:
         self._width : float = 200 # 2:1 ratio of width:height
         self._height : float = 100

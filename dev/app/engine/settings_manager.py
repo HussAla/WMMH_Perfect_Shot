@@ -4,10 +4,10 @@ from configparser import ConfigParser
 
 class SettingsManager:
     def __init__(self) -> None:
-        self._sound_enabled : bool = True
-        self._show_trajectory : bool = True
-        self._config : ConfigParser = ConfigParser()
+        self._sound_enabled : bool = True #************TODO***********TODO********************TODO****************TODO**********************
+        self._show_trajectory : bool = True #************TODO***********TODO********************TODO****************TODO**********************
         self._sensitivity : float = 1 #************TODO***********TODO********************TODO****************TODO**********************
+        self._config : ConfigParser = ConfigParser()
 
     @property
     def sound_enabled(self):
