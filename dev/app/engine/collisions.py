@@ -237,7 +237,7 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
         return collision_dict
     
     @classmethod
-    def _create_heatmap_data(cls, other_object : str, position : np.ndarray, time_of_collision : int) -> Collision:
+    def _create_heatmap_data(cls, other_object : str, position : np.ndarray, time_of_collision : int) -> "Collision":
         new_collision = cls.__new__(cls)
         new_collision._other_object = other_object
         new_collision._position = position
