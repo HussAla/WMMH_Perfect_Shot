@@ -9,7 +9,7 @@ config2["Settings"] = {
     "realism" : "7"
 }
 
-with open("test.ini", "w") as file:
+with open("exploration.ini", "w") as file:
     config2.write(file)
 
 # config.read("test.ini")
