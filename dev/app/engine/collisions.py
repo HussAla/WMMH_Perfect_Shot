@@ -6,18 +6,18 @@ from typing import Final
 
 
 
-class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules, etc.
+class Collision: 
     STIFFNESS : Final[float] = 1e6
     DAMPING : Final[float] = 50.0
-    MU_BALL_BALL : Final[float] = 0.1
-    def __init__(self, ball : Ball, other_object : object, table : Table, cue : Cue) -> None:
+    MU_BALL_BALL : Final[float] = 0.05
+    def __init__(self, ball : Ball, other_object : object, cue : Cue) -> None:
         self._ball : Ball = ball
         self._other_object : object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
         self._orientation : np.ndarray = np.zeros(2) # angle at which the objects meet
         self._penetration : np.ndarray = np.zeros(2) # how much one object is "inside" the other
-        self._table : Table = table
-        # self._cue : Cue = cue
+        self._table : Table = Table()
+        self._cue : Cue = cue
         self._time_of_collision : int = 0 # in ms (time elapsed since start of the game)
 
     @property

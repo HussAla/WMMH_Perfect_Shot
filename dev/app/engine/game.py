@@ -134,11 +134,11 @@ class Game:
             if self._current_turn_time >= self._turn_time_limit:
                 self._rule_set # .advance_turn or something similar
                 self._current_turn_time = 0.0
-            # new_collisions = self.table.detect_collision()
-            # for c in new_collisions:
-            #     c._time_of_collision = self.elapsed_game_time
-            # self.table.handle_impacts(new_collisions)
-            # self._collisions.extend(new_collisions)
+            new_collisions = self.table.detect_collision()
+            for c in new_collisions:
+                c._time_of_collision = self.elapsed_game_time
+            self.table.handle_impacts(new_collisions)
+            self._collisions.extend(new_collisions)
             self.process_turn()
             self._game_loop.update(dt)
 

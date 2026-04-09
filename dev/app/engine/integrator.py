@@ -1,9 +1,10 @@
 from physics_objects import Ball
+from table import Table
 import numpy as np
 
 class RK4:
     @staticmethod
-    def f_variation(state_vector: np.ndarray, ball: Ball) -> np.ndarray:
+    def f_variation(state_vector: np.ndarray, ball: Ball, table : Table) -> np.ndarray:
         """
         Calculates derivative of state Y based on intermediate RK4 coordinates.
         state_vector = [px, py, vx, vy, wx, wy, wz]
@@ -12,8 +13,10 @@ class RK4:
 
         v = state_vector[2:4]
         omega = state_vector[4:7]
+        mu_r = table.MU_ROLLING
+        mu_s = table.MU_SLIDING
 
-        force, torque = ball.calculate_forces(v, )
+        force, torque = ball.calculate_forces(v, omega, mu_s, mu_r)
 
         acceleration = force / ball.MASS
         angular_acceleration = torque / ball._inertia
