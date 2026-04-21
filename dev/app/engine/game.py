@@ -11,6 +11,7 @@ from player_profile import Profile, ProfileManager
 from table import Table
 from collisions import Collision
 from game_rules import RuleSet
+from game_loop import GameLoop
 
     
 
@@ -82,6 +83,7 @@ class Game:
         self._save_manager : SaveManager = save_manager
         self._bet : float = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
         self._rule_set : RuleSet = rule_set
+        self._game_loop : GameLoop = GameLoop(self.table.balls, self.table.wall_segments)
 
     @property
     def players(self):
@@ -132,13 +134,13 @@ class Game:
             if self._current_turn_time >= self._turn_time_limit:
                 self._rule_set # .advance_turn or something similar
                 self._current_turn_time = 0.0
-            self.table.update(dt)
             new_collisions = self.table.detect_collision()
             for c in new_collisions:
                 c._time_of_collision = self.elapsed_game_time
             self.table.handle_impacts(new_collisions)
             self._collisions.extend(new_collisions)
             self.process_turn()
+            self._game_loop.update(dt)
 
     def process_turn(self) -> None:
         # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.

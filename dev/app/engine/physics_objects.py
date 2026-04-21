@@ -138,7 +138,7 @@ class Ball:
         self._is_draggable = boolean
 
 
-    def calculate_forces(self, current_v: np.ndarray , current_w: np.ndarray, mu_s : float, mu_r : float) -> tuple[np.ndarray, np.ndarray]:
+    def calculate_forces(self, current_v: np.ndarray | None, current_w: np.ndarray | None, mu_s : float, mu_r : float) -> tuple[np.ndarray, np.ndarray]:
         """
         Returns the net force and torque on the ball.
         Force includes gravity, normal, drag, and Magnus.

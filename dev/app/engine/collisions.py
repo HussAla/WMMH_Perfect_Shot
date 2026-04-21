@@ -6,17 +6,17 @@ from typing import Final
 
 
 
-class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules, etc.
+class Collision: 
     STIFFNESS : Final[float] = 1e6
     DAMPING : Final[float] = 50.0
-    MU_BALL_BALL : Final[float] = 0.1
-    def __init__(self, ball : Ball, other_object : object, table : Table, cue : Cue) -> None:
+    MU_BALL_BALL : Final[float] = 0.05
+    def __init__(self, ball : Ball, other_object : object, cue : Cue) -> None:
         self._ball : Ball = ball
         self._other_object : object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
         self._orientation : np.ndarray = np.zeros(2) # angle at which the objects meet
         self._penetration : np.ndarray = np.zeros(2) # how much one object is "inside" the other
-        self._table : Table = table
+        self._table : Table = Table()
         self._cue : Cue = cue
         self._time_of_collision : int = 0 # in ms (time elapsed since start of the game)
 
@@ -97,9 +97,9 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
         Predicts the Time of Impact (TOI) between a ball and a static wall.
         """
        
-        dp = ball._position - wall._start
+        dp = ball._position - wall._x1
         v = ball._velocity
-        n = wall._normal
+        n = wall.normal()
         
         
         v_n = np.dot(v, n) # Closing Speed
@@ -118,7 +118,7 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
     @staticmethod
     def resolve_ball_wall_collision(ball: Ball, wall: WallSegment):
 
-        normal = wall._normal
+        normal = wall.normal
         v_n = np.dot(ball.velocity, normal)
         
         if v_n >= 0:
@@ -214,7 +214,7 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
         ball_b.angular_velocity += ang_impulse_b / ball_b._inertia
 
 
-    def handle_collision(self, ball) -> None: #RK4
+    def resolve_collision(self, ball) -> None: #RK4
         if isinstance(self._other_object, Ball):
             self.resolve_ball_ball_collision(ball, self._other_object)
 
