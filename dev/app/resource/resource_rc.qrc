@@ -24,5 +24,8 @@
     <file alias="spin_ball_bg">../assets/spin_ball_background.png</file>	
     <file alias="spin_ball">../assets/spin_ball.png</file>	
     <file alias="cursor">../assets/cursor.png</file>	
+    <file alias="power_handle">../assets/power_handle.png</file>	
+    <file alias="main_qml">../qt-quick/main.qml</file>
+    <file alias="power_bg">../assets/shoot_power.png</file>	
 </qresource>
 </RCC>

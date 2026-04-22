@@ -13,7 +13,7 @@ from engine.player_profile import Profile, ProfileManager
 
 # widgets imports
 
-from widgets.components.game.pool_table import QPoolTable, QPoolTableContainer
+from widgets.components.game.pool_table import QPoolTableContainer
 from widgets.components.profile_label import QProfileContainer
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 from widgets.pages.abstract_page import QPage
@@ -37,20 +37,21 @@ class QGamePage(QPage):
         
         self.__main_layout = QVBoxLayout(self)
 
+        # GAME OVERLAY (drawing)
+        self.__game_overlay = QGameOverlay(self)
+
+
         self.__profile_container = QProfileContainer(self,None)
         self.__last_widget_test= QWidget(self)
         # CONTROLS
-        self.__cue : QCue = QCue(self._parent)
-        self.__controller = QController(self,self.__cue)
-        self.__pool_container = QPoolTableContainer(self, self.__controller)
-        
+        self.__pool_container = QPoolTableContainer(self)
+        #self.__controller = QController(self.__pool_container.pool_table)
         
         # MAIN LAYOUT
         self.__main_layout.add_widget(self.__profile_container)
         self.__main_layout.add_widget(self.__pool_container)
         self.__main_layout.add_widget(self.__last_widget_test)
-        # GAME OVERLAY (drawing)
-        self.__game_overlay = QGameOverlay(self,self.__pool_container.spin_ball,self.__last_widget_test)
+
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass

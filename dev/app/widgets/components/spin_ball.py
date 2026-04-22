@@ -13,7 +13,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRati
 class QSpinBall(QAbsolutePositionWidget):
     onCursorPositionChanged: Signal = Signal(QPoint)
     SPIN_BALL_RELATIVE_SIZE: float = .5 # the size of the spin ball relatively to its background
-    CURSOR_RELATIVE_SIZE: float = .2 # the size of the cursor relative to its background
+    CURSOR_RELATIVE_SIZE: float = .1 # the size of the cursor relative to its background
 
 
     def __init__(self,parent: "QSpinBallContainer"):

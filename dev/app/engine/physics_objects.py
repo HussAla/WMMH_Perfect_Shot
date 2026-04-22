@@ -198,6 +198,7 @@ class QCue(QObject):
     def set_orientation(self,value: float):
         self.__orientation = value
         self.onOrientationChanged.emit(value)
+        
     
     def draw(self,painter: QPainter):
         # draws the cue when needed
@@ -207,7 +208,7 @@ class QCue(QObject):
         painter.save()
         painter.draw_rect(self.__pivot_point.x(),self.__pivot_point.y(),20,20)
         painter.translate(self.pivot_point)
-        painter.rotate(self.orientation)
+        painter.rotate(-self.orientation * 180 / np.pi - 180)
         painter.translate(-self.__cue_pm.width(),-self.__cue_pm.height()/2)
         painter.draw_pixmap(0,0,self.__cue_pm)
         painter.restore()
