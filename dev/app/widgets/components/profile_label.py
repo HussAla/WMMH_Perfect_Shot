@@ -63,6 +63,17 @@ class QBallSlotContainer(QAbsolutePositionWidget):
         self.__sprite_sheet = QPixmap(":/ball_slots")
         self.__render_ui()
 
+    def __render_ui(self):
+        self.__main_layout = QHBoxLayout(self)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        # create all slots
+        for _ in range(self.BALL_SLOT_COUNT):
+            ball_slot = QBallSlot(
+                    self, BallStyle(BallColor.EMPTY, True, self.sprite_sheet)
+                    )  # testing
+            self.__main_layout.add_widget(ball_slot, 1)
+
+
     @property
     def sprite_sheet(self):
         return self.__sprite_sheet
@@ -73,34 +84,28 @@ class QBallSlotContainer(QAbsolutePositionWidget):
 
     @Slot()
     def set_ball_colors(self, ball_colors_list: list[BallStyle]):
-        main_layout = cast(QLayout, self.layout())
+
         self.__ball_colors = ball_colors_list
         # change the ball colors
-        for index, child in enumerate(main_layout.children()):
+        object_list = self.children()
+        object_list.pop(0) # remove the layout from the list, keeping therefore only the ball slots
+        
+        if len(object_list) != len(ball_colors_list):
+            raise Exception("error in argument #1 : list is not long enough!")
+
+        for index, child in enumerate(object_list):
             slot = cast(QBallSlot, child)
             slot.ball_style = ball_colors_list[index]
-
-    def __render_ui(self):
-
-        self.__main_layout = QHBoxLayout(self)
-        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
-        # create all slots
-        for _ in range(self.BALL_SLOT_COUNT):
-            ball_slot = QBallSlot(
-                self, BallStyle(BallColor.EMPTY, True, self.sprite_sheet)
-            )  # testing
-            self.__main_layout.add_widget(ball_slot, 1)
-
 
 class QUserNameContainer(QAbsolutePositionWidget):
     # the widget that holds the username
     # must be dynamically updated.
-    SCALE_POS = QPointF(0.69, 0.7)
-    SCALE_SIZE = QSizeF(0.25, 0.12)
+    SCALE_POS = QPointF(0.695, 0.69)
+    SCALE_SIZE = QSizeF(0.265, 0.12)
 
     def __init__(self, parent: "QProfileWidget", profile: Profile):
         super().__init__(parent)
-
+        
         self.__profile = profile
         self.__render_ui()
 
@@ -226,14 +231,14 @@ class QProfileContainer(QWidget):
                 choice(list(BallColor)),
                 choice([False, True]),
                 self.__left_profile.sprite_sheet,
-            )
+            ) for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
         ]
         self.__right_profile.ball_colors = [
             BallStyle(
                 choice(list(BallColor)),
                 choice([False, True]),
                 self.__left_profile.sprite_sheet,
-            )
+            ) for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
         ]
         ###
 

@@ -8,18 +8,31 @@ from PySide6.QtWidgets import QWidget
 
 class QShootWidgetContainer(QWidget):
     # THESE POSITIONS WERE GUESSED BY TRYING/ERROR
-    bottom_position: float = .6
-    top_position: float = .1
-    middle_position: float = .6
+    bottom_position: float = .83
+    top_position: float = .20
+    handle_width: float = .7
+    left_margin: float = .6
 
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property # pyright: ignore
         super().__init__(parent)
+        
+        # debug
+        self.style_sheet = "background: red;"
 
-        self.__handle_px = QPixmap(":/power_handle")
+        self.__handle_px_original = QPixmap(":/power_handle")
+        self.__handle_px = self.__handle_px_original
         self.__bg_px_original = QPixmap(":/power_bg")
         self.__bg_px = QPixmap(":/power_bg")
         self.__power = 0
+
+    @property
+    def power(self) -> float:
+        return self.__power
+    
+    @power.setter
+    def power(self, value: float):
+        self.__power = value
 
     @override
     def paint_event(self, event: QPaintEvent):
@@ -34,6 +47,7 @@ class QShootWidgetContainer(QWidget):
     def resize_event(self, event: QResizeEvent):
         super().resize_event(event)
         self.__bg_px = self.__bg_px_original.scaled(self.size,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation) # pyright: ignore
+        self.__handle_px = self.__handle_px_original.scaled_to_width(int(self.width * self.handle_width),Qt.TransformationMode.SmoothTransformation)
 
 
 
@@ -49,25 +63,19 @@ class QShootWidgetContainer(QWidget):
 
         painter.save()
         width = self.width
-        height = self.__handle_px.height()/self.__handle_px.width() * self.width # keeping the same aspect ratio
+        height = self.height
 
-        def relative_to_pixmap(point: QPointF) -> QPoint:
-            # converts position in relative value to pixels
-            middle_position = QVector2D(self.width/2,self.height/2)
-            top_position = middle_position - QVector2D(self.__bg_px.width()/2,self.__bg_px.height()/2) # top-left corner
-            bottom_position = middle_position + QVector2D(self.__bg_px.width()/2,self.__bg_px.height()/2) # bottom-right corner
+        relative_position = self.top_position + (self.bottom_position - self.top_position) * (1 - self.power)
 
-            return (top_position + (bottom_position - top_position) * QVector2D(point)).to_point()
+        # tranforming to absolute positioning
 
-        top = relative_to_pixmap(QPointF(.5,self.top_position))
-        bottom = top + QPoint(0,self.__bg_px.height())
-        current_pos =  top + (bottom - top) * (1-self.__power)
-
-        painter.translate(current_pos)
-        painter.translate(-width/2,-height/2)
-        painter.draw_pixmap(0,0,width,int(height), self.__handle_px)
-
-
+        absolute_position = QPoint(int(self.__bg_px.width()*self.left_margin),int(self.__bg_px.height() * relative_position)) 
+        # go to the left corner of the background pixmap
+        painter.translate(width//2,height//2)
+        painter.translate(-self.__bg_px.width()//2,-self.__bg_px.height()//2)
+        painter.translate(absolute_position)
+        painter.translate(-self.__handle_px.width()/2,-self.__handle_px.height()/2)
+        painter.draw_pixmap(0,0, self.__handle_px)
         painter.restore()
         
         
