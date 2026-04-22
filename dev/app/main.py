@@ -33,6 +33,7 @@ from widgets.pages.main_page import QMainPage
 from widgets.pages.settings_page import QSettingsPage
 from widgets.pages.load_page import QLoadGamePage
 
+
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
 WINDOW_HEIGHT = 600

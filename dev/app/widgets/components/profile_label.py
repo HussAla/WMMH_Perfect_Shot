@@ -3,33 +3,34 @@
 # PySide imports and Python
 
 from enum import Enum
+
+# other imports
+from random import choice
 from typing import cast, override
-from PySide6.QtCore import QMargins, QPointF, QSizeF
+
+# engine imports
+from engine.physics_objects import BallColor, BallStyle, QBall
+from engine.player_profile import Profile, ProfileManager
+
+# pyside6 imports
+from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, QSizeF, Slot
 from PySide6.QtGui import QPixmap, QResizeEvent, Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QVBoxLayout, QWidget
 
 # widgets imports
-
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRatioWidget
-
-# engine imports
-
-from engine.player_profile import Profile, ProfileManager
-from engine.physics_objects import BallColor,QBall, BallStyle
 
 
 class ProfileDirection(Enum):
     Left = True
     Right = False
-    
+
     def __str__(self) -> str:
         return "left" if self.value else "right"
 
 
-
 class QBallSlot(QAspectRatioWidget):
-
     def __init__(self, parent: QWidget, ball_style: BallStyle):
         super().__init__(parent, "")
 
@@ -38,108 +39,160 @@ class QBallSlot(QAspectRatioWidget):
         self.__render_ui()
 
     def __render_ui(self):
-        self.layout().contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        self.layout().contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.label.pixmap_original = self.__ball_style.slot_pixmap
-
 
     @property
     def ball_style(self):
         return self.__ball_style
 
     @ball_style.setter
-    def ball_style(self,ball_style: BallStyle):
+    def ball_style(self, ball_style: BallStyle):
         self.__ball_style = ball_style
         self.__render_ui()
 
-    def fill_image(self, ball_style: BallStyle | None):
-        pass
-
 
 class QBallSlotContainer(QAbsolutePositionWidget):
-    
     BALL_SLOT_COUNT = 8
+    SCALE_POS = QPointF(0.27, 0.334)
+    SCALE_SIZE = QSizeF(0.41, 0.34)
 
-    def __init__(self,parent: QWidget, direction: ProfileDirection, ball_colors_list: list[BallStyle]):
+    def __init__(self, parent: QWidget, direction: ProfileDirection):
         super().__init__(parent)
 
-        # setting the geometry (par essai-erreur)
-        self.relative_size = QSizeF(.42,.25)
-        self.relative_position = QPointF(.315,.345)
-
-        # adjusting the side
-        if direction == ProfileDirection.Left:
-            self.anchor_point = QPointF(1,0)
-            self.relative_position = QPointF(1 - self.relative_position.x() , self.relative_position.y())
-
-        self.__sprite_sheet = QPixmap(":/ball_slots")       
+        self.__sprite_sheet = QPixmap(":/ball_slots")
         self.__render_ui()
-        self.__set_ball_colors(ball_colors_list)
-    
+
     @property
     def sprite_sheet(self):
         return self.__sprite_sheet
 
+    @property
+    def ball_colors(self) -> list[BallStyle]:
+        return self.__ball_colors
 
-    def __set_ball_colors(self, ball_colors_list : list[BallStyle]):
-        main_layout = cast(QLayout,self.layout())
-        
+    @Slot()
+    def set_ball_colors(self, ball_colors_list: list[BallStyle]):
+        main_layout = cast(QLayout, self.layout())
+        self.__ball_colors = ball_colors_list
         # change the ball colors
-        for index, child in enumerate(main_layout.children()): 
-            slot = cast(QBallSlot,child)
+        for index, child in enumerate(main_layout.children()):
+            slot = cast(QBallSlot, child)
             slot.ball_style = ball_colors_list[index]
 
     def __render_ui(self):
-        
+
         self.__main_layout = QHBoxLayout(self)
-        self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         # create all slots
-        for i in range(self.BALL_SLOT_COUNT):
-            ball_slot = QBallSlot(self,BallStyle(BallColor.EMPTY,True,self.sprite_sheet)) # testing
-            self.__main_layout.add_widget(ball_slot,1)
+        for _ in range(self.BALL_SLOT_COUNT):
+            ball_slot = QBallSlot(
+                self, BallStyle(BallColor.EMPTY, True, self.sprite_sheet)
+            )  # testing
+            self.__main_layout.add_widget(ball_slot, 1)
+
+
+class QUserNameContainer(QAbsolutePositionWidget):
+    # the widget that holds the username
+    # must be dynamically updated.
+    SCALE_POS = QPointF(0.69, 0.7)
+    SCALE_SIZE = QSizeF(0.25, 0.12)
+
+    def __init__(self, parent: "QProfileWidget", profile: Profile):
+        super().__init__(parent)
+
+        self.__profile = profile
+        self.__render_ui()
+
+    def __render_ui(self):
+        # these sizings/positions are approximations and are subject to change.
+        self.__user_name_layout = QVBoxLayout(self)
+        self.__user_name_label = QLabel(
+            self.__profile.name if self.__profile else "Unnamed user", self
+        )
+        self.__user_name_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__user_name_label.style_sheet = "color: white"
+        self.__user_name_layout.add_widget(
+            self.__user_name_label, 1, alignment=Qt.AlignmentFlag.AlignBaseline
+        )
+
+    def update_profile(self, profile: Profile):
+        self.__profile = profile
+        self.__user_name_label.text = self.__profile.name
+
 
 class QProfileWidget(QAspectRatioLabel):
-
-    def __init__(self, parent: QWidget, profile: Profile | None, direction: ProfileDirection):
+    # the actual profile holding the image and the user name container
+    def __init__(self, parent: QWidget, profile: Profile, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
-        super().__init__(parent,f":/profile_label_{direction}")
-        
-        self.__profile: Profile | None = profile
+        super().__init__(parent, f":/profile_label_{direction}")
+
+        self.__profile: Profile = profile
         self.__direction = direction
         self.__render_ui()
-    
-    def __render_ui(self):
-        from __feature__ import snake_case, true_property # pyright: ignore
 
+    def __render_ui(self):
+        from __feature__ import snake_case, true_property  # pyright: ignore
 
         # BALL SLOTS HANDLING
-        sprite_sheet = QPixmap(":/ball_slots")
-        self.__ball_slots_container = QBallSlotContainer(self,self.__direction,[BallStyle(BallColor.EMPTY,True, sprite_sheet) for i in range(8)])
+        self.__ball_slots_container = QBallSlotContainer(self, self.__direction)
+        self.__ball_slots_container.relative_size = QBallSlotContainer.SCALE_SIZE
+
+        def inverse_pos(pos: QPointF, size: QSizeF) -> QPointF:
+            return QPointF(
+                1 - pos.x() - size.width(),
+                pos.y(),
+            )
+
+        self.__ball_slots_container.relative_position = (
+            QBallSlotContainer.SCALE_POS
+            if self.__direction == ProfileDirection.Left
+            else inverse_pos(
+                QBallSlotContainer.SCALE_POS, QBallSlotContainer.SCALE_SIZE
+            )
+        )
 
         # USER NAME HANDLING
-        self.__user_name_container = QAbsolutePositionWidget(self)
-        
-        # these sizings/positions are approximations and are subject to change.
-        self.__user_name_container.relative_position = QPointF(0.042,.67) if self.__direction == ProfileDirection.Right else QPointF(.70,.67)
-        self.__user_name_container.relative_size = QSizeF(.25,.1)
+        self.__user_name_container = QUserNameContainer(self, self.__profile)
+        self.__user_name_container.relative_size = QUserNameContainer.SCALE_SIZE
+        self.__user_name_container.relative_position = (
+            QUserNameContainer.SCALE_POS
+            if self.__direction == ProfileDirection.Left
+            else inverse_pos(
+                QUserNameContainer.SCALE_POS, QUserNameContainer.SCALE_SIZE
+            )
+        )
 
-        self.__user_name_layout = QVBoxLayout(self.__user_name_container)
-        self.__user_name_label = QLabel(self.__profile.name if self.__profile else "Unnamed user",self.__user_name_container)
-        self.__user_name_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
-        self.__user_name_label.style_sheet = "color: white"
-        self.__user_name_layout.add_widget(self.__user_name_label,1,alignment=Qt.AlignmentFlag.AlignBaseline)
-
-        
     def set_profile(self, profile: Profile):
-        self.__user_name_label.text = profile.name
+        self.__user_name_container.update_profile(profile)
         self.__profile = profile
+
+    @property
+    def sprite_sheet(self) -> QPixmap:
+        return self.__ball_slots_container.sprite_sheet
+
+    @property
+    def ball_colors(self) -> list[BallStyle]:
+        return self.__ball_slots_container.ball_colors
+
+    @ball_colors.setter
+    def ball_colors(self, colors: list[BallStyle]):
+        self.__ball_slots_container.set_ball_colors(colors)
 
     @override
     def resize_event(self, event: QResizeEvent):
         super().resize_event(event)
+        # update each positions
+
+        # start with the username container
+
+        self.__user_name_container.reference_size = self.pixmap.size()
         self.__user_name_container.absolute_position = self.pixmap_position
 
-        
+        # now the ball slot container
 
+        self.__ball_slots_container.reference_size = self.pixmap.size()
+        self.__ball_slots_container.absolute_position = self.pixmap_position
 
 
 class QProfileContainer(QWidget):
@@ -150,22 +203,43 @@ class QProfileContainer(QWidget):
         self._render_ui()
 
     def _render_ui(self):
-        from __feature__ import snake_case, true_property # pyright: ignore
-        
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         self.set_fixed_height(150)
-        
         self.__main_layout = QHBoxLayout(self)
-        self.__main_layout.contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 
+        self.__left_profile = QProfileWidget(
+            self,
+            self.__profile_manager.profiles[0] if self.__profile_manager else None,
+            ProfileDirection.Left,
+        )
+        self.__right_profile = QProfileWidget(
+            self,
+            self.__profile_manager.profiles[1] if self.__profile_manager else None,
+            ProfileDirection.Right,
+        )
 
-        self.__left_profile = QProfileWidget(self,self.__profile_manager.profiles[0] if self.__profile_manager else None,ProfileDirection.Left)
-        self.__right_profile = QProfileWidget(self,self.__profile_manager.profiles[1] if self.__profile_manager else None,ProfileDirection.Right)
-        
-        self.__main_layout.add_widget(self.__left_profile,1)
-        self.__main_layout.add_widget(self.__right_profile,1)
-    
+        # TESTING
+        self.__left_profile.ball_colors = [
+            BallStyle(
+                choice(list(BallColor)),
+                choice([False, True]),
+                self.__left_profile.sprite_sheet,
+            )
+        ]
+        self.__right_profile.ball_colors = [
+            BallStyle(
+                choice(list(BallColor)),
+                choice([False, True]),
+                self.__left_profile.sprite_sheet,
+            )
+        ]
+        ###
+
+        self.__main_layout.add_widget(self.__left_profile, 1)
+        self.__main_layout.add_widget(self.__right_profile, 1)
+
     def update_data(self, profile_manager: ProfileManager):
         self.__left_profile.set_profile(profile_manager.profiles[0])
         self.__right_profile.set_profile(profile_manager.profiles[1])
-
-

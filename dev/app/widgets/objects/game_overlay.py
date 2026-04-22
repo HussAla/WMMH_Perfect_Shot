@@ -4,7 +4,6 @@
 from typing import TYPE_CHECKING, override
 from PySide6.QtCore import QElapsedTimer, QEvent, QMargins, QPoint, QPointF, QSize, QSizeF, QTime, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QMouseEvent, QPaintEvent, QPainter, QPixmap, QResizeEvent, QTransform, Qt
-from typing_extensions import ReadOnly
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from PySide6.QtQuickWidgets import QQuickWidget
 

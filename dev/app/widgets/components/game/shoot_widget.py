@@ -13,6 +13,7 @@ class QShootWidgetContainer(QWidget):
     middle_position: float = .6
 
     def __init__(self, parent: QWidget):
+        from __feature__ import snake_case, true_property # pyright: ignore
         super().__init__(parent)
 
         self.__handle_px = QPixmap(":/power_handle")

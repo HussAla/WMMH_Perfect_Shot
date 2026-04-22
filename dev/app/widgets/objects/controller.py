@@ -3,7 +3,7 @@
 from enum import Enum, auto
 from typing import TYPE_CHECKING, cast, override
 from PySide6.QtGui import QCursor, QMouseEvent, QVector2D
-from jax.numpy import arccos, pi
+from numpy import arccos, pi
 import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Signal, QPointF, Slot
 from PySide6.QtWidgets import QWidget

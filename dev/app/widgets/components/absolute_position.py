@@ -3,9 +3,9 @@
 
 
 from typing import override
-from PySide6.QtCore import QPoint, QPointF, QRect, QSize, QSizeF, QEvent, Qt
-from PySide6.QtWidgets import QApplication, QWidget
 
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, QSizeF, Qt
+from PySide6.QtWidgets import QApplication, QWidget
 
 
 class QAbsolutePositionWidget(QWidget):
@@ -15,16 +15,17 @@ class QAbsolutePositionWidget(QWidget):
 
         self._absolute_position = QPoint(0, 0)
         self._relative_position = QPointF(0.0, 0.0)
+        self._reference_size = None
 
-        self._absolute_size = QSize(0,0)
+        self._absolute_size = QSize(0, 0)
         self._relative_size = QSizeF(0.0, 0.0)
-        #self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground,True)       
-        #self.style_sheet = "background: red;"
-        self._anchor_point = QPointF(.0,.0)
+        # self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground,True)
+        # self.style_sheet = "background: red;"
+        self._anchor_point = QPointF(0.0, 0.0)
 
         parent.install_event_filter(self)
         self.update_geometry()
-    
+
     @property
     def anchor_point(self) -> QPointF:
         return self._anchor_point
@@ -32,7 +33,6 @@ class QAbsolutePositionWidget(QWidget):
     @anchor_point.setter
     def anchor_point(self, point: QPointF):
         self._anchor_point = point
-
 
     @property
     def absolute_position(self) -> QPoint:
@@ -70,19 +70,44 @@ class QAbsolutePositionWidget(QWidget):
         self._relative_size = size
         self.update_geometry()
 
+    @property
+    def reference_size(self) -> QSize:
+        # sometimes we dont want to be relative to the parent's size
+        return self._reference_size
+
+    @reference_size.setter
+    def reference_size(self, size: QSize):
+        self._reference_size = size
+
     def update_geometry(self) -> None:
         parent = self.parent_widget()
         if parent is None:
             return
 
-        parent_width = parent.width
-        parent_height = parent.height
+        parent_width = (
+            parent.width if not self._reference_size else self._reference_size.width()
+        )
+        parent_height = (
+            parent.height if not self._reference_size else self._reference_size.height()
+        )
 
-        w = self._absolute_size.width() + int(parent_width * self._relative_size.width())
-        h = self._absolute_size.height() + int(parent_height * self._relative_size.height())
+        w = self._absolute_size.width() + int(
+            parent_width * self._relative_size.width()
+        )
+        h = self._absolute_size.height() + int(
+            parent_height * self._relative_size.height()
+        )
 
-        x = self._absolute_position.x() + int(parent_width * self._relative_position.x()) - self._anchor_point.x() * w
-        y = self._absolute_position.y() + int(parent_height * self._relative_position.y()) - self.anchor_point.y() * h
+        x = (
+            self._absolute_position.x()
+            + int(parent_width * self._relative_position.x())
+            - self._anchor_point.x() * w
+        )
+        y = (
+            self._absolute_position.y()
+            + int(parent_height * self._relative_position.y())
+            - self.anchor_point.y() * h
+        )
 
         self.geometry = QRect(x, y, w, h)
 
@@ -102,9 +127,9 @@ if __name__ == "__main__":
     abs_pos_label = QAbsolutePositionWidget(window)
     abs_pos_label.style_sheet = "background: red;"
 
-    abs_pos_label.relative_position = QPointF(.5,.5)
+    abs_pos_label.relative_position = QPointF(0.5, 0.5)
     abs_pos_label.relative_size = QSizeF(0.5, 0.5)
-    abs_pos_label.anchor_point = QPointF(.5,.5)
+    abs_pos_label.anchor_point = QPointF(0.5, 0.5)
 
     window.show()
     exit(app.exec())
