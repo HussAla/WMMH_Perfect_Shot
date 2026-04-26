@@ -1,126 +1,56 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick3D
+import QtQuick3D.Helpers
 
 Item {
-    id: root
-    width: 1000
-    height: 700
+    visible: true
 
     View3D {
         anchors.fill: parent
-
+        camera: main_camera
         environment: SceneEnvironment {
-            clearColor: "#1e1e1e"
+            clearColor: "#20242b"
             backgroundMode: SceneEnvironment.Color
             antialiasingMode: SceneEnvironment.MSAA
             antialiasingQuality: SceneEnvironment.High
-        }
-
-        PerspectiveCamera {
-            id: camera
-            position: Qt.vector3d(0, 200, 500)
-            eulerRotation.x: -20
-            clipFar: 2000
+            lightProbe: Texture {
+                source: "hdr/studio.exr"
+            }
         }
 
         DirectionalLight {
-            eulerRotation.x: -35
-            eulerRotation.y: -30
-            brightness: 1.2
+            eulerRotation: Qt.vector3d(-45, 35, 0)
+            brightness: 2
         }
-
-        PointLight {
-            position: Qt.vector3d(0, 250, 200)
-            brightness: 40
-            quadraticFade: 0.0008
+        PerspectiveCamera {
+            id: main_camera
+            position: Qt.vector3d(0, 3, 5)
+            eulerRotation: Qt.vector3d(-28, 0, 0)
+            clipNear: 0.1
+            clipFar: 100
         }
-
-        Model {
-            source: "#Rectangle"
-            y: -120
-            scale: Qt.vector3d(12, 1, 8)
-            eulerRotation.x: -90
-            materials: PrincipledMaterial {
-                baseColor: "#355c3a"
-                roughness: 0.85
-            }
+        PoolTable {
+            id: pool_table
         }
+    }
+    WasdController {
+        controlledObject: main_camera
+        speed: .02
+    }
+    Rectangle {
+        width: label.implicitWidth + 24
+        height: label.implicitHeight + 12
+        color: "red"
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 10
 
-        Model {
-            id: ball1
-            source: "#Sphere"
-            position: Qt.vector3d(-120, -80, 0)
-            scale: Qt.vector3d(1.2, 1.2, 1.2)
-            materials: PrincipledMaterial {
-                baseColor: "white"
-                roughness: 0.2
-            }
-
-            NumberAnimation on eulerRotation.y {
-                running: true
-                loops: Animation.Infinite
-                from: 0
-                to: 360
-                duration: 2500
-            }
-        }
-
-        Model {
-            id: ball2
-            source: "#Sphere"
-            position: Qt.vector3d(0, -80, 0)
-            scale: Qt.vector3d(1.2, 1.2, 1.2)
-            materials: PrincipledMaterial {
-                baseColor: "red"
-                roughness: 0.25
-            }
-
-            SequentialAnimation on x {
-                running: true
-                loops: Animation.Infinite
-
-                NumberAnimation {
-                    from: -20
-                    to: 80
-                    duration: 1800
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    from: 80
-                    to: -20
-                    duration: 1800
-                    easing.type: Easing.InOutQuad
-                }
-            }
-        }
-
-        Model {
-            id: ball3
-            source: "#Sphere"
-            position: Qt.vector3d(120, -80, 0)
-            scale: Qt.vector3d(1.2, 1.2, 1.2)
-            materials: PrincipledMaterial {
-                baseColor: "blue"
-                roughness: 0.2
-            }
-
-            SequentialAnimation on z {
-                running: true
-                loops: Animation.Infinite
-
-                NumberAnimation {
-                    from: -80
-                    to: 80
-                    duration: 2200
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    from: 80
-                    to: -80
-                    duration: 2200
-                    easing.type: Easing.InOutQuad
-                }
-            }
+        Text {
+            id: label
+            anchors.centerIn: parent
+            text: "You can control the camera for debug purposes only; WASD (movement) + mouse left click (rotation)"
+            color: "white"
         }
     }
 }

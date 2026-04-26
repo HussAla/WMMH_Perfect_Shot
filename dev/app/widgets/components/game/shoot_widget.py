@@ -118,7 +118,7 @@ class QShootWidgetContainer(QWidget):
         if power > self.MINUMUM_POWER:
             # shoot only if the power is bigger than the minimum
             self.on_handle_shoot.emit(self.power)
-
+        self.__is_holding = False
         # reset
         self.release_mouse()
         self.power = 0
