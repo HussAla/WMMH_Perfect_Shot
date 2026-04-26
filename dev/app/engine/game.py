@@ -8,9 +8,10 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from player_profile import Profile, ProfileManager
-from table import Table
+from pool_table import Table
 from collisions import Collision
 from game_rules import RuleSet
+from settings_manager import SettingsManager
 
     
 
@@ -41,7 +42,7 @@ class SaveManager:
 
     def load_games(self) -> None:
         try:
-            with open("saved_games.json", "r") as file:
+            with open("dev/app/engine/saved_games.json", "r") as file:
                 data = json.load(file)
                 self._saved_games = {name : Game.from_dict(data[name]) for name in data}
         except FileNotFoundError:
@@ -53,7 +54,7 @@ class SaveManager:
         self._saved_games[name] = game
 
     def save_games(self) -> None:
-        with open("saved_games.json", "w") as write_file:
+        with open("dev/app/engine/saved_games.json", "w") as write_file:
             json.dump({name : game.to_dict() for name, game in self.saved_games.items()}, write_file)
 
     def get_game(self, name : str) -> Game:
@@ -68,9 +69,9 @@ class SaveManager:
 
 
 class Game:
-    def __init__(self, profile_manager : ProfileManager, save_manager : SaveManager, rule_set : RuleSet) -> None:
+    def __init__(self, profile_manager : ProfileManager, save_manager : SaveManager, rule_set : RuleSet, settings_manager : SettingsManager) -> None:
         self._players : list[Profile] = profile_manager.profiles # protected to avoid name mangling with the class method
-        self._table : Table = Table()
+        self._table : Table = Table(settings_manager, rule_set) 
         self._current_turn : int = 0
         self._collisions : list[Collision] = []
         self._is_finished : bool = False
@@ -125,20 +126,25 @@ class Game:
     def delete_save(self, name : str):
         self._save_manager.delete_game(name)
 
+    def load(self, name: str) -> None:
+        self._save_manager.load_games()
+        self._save_manager.get_game(name)
+
     def update(self, dt) -> None:
         if not self._is_paused:
             self._elapsed_game_time += dt
             self._current_turn_time += dt / 1000
-            if self._current_turn_time >= self._turn_time_limit:
-                self._rule_set # .advance_turn or something similar
-                self._current_turn_time = 0.0
+            # if self._current_turn_time >= self._turn_time_limit:
+            #     self._rule_set # .advance_turn or something similar
+            #     self._current_turn_time = 0.0
             self.table.update(dt)
             new_collisions = self.table.detect_collision()
             for c in new_collisions:
                 c._time_of_collision = self.elapsed_game_time
             self.table.handle_impacts(new_collisions)
             self._collisions.extend(new_collisions)
-            self.process_turn()
+            if self.table.all_balls_stopped():
+                self.process_turn()
 
     def process_turn(self) -> None:
         # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
