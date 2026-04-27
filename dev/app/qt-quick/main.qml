@@ -23,7 +23,9 @@ Item {
             clearColor: "#20242b"
             backgroundMode: SceneEnvironment.Color
             antialiasingMode: SceneEnvironment.MSAA
-            antialiasingQuality: SceneEnvironment.High
+            antialiasingQuality: SceneEnvironment.VeryHigh
+            temporalAAEnabled: true
+            temporalAAStrength: 0.25
             lightProbe: Texture {
                 source: "hdr/studio.hdr"
             }
@@ -31,18 +33,14 @@ Item {
 
         PerspectiveCamera {
             id: main_camera
-            position: Qt.vector3d(0, 3, 5)
-            eulerRotation: Qt.vector3d(-28, 0, 0)
+            position: backend.camera.position
+            eulerRotation: backend.camera.rotation
             clipNear: 0.1
             clipFar: 100
         }
         PoolTable {
             id: pool_table
         }
-    }
-    WasdController {
-        controlledObject: main_camera
-        speed: .02
     }
     Rectangle {
         width: label.implicitWidth + 24

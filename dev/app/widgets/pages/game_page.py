@@ -5,12 +5,11 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtQuickWidgets import QQuickWidget
-
 from engine.physics_objects import QCue
 from engine.player_profile import Profile, ProfileManager
 from PySide6.QtCore import QMargins
 from PySide6.QtGui import Qt
+from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 
@@ -18,7 +17,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioWidget
 from widgets.components.game.pool_table import QPoolTableContainer
 from widgets.components.profile_label import QProfileContainer
 from widgets.objects.controller import QController
-from widgets.objects.game_overlay import QGameOverlay
+from widgets.objects.game_overlay import QGame
 from widgets.pages.abstract_page import QPage
 
 if TYPE_CHECKING:
@@ -42,7 +41,7 @@ class QGamePage(QPage):
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         # GAME OVERLAY (3d)
-        self.__game_overlay = QGameOverlay(self)
+        self.__game_overlay = QGame(self)
         self.__profile_container = QProfileContainer(self, None)
         self.__last_widget_test = QWidget(self)
         self.__last_widget_test.set_attribute(
@@ -70,9 +69,11 @@ class QGamePage(QPage):
 
         # creating the profile UI
         self.__profile_container.update_data(pm)
+
     @property
     def quick_widget(self) -> QQuickWidget:
         return self.__game_overlay.quick_widget
+
     @override
     def _handle_widgets(self):
         pass

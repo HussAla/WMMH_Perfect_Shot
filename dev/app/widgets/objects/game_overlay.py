@@ -1,15 +1,17 @@
 # PySide imports
 from typing import TYPE_CHECKING, override
 
-from engine.physics_objects import QCue
+from engine.physics_objects import QCamera, QCue
 from engine.player_profile import Profile
 from numpy import cos, pi, sin
 from PySide6.QtCore import (
+    Property,
     QMargins,
     QUrl,
 )
 from PySide6.QtGui import (
     Qt,
+    QVector3D,
 )
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QGridLayout, QLabel, QLayout, QVBoxLayout, QWidget
@@ -20,7 +22,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.objects.controller import QController
 
 
-class QGameOverlay(QWidget):
+class QGame(QWidget):
     # the main 3d game
 
     def __init__(self, parent: QWidget):
@@ -28,6 +30,9 @@ class QGameOverlay(QWidget):
 
         super().__init__(parent)
 
+        # creating game hierarchy
+
+        self._create_game_hierarchy()
         self.__render_ui()
 
     def __render_ui(self):
@@ -37,6 +42,7 @@ class QGameOverlay(QWidget):
         self.__main_layout.spacing = 0
 
         self.__quick_widget = QQuickWidget(self)
+        self.__quick_widget.root_context().set_context_property("backend", self)
         self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
         self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
 
@@ -45,6 +51,14 @@ class QGameOverlay(QWidget):
         self.__quick_layout.spacing = 0
 
         self.__main_layout.add_widget(self.__quick_widget)
+
+    def _create_game_hierarchy(self):
+
+        self.__camera = QCamera(self)
+
+    @Property(QCamera, constant=True)
+    def camera(self) -> QCamera:
+        return self.__camera
 
     @property
     def quick_widget(self) -> QQuickWidget:
