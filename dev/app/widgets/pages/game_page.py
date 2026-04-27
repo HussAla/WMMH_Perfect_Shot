@@ -5,6 +5,8 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
+from PySide6.QtQuickWidgets import QQuickWidget
+
 from engine.physics_objects import QCue
 from engine.player_profile import Profile, ProfileManager
 from PySide6.QtCore import QMargins
@@ -68,7 +70,9 @@ class QGamePage(QPage):
 
         # creating the profile UI
         self.__profile_container.update_data(pm)
-
+    @property
+    def quick_widget(self) -> QQuickWidget:
+        return self.__game_overlay.quick_widget
     @override
     def _handle_widgets(self):
         pass

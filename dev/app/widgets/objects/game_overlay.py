@@ -47,5 +47,9 @@ class QGameOverlay(QWidget):
         self.__main_layout.add_widget(self.__quick_widget)
 
     @property
+    def quick_widget(self) -> QQuickWidget:
+        return self.__quick_widget
+
+    @property
     def quick_layout(self) -> QLayout:
         return self.__quick_layout

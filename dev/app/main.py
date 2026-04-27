@@ -2,7 +2,10 @@
 # by going through the other files you might notice that __feature__ is inside the __init__ method
 # that is because packages in python don't have the same context, for exemple the 
 # pyside6 imports
+from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget, QApplication
+
+from widgets.pages.loading_page import QLoadingPage
 
 # resource imports
 try:
@@ -40,7 +43,7 @@ WINDOW_HEIGHT = 600
 WINDOW_WIDTH = 1200
 from __feature__ import snake_case, true_property # pyright: ignore
 
-WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage,QGamePage]
+WIDGETS = [QMainPage,QPlayerNamePage,QSettingsPage,QLoadGamePage,QGamePage,QLoadingPage]
 
 class QPageHandler(QStackedWidget):
     def __init__(self):
@@ -78,7 +81,6 @@ class QPageHandler(QStackedWidget):
         [self.__register_page(page) for page in created_pages]
 
 def main():
-
     app = QApplication(sys.argv)
     window = QMainWindow()
 

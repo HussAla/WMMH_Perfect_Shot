@@ -8,6 +8,16 @@ Item {
 
     View3D {
         anchors.fill: parent
+
+        PointLight {
+            eulerRotation: Qt.vector3d(-45, 35, 0)
+            position: Qt.vector3d(10, 10, 0)
+            brightness: 1
+            castsShadow: true
+            shadowMapQuality: Light.ShadowMapQualityHigh
+            shadowFactor: 50
+            shadowFilter: 10
+        }
         camera: main_camera
         environment: SceneEnvironment {
             clearColor: "#20242b"
@@ -15,14 +25,10 @@ Item {
             antialiasingMode: SceneEnvironment.MSAA
             antialiasingQuality: SceneEnvironment.High
             lightProbe: Texture {
-                source: "hdr/studio.exr"
+                source: "hdr/studio.hdr"
             }
         }
 
-        DirectionalLight {
-            eulerRotation: Qt.vector3d(-45, 35, 0)
-            brightness: 2
-        }
         PerspectiveCamera {
             id: main_camera
             position: Qt.vector3d(0, 3, 5)

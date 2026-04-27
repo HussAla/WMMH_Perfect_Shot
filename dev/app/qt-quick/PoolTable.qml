@@ -74,8 +74,8 @@ Node {
         baseColorMap: _6_texture
         metalnessMap: _7_texture
         roughnessMap: _7_texture
-        metalness: 1
-        roughness: 1
+        metalness: 0
+        roughness: 0.35
         normalMap: _8_texture
         cullMode: PrincipledMaterial.NoCulling
         alphaMode: PrincipledMaterial.Opaque
@@ -87,8 +87,8 @@ Node {
         baseColorMap: _0_texture
         metalnessMap: _1_texture
         roughnessMap: _1_texture
-        metalness: 1
-        roughness: 1
+        metalness: 0
+        roughness: 0.6
         normalMap: _2_texture
         cullMode: PrincipledMaterial.NoCulling
         alphaMode: PrincipledMaterial.Opaque
@@ -100,8 +100,8 @@ Node {
         baseColorMap: _3_texture
         metalnessMap: _4_texture
         roughnessMap: _4_texture
-        metalness: 1
-        roughness: 1
+        metalness: 0
+        roughness: 0.45
         normalMap: _5_texture
         cullMode: PrincipledMaterial.NoCulling
         alphaMode: PrincipledMaterial.Opaque

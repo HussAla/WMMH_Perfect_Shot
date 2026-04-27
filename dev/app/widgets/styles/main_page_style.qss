@@ -32,6 +32,19 @@ QPushButton[class="img_btn"] {
 QLabel {
 	background: transparent;
 }
+QLabel[class="loading_label"] {
+	color: white;
+	font-size: 32px;
+	font-weight: bold;
+}
+QProgressBar {
+	min-height: 12px;
+	border: 1px solid white;
+	background: rgba(0, 0, 0, .35);
+}
+QProgressBar::chunk {
+	background: white;
+}
 QWidget[class="debug"]{
 	background-color: red;
 }
