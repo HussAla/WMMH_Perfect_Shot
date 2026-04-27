@@ -1,5 +1,5 @@
 from engine.physics_objects import BallColor, BallStyle
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QVector3D
 
 BALL_DICT = {
@@ -43,11 +43,33 @@ BALL_START_POSITIONS = {
 
 class QBall(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
+    onRotationChanged: Signal = Signal(QVector3D)
 
     def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
         super().__init__(parent)
         self._position = position
+        self._rotation = QVector3D(0, 0, 0)
         self._ball_style = ball_style
+
+        # DEBUG:
+        timer = QTimer(self)
+        timer.timer_type = Qt.TimerType.PreciseTimer
+        timer.interval = 16  # about 60 FPS, 1000 / 60 = 16.67 ms
+        timer.timeout.connect(self.update_ball)
+        timer.start()
+        self._angle = 0
+
+    @Property(QVector3D, notify=onRotationChanged)
+    def rotation(self) -> QVector3D:  # pyright: ignore
+        return self._rotation
+
+    @rotation.setter
+    def rotation(self, value: QVector3D) -> None:
+        if self._rotation == value:
+            return
+
+        self._rotation = value
+        self.onRotationChanged.emit(value)
 
     @Property(QVector3D, notify=onPositionChanged)
     def position(self) -> QVector3D:  # pyright: ignore
@@ -60,6 +82,10 @@ class QBall(QObject):
 
         self._position = value
         self.onPositionChanged.emit(value)
+
+    def update_ball(self):
+        self._angle += 16
+        self.rotation = QVector3D(0, self._angle, 0)
 
 
 class QBallHandler(QObject):

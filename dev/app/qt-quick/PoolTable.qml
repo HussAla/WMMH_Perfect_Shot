@@ -152,6 +152,7 @@ Node {
             id: yellow_full
             objectName: "yellow_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_003_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -159,6 +160,7 @@ Node {
             id: blue_striped
             objectName: "blue_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_001_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -166,6 +168,7 @@ Node {
             id: red_full
             objectName: "red_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_004_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -173,6 +176,7 @@ Node {
             id: blue_full
             objectName: "blue_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_005_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -180,6 +184,7 @@ Node {
             id: dark_red_striped
             objectName: "dark_red_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_008_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -187,6 +192,7 @@ Node {
             id: yellow_striped
             objectName: "yellow_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_010_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -194,6 +200,7 @@ Node {
             id: green_full
             objectName: "green_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_011_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -201,6 +208,7 @@ Node {
             id: purple_striped
             objectName: "purple_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_012_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -208,6 +216,7 @@ Node {
             id: orange_full
             objectName: "orange_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_013_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -215,6 +224,7 @@ Node {
             id: green_striped
             objectName: "green_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_014_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -222,6 +232,7 @@ Node {
             id: purple_full
             objectName: "purple_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_015_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -229,6 +240,7 @@ Node {
             id: red_striped
             objectName: "red_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_016_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -236,6 +248,7 @@ Node {
             id: orange_striped
             objectName: "orange_striped"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_017_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -243,6 +256,7 @@ Node {
             id: dark_red_full
             objectName: "dark_red_full"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_018_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -255,6 +269,7 @@ Node {
                 bounds.maximum.z - bounds.minimum.z
             )
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_019_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -262,6 +277,7 @@ Node {
             id: black
             objectName: "black"
             position: backend.balls_handler.get_ball(objectName).position
+            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_009_mesh.mesh"
             materials: [ball_001_material]
         }
