@@ -8,11 +8,9 @@ import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPoint, QTimer, Signal, QPointF, Slot
 from PySide6.QtWidgets import QWidget
 
-from engine.physics_objects import QCue
-
-
 if TYPE_CHECKING:
     from widgets.objects.game_overlay import QGameOverlay
+    from objects.cue import QCue
 
 
 class Device(Enum):

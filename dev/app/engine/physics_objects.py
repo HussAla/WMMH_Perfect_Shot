@@ -212,27 +212,23 @@ class Ball(QObject):
         return new_ball
 
 
-class QCue(QObject):
-    onOrientationChanged: Signal = Signal(float)
-
-    def __init__(self, parent: QObject) -> None:
+class Cue(QObject):
+    def __init__(self, parent: QObject, position: QVector3D) -> None:
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
         self.__force: float = 0.0  # normalized floating point number [0-1]
-        self.__orientation: float = 30.0  # changed the orientation from 2D to 1D
-        self.__pivot_point = QPoint(
-            300, 300
-        )  # the position of the cue around which it rotates/spin
+        self.__rotation: float = 0.0  # changed the orientation from 2D to 1D
+        self.__position = position
 
     # properties
 
     @property
-    def pivot_point(self) -> QPoint:
-        return self.__pivot_point
+    def position(self) -> QVector3D:
+        return self.__position
 
-    @pivot_point.setter
-    def pivot_point(self, value: QPoint):
+    @position.setter
+    def position(self, value: QVector3D):
         self.__pivot_point = value
 
     @property
@@ -240,14 +236,9 @@ class QCue(QObject):
         return self.__force  # with the bar gauge
 
     @property
-    def orientation(self):
-        return self.__orientation
+    def rotation(self):
+        return self.__rotation
 
-    @Slot()
-    def set_orientation(self, value: float):
-        self.__orientation = value
-        self.onOrientationChanged.emit(value)
-
-    def strike(self, ball: QBall):
+    def strike(self, ball: Ball):
         ball.apply_force(self.force)
         ball.apply_spin(self.__pivot_point)

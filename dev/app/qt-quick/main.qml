@@ -8,7 +8,8 @@ Item {
 
     View3D {
         anchors.fill: parent
-
+        objectName: "game_view_3d"
+        property point whiteBallScreenPosition: mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
         PointLight {
             eulerRotation: Qt.vector3d(-45, 35, 0)
             position: Qt.vector3d(10, 10, 0)

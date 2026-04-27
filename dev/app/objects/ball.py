@@ -69,19 +69,13 @@ class QBallHandler(QObject):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
-
         self.__balls: dict[str, QBall] = {}
 
         self.__init_balls()  # create the balls
 
     def __init_balls(self):
-
         for key, ball_style in BALL_DICT.items():
-            ball = QBall(
-                self,
-                BALL_START_POSITIONS[key],
-                ball_style,
-            )
+            ball = QBall(self, BALL_START_POSITIONS[key], ball_style)
             self.__balls[key] = ball
 
     @Slot(str, result=QBall)

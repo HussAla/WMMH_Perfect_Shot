@@ -5,7 +5,6 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from engine.physics_objects import QCue
 from engine.player_profile import Profile, ProfileManager
 from PySide6.QtCore import QMargins
 from PySide6.QtGui import Qt
@@ -14,7 +13,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 
 # widgets imports
-from widgets.components.game.pool_table import QPoolTableContainer
+from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.profile_label import QProfileContainer
 from widgets.objects.controller import QController
 from widgets.objects.game_overlay import QGame
@@ -48,7 +47,7 @@ class QGamePage(QPage):
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
         # CONTROLS
-        self.__pool_container = QPoolTableContainer(self)
+        self.__pool_container = QCentralWidget(self)
         # self.__controller = QController(self.__pool_container.pool_table)
 
         # MAIN LAYOUT
