@@ -3,22 +3,17 @@ from typing import TYPE_CHECKING, override
 
 from engine.physics_objects import QCamera, QCue
 from engine.player_profile import Profile
-from numpy import cos, pi, sin
+
+# local imports
+from objects.ball import QBallHandler
 from PySide6.QtCore import (
     Property,
     QMargins,
+    QObject,
     QUrl,
 )
-from PySide6.QtGui import (
-    Qt,
-    QVector3D,
-)
 from PySide6.QtQuickWidgets import QQuickWidget
-from PySide6.QtWidgets import QGridLayout, QLabel, QLayout, QVBoxLayout, QWidget
-from widgets.components.absolute_position import QAbsolutePositionWidget
-from widgets.components.aspect_ratio_label import QAspectRatioLabel
-
-# local imports
+from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from widgets.objects.controller import QController
 
 
@@ -29,17 +24,19 @@ class QGame(QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
-
         # creating game hierarchy
 
         self._create_game_hierarchy()
         self.__render_ui()
 
     def __render_ui(self):
+        print("Once the app closes, there will be tons of errors, ignore them.")
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__main_layout.spacing = 0
+
+        self.__balls_handler = QBallHandler(self)
 
         self.__quick_widget = QQuickWidget(self)
         self.__quick_widget.root_context().set_context_property("backend", self)
@@ -55,6 +52,10 @@ class QGame(QWidget):
     def _create_game_hierarchy(self):
 
         self.__camera = QCamera(self)
+
+    @Property(QBallHandler, constant=True)
+    def balls_handler(self) -> QBallHandler:
+        return self.__balls_handler
 
     @Property(QCamera, constant=True)
     def camera(self) -> QCamera:

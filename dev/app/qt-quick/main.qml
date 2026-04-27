@@ -40,6 +40,7 @@ Item {
         }
         PoolTable {
             id: pool_table
+            objectName: "pool_table"
         }
     }
     Rectangle {

@@ -1,0 +1,89 @@
+from engine.physics_objects import BallColor, BallStyle
+from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtGui import QVector3D
+
+BALL_DICT = {
+    "yellow_full": BallStyle(BallColor.YELLOW, False),
+    "blue_striped": BallStyle(BallColor.BLUE, True),
+    "red_full": BallStyle(BallColor.RED, False),
+    "blue_full": BallStyle(BallColor.BLUE, False),
+    "dark_red_striped": BallStyle(BallColor.DARK_RED, True),
+    "yellow_striped": BallStyle(BallColor.YELLOW, True),
+    "green_full": BallStyle(BallColor.GREEN, False),
+    "purple_striped": BallStyle(BallColor.PURPLE, True),
+    "orange_full": BallStyle(BallColor.ORANGE, False),
+    "green_striped": BallStyle(BallColor.GREEN, True),
+    "purple_full": BallStyle(BallColor.PURPLE, False),
+    "red_striped": BallStyle(BallColor.RED, True),
+    "orange_striped": BallStyle(BallColor.ORANGE, True),
+    "dark_red_full": BallStyle(BallColor.DARK_RED, False),
+    "white": BallStyle(BallColor.EMPTY, True),
+    "black": BallStyle(BallColor.BLACK, False),
+}
+
+BALL_START_POSITIONS = {
+    "yellow_full": QVector3D(0.295624, 0.795254, -0.003177),
+    "blue_striped": QVector3D(0.47054, 0.795254, -0.105643),
+    "red_full": QVector3D(0.426694, 0.795254, -0.0800573),
+    "blue_full": QVector3D(0.339228, 0.795254, -0.0287884),
+    "dark_red_striped": QVector3D(0.339263, 0.795254, 0.0221801),
+    "yellow_striped": QVector3D(0.382831, 0.795254, -0.0544212),
+    "green_full": QVector3D(0.383017, 0.795254, 0.0474667),
+    "purple_striped": QVector3D(0.426694, 0.795254, -0.0290686),
+    "orange_full": QVector3D(0.426694, 0.795254, 0.0220215),
+    "green_striped": QVector3D(0.426694, 0.795254, 0.0732849),
+    "purple_full": QVector3D(0.470305, 0.795254, -0.00356185),
+    "red_striped": QVector3D(0.470585, 0.795254, -0.054774),
+    "orange_striped": QVector3D(0.4704, 0.795254, 0.0478203),
+    "dark_red_full": QVector3D(0.470798, 0.795254, 0.0988432),
+    "white": QVector3D(-0.601481, 0.795254, -0.003177),
+    "black": QVector3D(0.382804, 0.795254, -0.0034503),
+}
+
+
+class QBall(QObject):
+    onPositionChanged: Signal = Signal(QVector3D)
+
+    def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
+        super().__init__(parent)
+        self._position = position
+        self._ball_style = ball_style
+
+    @Property(QVector3D, notify=onPositionChanged)
+    def position(self) -> QVector3D:  # pyright: ignore
+        return self._position
+
+    @position.setter
+    def position(self, value: QVector3D) -> None:
+        if self._position == value:
+            return
+
+        self._position = value
+        self.onPositionChanged.emit(value)
+
+
+class QBallHandler(QObject):
+    # a class that handles all the balls together
+
+    def __init__(self, parent: QObject):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        super().__init__(parent)
+
+        self.__balls: dict[str, QBall] = {}
+
+        self.__init_balls()  # create the balls
+
+    def __init_balls(self):
+
+        for key, ball_style in BALL_DICT.items():
+            ball = QBall(
+                self,
+                BALL_START_POSITIONS[key],
+                ball_style,
+            )
+            self.__balls[key] = ball
+
+    @Slot(str, result=QBall)
+    def get_ball(self, object_name: str) -> QBall:
+        return self.__balls[object_name]

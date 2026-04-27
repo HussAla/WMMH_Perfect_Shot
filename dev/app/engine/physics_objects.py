@@ -27,11 +27,14 @@ class BallStyle:
     PADDING_Y: int = 23
 
     def __init__(
-        self, ball_color: BallColor, is_striped: bool, sprite_sheet: QPixmap
+        self,
+        ball_color: BallColor,
+        is_striped: bool,
+        sprite_sheet: QPixmap | None = None,
     ) -> None:
         super().__init__()
 
-        self.__SPRITE_SHEET: QPixmap = sprite_sheet
+        self.__SPRITE_SHEET: QPixmap | None = sprite_sheet
         self.__ball_color = ball_color
         self.__is_striped = is_striped
 
@@ -113,7 +116,8 @@ class QCamera(QObject):
         self.onPositionChanged.emit(value)
 
 
-class QBall(QObject):
+class Ball(QObject):
+    onPositionChanged: Signal = Signal()
     MASS: Final[float] = 0.165
     BALL_RADIUS: Final[float] = 0.057
 
@@ -137,6 +141,7 @@ class QBall(QObject):
     @position.setter
     def position(self, pos: np.ndarray) -> None:
         self._position = pos
+        self.onPositionChanged.emit(self._position)
 
     @property
     def velocity(self) -> np.ndarray:

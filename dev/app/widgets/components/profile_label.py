@@ -9,7 +9,7 @@ from random import choice
 from typing import cast, override
 
 # engine imports
-from engine.physics_objects import BallColor, BallStyle, QBall
+from engine.physics_objects import Ball, BallColor, BallStyle
 from engine.player_profile import Profile, ProfileManager
 
 # pyside6 imports
@@ -69,10 +69,9 @@ class QBallSlotContainer(QAbsolutePositionWidget):
         # create all slots
         for _ in range(self.BALL_SLOT_COUNT):
             ball_slot = QBallSlot(
-                    self, BallStyle(BallColor.EMPTY, True, self.sprite_sheet)
-                    )  # testing
+                self, BallStyle(BallColor.EMPTY, True, self.sprite_sheet)
+            )  # testing
             self.__main_layout.add_widget(ball_slot, 1)
-
 
     @property
     def sprite_sheet(self):
@@ -88,14 +87,17 @@ class QBallSlotContainer(QAbsolutePositionWidget):
         self.__ball_colors = ball_colors_list
         # change the ball colors
         object_list = self.children()
-        object_list.pop(0) # remove the layout from the list, keeping therefore only the ball slots
-        
+        object_list.pop(
+            0
+        )  # remove the layout from the list, keeping therefore only the ball slots
+
         if len(object_list) != len(ball_colors_list):
             raise Exception("error in argument #1 : list is not long enough!")
 
         for index, child in enumerate(object_list):
             slot = cast(QBallSlot, child)
             slot.ball_style = ball_colors_list[index]
+
 
 class QUserNameContainer(QAbsolutePositionWidget):
     # the widget that holds the username
@@ -105,7 +107,7 @@ class QUserNameContainer(QAbsolutePositionWidget):
 
     def __init__(self, parent: "QProfileWidget", profile: Profile):
         super().__init__(parent)
-        
+
         self.__profile = profile
         self.__render_ui()
 
@@ -231,14 +233,16 @@ class QProfileContainer(QWidget):
                 choice(list(BallColor)),
                 choice([False, True]),
                 self.__left_profile.sprite_sheet,
-            ) for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
+            )
+            for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
         ]
         self.__right_profile.ball_colors = [
             BallStyle(
                 choice(list(BallColor)),
                 choice([False, True]),
                 self.__left_profile.sprite_sheet,
-            ) for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
+            )
+            for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
         ]
         ###
 

@@ -3,6 +3,7 @@ import QtQuick3D
 
 Node {
     id: node
+    objectName: "pool_table_asset"
 
     // Resources
     property url textureData: "maps/textureData.jpg"
@@ -16,54 +17,63 @@ Node {
     property url textureData28: "maps/textureData28.jpg"
     Texture {
         id: _7_texture
+        objectName: "texture_metal_roughness"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData26
     }
     Texture {
         id: _0_texture
+        objectName: "texture_floor_base_color"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData6
     }
     Texture {
         id: _1_texture
+        objectName: "texture_floor_metal_roughness"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData8
     }
     Texture {
         id: _2_texture
+        objectName: "texture_floor_normal"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData10
     }
     Texture {
         id: _6_texture
+        objectName: "texture_ball_base_color"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData24
     }
     Texture {
         id: _3_texture
+        objectName: "texture_pool_base_color"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData15
     }
     Texture {
         id: _4_texture
+        objectName: "texture_pool_metal_roughness"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData17
     }
     Texture {
         id: _5_texture
+        objectName: "texture_pool_normal"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData
     }
     Texture {
         id: _8_texture
+        objectName: "texture_ball_normal"
         generateMipmaps: true
         mipFilter: Texture.Linear
         source: node.textureData28
@@ -111,7 +121,7 @@ Node {
     // Nodes:
     Node {
         id: root
-        objectName: "ROOT"
+        objectName: "pool_table_model_root"
         Model {
             id: floor
             objectName: "Floor"
@@ -136,112 +146,112 @@ Node {
         Model {
             id: yellow_full
             objectName: "yellow_full"
-            position: Qt.vector3d(0.295624, 0.795254, -0.003177)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_003_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: blue_striped
             objectName: "blue_striped"
-            position: Qt.vector3d(0.47054, 0.795254, -0.105643)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_001_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: red_full
             objectName: "red_full"
-            position: Qt.vector3d(0.426694, 0.795254, -0.0800573)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_004_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: blue_full
             objectName: "blue_full"
-            position: Qt.vector3d(0.339228, 0.795254, -0.0287884)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_005_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
-            id: dark_red_full_001
-            objectName: "dark_red_full.001"
-            position: Qt.vector3d(0.339263, 0.795254, 0.0221801)
+            id: dark_red_striped
+            objectName: "dark_red_striped"
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_008_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: yellow_striped
             objectName: "yellow_striped"
-            position: Qt.vector3d(0.382831, 0.795254, -0.0544212)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_010_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: green_full
             objectName: "green_full"
-            position: Qt.vector3d(0.383017, 0.795254, 0.0474667)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_011_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: purple_striped
             objectName: "purple_striped"
-            position: Qt.vector3d(0.426694, 0.795254, -0.0290686)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_012_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: orange_full
             objectName: "orange_full"
-            position: Qt.vector3d(0.426694, 0.795254, 0.0220215)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_013_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: green_striped
             objectName: "green_striped"
-            position: Qt.vector3d(0.426694, 0.795254, 0.0732849)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_014_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: purple_full
             objectName: "purple_full"
-            position: Qt.vector3d(0.470305, 0.795254, -0.00356185)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_015_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: red_striped
             objectName: "red_striped"
-            position: Qt.vector3d(0.470585, 0.795254, -0.054774)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_016_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: orange_striped
             objectName: "orange_striped"
-            position: Qt.vector3d(0.4704, 0.795254, 0.0478203)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_017_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: dark_red_full
             objectName: "dark_red_full"
-            position: Qt.vector3d(0.470798, 0.795254, 0.0988432)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_018_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: white
             objectName: "white"
-            position: Qt.vector3d(-0.601481, 0.795254, -0.003177)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_019_mesh.mesh"
             materials: [ball_001_material]
         }
         Model {
             id: black
             objectName: "black"
-            position: Qt.vector3d(0.382804, 0.795254, -0.0034503)
+            position: backend.balls_handler.get_ball(objectName).position
             source: "meshes/mesh_009_mesh.mesh"
             materials: [ball_001_material]
         }
