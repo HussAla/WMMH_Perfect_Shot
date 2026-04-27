@@ -56,23 +56,25 @@ class QSpinBall(QAbsolutePositionWidget):
     
     @override
     def mouse_press_event(self,event: QMouseEvent):
-        super().mouse_press_event(event);
         self.__is_mouse_hold = True
         self.set_cursor_position(event.global_pos())
+        event.accept()
 
 
     @override
     def mouse_move_event(self, event: QMouseEvent):
-        super().mouse_move_event(event)
-        
         if self.__is_mouse_hold:
             self.set_cursor_position(event.global_pos())
+            event.accept()
+            return
+
+        super().mouse_move_event(event)
 
 
     @override
     def mouse_release_event(self, event: QMouseEvent):
-        super().mouse_release_event(event);
         self.__is_mouse_hold = False
+        event.accept()
 
     @override
     def paint_event(self, event: QPaintEvent):

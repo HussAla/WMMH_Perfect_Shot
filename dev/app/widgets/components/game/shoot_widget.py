@@ -91,8 +91,8 @@ class QShootWidgetContainer(QWidget):
 
     @override
     def mouse_press_event(self, event: QMouseEvent):
-        super().mouse_press_event(event)
         if not self.enabled:
+            super().mouse_press_event(event)
             return
 
         mouse_pos = event.local_pos().to_point()
@@ -101,17 +101,25 @@ class QShootWidgetContainer(QWidget):
             # start grabbing the handle
             self.grab_mouse()
             self.__is_holding = True
+            event.accept()
+            return
+
+        super().mouse_press_event(event)
 
     @override
     def mouse_move_event(self, event: QMouseEvent):
-        super().mouse_move_event(event)
-
         if self.__is_holding:
             self.power = self.__from_point_to_power(event.local_pos().to_point())
+            event.accept()
+            return
+
+        super().mouse_move_event(event)
 
     @override
     def mouse_release_event(self, event: QMouseEvent):
-        super().mouse_release_event(event)
+        if not self.__is_holding:
+            super().mouse_release_event(event)
+            return
 
         power = self.__from_point_to_power(event.local_pos().to_point())
 
@@ -122,6 +130,7 @@ class QShootWidgetContainer(QWidget):
         # reset
         self.release_mouse()
         self.power = 0
+        event.accept()
 
     @override
     def paint_event(self, event: QPaintEvent):
