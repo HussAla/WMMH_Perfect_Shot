@@ -48,6 +48,7 @@ class QGamePage(QPage):
         )
         # CONTROLS
         self.__pool_container = QCentralWidget(self)
+        self.__game_overlay.power_widget = self.__pool_container.shoot_widget
         # self.__controller = QController(self.__pool_container.pool_table)
 
         # MAIN LAYOUT

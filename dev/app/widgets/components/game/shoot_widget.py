@@ -26,6 +26,7 @@ class QShootWidgetContainer(QWidget):
     MINUMUM_POWER = 0.2
 
     on_handle_shoot: Signal = Signal(float)
+    on_power_changed: Signal = Signal(float)
 
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -58,6 +59,7 @@ class QShootWidgetContainer(QWidget):
     def power(self, value: float):
         self.__power = value
         self.update()
+        self.on_power_changed.emit(value)
 
     def __is_in_handle(self, pos: QPoint) -> bool:
         # returns true if pos is inside the handle
@@ -101,6 +103,7 @@ class QShootWidgetContainer(QWidget):
             # start grabbing the handle
             self.grab_mouse()
             self.__is_holding = True
+            event.accept()
 
     @override
     def mouse_move_event(self, event: QMouseEvent):
@@ -108,6 +111,7 @@ class QShootWidgetContainer(QWidget):
 
         if self.__is_holding:
             self.power = self.__from_point_to_power(event.local_pos().to_point())
+            event.accept()
 
     @override
     def mouse_release_event(self, event: QMouseEvent):
@@ -118,10 +122,13 @@ class QShootWidgetContainer(QWidget):
         if power > self.MINUMUM_POWER:
             # shoot only if the power is bigger than the minimum
             self.on_handle_shoot.emit(self.power)
-        self.__is_holding = False
-        # reset
-        self.release_mouse()
-        self.power = 0
+        
+        if self.__is_holding:
+            self.__is_holding = False
+            # reset
+            self.release_mouse()
+            self.power = 0
+            event.accept()
 
     @override
     def paint_event(self, event: QPaintEvent):

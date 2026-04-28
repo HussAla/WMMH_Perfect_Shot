@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, cast, override
 
 import numpy as np
 from objects.ball import QBall
-from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal
+from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QVector2D, QVector3D
 from PySide6.QtQuick import QQuickItem
 from widgets.components.game.shoot_widget import QShootWidgetContainer
@@ -43,9 +43,38 @@ class QCue(QObject):
         self.__white_ball = white_ball
         self.__power_widget = power_widget
         self.__root = root
+        self.__power = 0.0
+
+        if self.__power_widget:
+            self.__power_widget.on_power_changed.connect(self._on_power_changed)
 
         self.position = white_ball.position
         parent.install_event_filter(self)
+
+    @property
+    def power_widget(self) -> QShootWidgetContainer | None:
+        return self.__power_widget
+
+    @power_widget.setter
+    def power_widget(self, value: QShootWidgetContainer | None):
+        self.__power_widget = value
+        if value is not None:
+            value.on_power_changed.connect(self._on_power_changed)
+
+    @Slot(float)
+    def _on_power_changed(self, power: float):
+        self.__power = power
+        self._update_position()
+
+    def _update_position(self):
+        drawback_max = 0.5
+        angle_rad = np.radians(self.rotation.y())
+        
+        offset_x = np.cos(angle_rad) * self.__power * drawback_max
+        offset_z = -np.sin(angle_rad) * self.__power * drawback_max
+
+        target_pos = self.__white_ball.position + QVector3D(offset_x, 0, offset_z)
+        self.position = target_pos
 
     @property
     def root(self) -> QQuickItem | None:
@@ -102,6 +131,8 @@ class QCue(QObject):
             return result
 
         if event_type == QEvent.Type.MouseButtonPress:
+            if self.__power > 0.0:
+                return result
             self.__is_mouse_held = True
             self.__delta_angle = 0.0
             initial_vec = QVector2D(self.cursor_position_2d - ball_position)
@@ -134,5 +165,6 @@ class QCue(QObject):
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(np.degrees(self.__angle + self.__delta_angle))
         self.rotation = QVector3D(0, angle_degrees, 0)
+        self._update_position()
 
         return result

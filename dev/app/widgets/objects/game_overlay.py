@@ -77,6 +77,7 @@ class QGame(QWidget):
     @power_widget.setter
     def power_widget(self, value: QShootWidgetContainer):
         self.__power_widget = value
+        self.__cue.power_widget = value
 
     @property
     def quick_widget(self) -> QQuickWidget:
