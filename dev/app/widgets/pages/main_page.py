@@ -39,6 +39,8 @@ class QMainPage(QPage):
         self.__setting_btn.clicked.connect(lambda: self.go_to_page_from_id("settings_page"))
         
         self.__load_game_btn.clicked.connect(lambda: self.go_to_page_from_id("load_game_page"))
+        
+        self.__test_physics_btn.clicked.connect(lambda: self.go_to_page_from_id("game_page"))
                                              
     @override
     def _render_ui(self):
@@ -82,6 +84,13 @@ class QMainPage(QPage):
         # assigning the parent (main page)
         self.__layout.add_widget(self.__title_container)
         self.__layout.add_widget(self.__buttons_container)
+        
+        # Test physics button
+        self.__bottom_layout = QHBoxLayout()
+        self.__test_physics_btn = QPushButton("Test Physics", self)
+        self.__test_physics_btn.set_fixed_size(QSize(100, 30))
+        self.__bottom_layout.add_widget(self.__test_physics_btn)
+        self.__layout.add_layout(self.__bottom_layout)
         
 
         # assinging the signals
