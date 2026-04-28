@@ -1,0 +1,4 @@
+# Python >= 3.12 (due to usage of typing.override)
+PySide6
+numpy
+websocket-client
