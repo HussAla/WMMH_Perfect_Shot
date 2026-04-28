@@ -1,5 +1,6 @@
 import numpy as np
 from typing import Final
+from itertools import combinations
 
 from PySide6.QtCore import QLineF
 
@@ -7,14 +8,14 @@ from shibokensupport import feature # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
-from physics_objects import Ball
+from physics_objects import Ball, Cue
 from collisions import Collision
 from settings_manager import SettingsManager
 
 class Pocket:
-    POCKET_RADIUS : float = 0.0 # ??? look at graph of dimensions -> pocket mouth != pocket radius, corner pocket != side pocket
-    def __init__(self) -> None:
-        self._pocket_position : np.ndarray = np.zeros(2) # better to have a pocket_number which is an index in a list of positions?
+    POCKET_RADIUS : float = 0.04 
+    def __init__(self, position: np.ndarray) -> None:
+        self._pocket_position : np.ndarray = position
 
     @property
     def pocket_position(self):
@@ -28,16 +29,16 @@ class Pocket:
 
     @classmethod
     def from_dict(cls, data : dict) -> Pocket:
-        new_pocket = cls()
-        new_pocket._pocket_position = np.array(data["pocket_pos"])
-
-        return new_pocket
+        return cls(np.array(data["pocket_pos"]))
     
 
 class WallSegment:
     def __init__(self, p1: np.ndarray, p2: np.ndarray) -> None:
         self._p1: np.ndarray = p1
         self._p2: np.ndarray = p2
+        wall_vector = p2 - p1
+        perp_vector = np.array([-wall_vector[1], wall_vector[0]])
+        self._normal = perp_vector / np.linalg.norm(perp_vector)
 
     @property
     def p1(self) -> np.ndarray:
@@ -47,150 +48,124 @@ class WallSegment:
     def p2(self) -> np.ndarray:
         return self._p2
     
-    def create_segment(self):
-        return QLineF(self._p1, self._p2)
+    @property
+    def normal(self) -> np.ndarray:
+        return self._normal
     
-    @staticmethod
-    def _closest_point_on_segment(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        ab = b - a
-        t = np.dot(p - a, ab) / np.dot(ab, ab) # t = at which fraction of the wall segment the closest point is (0 to 1)
-        # t = 0 : at point A, t = 0.5 : halfway between A and B, t = 1 : at point B
-        t = np.clip(t, 0.0, 1.0)
-        return a + t * ab
-    
-    @staticmethod
-    def _wall_normal(wall : WallSegment, table_center : np.ndarray) -> np.ndarray:
-        d = wall.p2 - wall.p1
-        n = np.array([-d[1], d[0]])
-        n = n / np.linalg.norm(n)
-        midpoint = (wall.p1 + wall.p2) / 2
-        if np.dot(n, table_center - midpoint) < 0:
-            n = -n
-        return n
+    def distance_to_wall(self, point : np.ndarray) -> float: # distance between a point and the closest point on the segment
+        segment_vector = self.p2 - self.p1
+        point_vector = point - self._p1
+        segment_length = np.linalg.norm(segment_vector)
+        segment_vector_unit = segment_vector / segment_length
+        point_vector_scaled = point_vector / segment_length
+        t = np.dot(segment_vector_unit, point_vector_scaled) # projection of point on segment, which point on the segment the ball is aligned with
+        # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
+        t = np.clip(t, 0, 1)
+        closest_point = self._p1 + t * segment_vector
+        distance = np.linalg.norm(point - closest_point)
+        return distance
     
     def to_dict(self):
         wall_segments_dict = {
-            "p1" : self._p1,
-            "p2" : self._p2,
+            "p1" : self._p1.tolist(),
+            "p2" : self._p2.tolist(),
         }
         return wall_segments_dict
 
     @classmethod
     def from_dict(cls, data : dict):
-        new_wall_segments = cls(data["p1"], data["p2"])
-
-        return new_wall_segments
+        return cls(np.array(data["p1"]), np.array(data["p2"]))
 
     
 
 class Table:
-    FRICTION_COEFF : Final[float] = 1.0 # pas vraie valeur -> voir document Dr. Dave Pool pour vraies constantes physiques
-    def __init__(self)  -> None:
-        self._width : float = 200 # 2:1 ratio of width:height
-        self._height : float = 100
+    def __init__(self, width : float = 2.0, height : float = 1.0)  -> None: # 2:1 ratio of width:height
+        self._width : float = width
+        self._height : float = height
         self._balls : list[Ball] = []
         self._pockets : list[Pocket] = []
         self._wall_segments : list[WallSegment] = []
+        self._elapsed_ms : int = 0
 
-    @property
-    def width(self):
-        return self._width
+    def update(self, dt: float) -> list[Collision]:
+        remaining_time = dt
+        all_new_collisions = []
 
-    @property
-    def height(self):
-        return self._height
+        while remaining_time > 1e-6:
+            min_toi = remaining_time
+            target_collision = None
 
-    @property
-    def balls(self):
-        return self._balls
+            for ball in self._balls:
+                if ball.is_pocketed or not ball.is_moving:
+                    continue
+                for pocket in self._pockets:
+                    distance = np.linalg.norm(ball.position - pocket.pocket_position)
+                    if distance < Pocket.POCKET_RADIUS:
+                        ball.is_pocketed = True
+                        ball.is_moving = False
+                        ball.velocity = np.zeros(2)
+            
+            # Find earliest ball-ball collision in this time step
+            for b1, b2 in combinations(self._balls, 2):
+                if b1.is_pocketed or b2.is_pocketed:
+                    continue
+                toi = Collision.find_toi_ball_ball(b1, b2)
+                if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                    min_toi = toi
+                    target_collision = Collision(b1, b2, toi)
 
-    @property
-    def pockets(self):
-        return self._pockets
-    
-    @property
-    def wall_segments(self):
-        return self._wall_segments
+            # Find earliest ball-wall collision in this time step
+            for ball in self._balls:
+                if ball.is_pocketed or not ball.is_moving:
+                    continue
+                for wall in self._wall_segments:
+                    toi = Collision.find_toi_ball_wall(ball, wall)
+                    if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                        min_toi = toi
+                        target_collision = Collision(ball, wall, toi)
 
-    def detect_collision(self) -> list[Collision]:
-        collisions = []
-        active_balls = [b for b in self.balls if not b.is_pocketed]
+            # Update positions to until impact and apply friction
+            step_dt = min_toi
+            for ball in self._balls:
+                if ball.is_pocketed or not ball.is_moving:
+                    continue
 
-        # Ball-Ball
-        for i in range(len(active_balls)):
-            for j in range(i + 1, len(active_balls)):
-                a, b = active_balls[i], active_balls[j]
-                ab_vector = b.position - a.position
-                ab_norm = np.linalg.norm(ab_vector)
-                if 0 < ab_norm < 2 * Ball.BALL_RADIUS:
-                    c = Collision(a, b)
-                    c._orientation = ab_vector / ab_norm
-                    c._penetration = 2 * Ball.BALL_RADIUS - ab_norm
-                    c._position = a.position + c._orientation * Ball.BALL_RADIUS
-                    collisions.append(c)
+                force, torque = ball.compute_friction(ball.velocity, ball.angular_velocity)
+                ball.position += ball.velocity * step_dt
+                ball.velocity += (force / Ball.MASS) * step_dt
+                ball.angular_velocity += (torque / Ball.INERTIA) * step_dt
 
-        # Ball-Wall
-        for ball in active_balls:
-            for wall in self.wall_segments:
-                closest_point = wall._closest_point_on_segment(ball.position, wall.p1, wall.p2)
-                bw_vector = ball.position - closest_point
-                bw_norm = np.linalg.norm(bw_vector)
-                if 0 < bw_norm < ball.BALL_RADIUS:
-                    c = Collision(ball, wall)
-                    c._orientation = bw_vector / bw_norm
-                    c._penetration = Ball.BALL_RADIUS - bw_norm
-                    c._position = closest_point
-                    collisions.append(c)
+                ball._rotate(step_dt)
 
-        # Ball-Pocket
-        for ball in active_balls:
-            for pocket in self._pockets:
-                bp_vector = ball.position - pocket.pocket_position
-                bp_norm = np.linalg.norm(bp_vector)
-                if bp_norm < pocket.POCKET_RADIUS:
-                    c = Collision(ball, pocket)
-                    c._position = pocket.pocket_position
-                    collisions.append(c)
+                if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
+                    ball.velocity = np.zeros(2)
+                    ball.angular_velocity = np.zeros(3)
+                    ball.is_moving = False
 
-        return collisions
+            # Resolve collisions
+            if target_collision:
+                target_collision._time_of_collision = self._elapsed_ms + int(step_dt * 1000)
+                target_collision.handle_collision()
+                all_new_collisions.append(target_collision)
 
+            remaining_time -= step_dt
+            self._elapsed_ms += int(step_dt * 1000)
 
-    def update(self, dt : float) -> None:
-        for b in self.balls:
-            if not b.is_pocketed:
-                b.apply_friction(dt)
-
-                if np.linalg.norm(b.velocity) < Ball.LIMIT:
-                    b.velocity = np.zeros(2)
-
-                if abs(b.angular_velocity[0]) < Ball.LIMIT:
-                    b.angular_velocity[0] = 0.0
-                if abs(b.angular_velocity[1]) < Ball.LIMIT:
-                    b.angular_velocity[1] = 0.0
-
-
-    def handle_impacts(self, collisisons : list[Collision]):
-        for c in collisisons:
-            c.handle_collision()
+        return all_new_collisions
 
 
     def all_balls_stopped(self) -> bool:
-        for b in self.balls:
-            if not b.is_pocketed:
-                if np.linalg.norm(b.velocity) > Ball.LIMIT:
-                    return False
-                if abs(b.angular_velocity[0]) > Ball.LIMIT: 
-                    return False
-        return True
+        return all(not b.is_moving for b in self._balls if not b.is_pocketed)
 
 
     def to_dict(self) -> dict:
         table_dict = {
-            "width" : self.width,
-            "height" : self.height,
-            "balls" : [b.to_dict() for b in self.balls],
-            "pockets" : [p.to_dict() for p in self.pockets],
+            "width" : self._width,
+            "height" : self._height,
+            "balls" : [b.to_dict() for b in self._balls],
+            "pockets" : [p.to_dict() for p in self._pockets],
             "wall_segments" : [w.to_dict() for w in self._wall_segments],
+            "elapsed_ms" : self._elapsed_ms,
         }
         return table_dict
     
@@ -202,5 +177,6 @@ class Table:
         new_table._balls = [Ball.from_dict(b) for b in data["balls"]]
         new_table._pockets = [Pocket.from_dict(p) for p in data["pockets"]]
         new_table._wall_segments = [WallSegment.from_dict(w) for w in data["wall_segments"]]
+        new_table._elapsed_ms = data["elapsed_ms"]
 
         return new_table
