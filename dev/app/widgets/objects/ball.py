@@ -1,6 +1,14 @@
+from typing import TYPE_CHECKING, cast, override
 from engine.physics_objects import BallColor, BallStyle
-from PySide6.QtCore import Property, QObject, Signal, Slot
-from PySide6.QtGui import QVector3D
+from PySide6.QtCore import Property, QEvent, QObject, Signal, Slot
+from PySide6.QtGui import QQuaternion, QVector3D
+
+from widgets.objects.cue import QCue
+
+
+if TYPE_CHECKING:
+    from widgets.objects.game_overlay import QGame
+
 
 BALL_DICT = {
     "yellow_full": BallStyle(BallColor.YELLOW, False),
@@ -49,6 +57,7 @@ class QBall(QObject):
         self._position = position
         self._ball_style = ball_style
 
+
     @Property(QVector3D, notify=onPositionChanged)
     def position(self) -> QVector3D:  # pyright: ignore
         return self._position
@@ -81,3 +90,30 @@ class QBallHandler(QObject):
     @Slot(str, result=QBall)
     def get_ball(self, object_name: str) -> QBall:
         return self.__balls[object_name]
+
+
+class QBallGrabber(QObject):
+
+    def __init__(self, parent: "QGame", ball: QBall):
+        super().__init__(parent)
+
+        self.__is_grabbing = False
+        self.__ball: QBall = ball
+        parent.install_event_filter(self)
+
+    def start_grab(self):
+        self.__is_grabbing = True
+
+    def stop_grab(self):
+        self.__is_grabbing = False
+    
+    @override
+    def event_filter(self, watched: QObject ,event: QEvent, /) -> bool:
+        if self.__is_grabbing and watched is self.parent() and event.Type == QEvent.Type.MouseMove:
+            event.accept() # if the user is currently grabbing the ball, we accept the event, it will therefore not get passed though overlapping widgets
+            parent = cast(QGame,self.parent())
+            cue = cast(QCue,parent.cue)
+            cue.po
+        return super().event_filter(watched, event)
+
+

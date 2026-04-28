@@ -27,3 +27,7 @@ class QCentralWidget(QWidget):
         self.__main_layout.add_widget(self.__shoot_widget, 1)
         self.__main_layout.add_stretch(7)
         self.__main_layout.add_widget(self.__spin_ball, 1)
+
+    @property
+    def power_widget(self):
+        return self.__shoot_widget

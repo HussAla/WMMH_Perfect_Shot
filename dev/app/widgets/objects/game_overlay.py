@@ -5,8 +5,8 @@ from engine.physics_objects import QCamera
 from engine.player_profile import Profile
 
 # local imports
-from objects.ball import QBallHandler
-from objects.cue import QCue
+from widgets.objects.ball import QBallHandler
+from widgets.objects.cue import QCue
 
 # pyside 6
 from PySide6.QtCore import (
@@ -56,7 +56,6 @@ class QGame(QWidget):
 
         self.__camera = QCamera(self)
         self.__balls_handler = QBallHandler(self)
-        self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
 
     @Property(QCue, constant=True)
     def cue(self) -> QCue:
@@ -77,6 +76,7 @@ class QGame(QWidget):
     @power_widget.setter
     def power_widget(self, value: QShootWidgetContainer):
         self.__power_widget = value
+        self.__cue = QCue(self,self.__balls_handler.get_ball("white"))
 
     @property
     def quick_widget(self) -> QQuickWidget:

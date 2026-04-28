@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QWidget
 
 
 class QShootWidgetContainer(QWidget):
+    onPowerChanged: Signal = Signal(float)
     # THESE POSITIONS WERE GUESSED BY TRYING/ERROR
     bottom_position: float = 0.83
     top_position: float = 0.20
@@ -57,6 +58,7 @@ class QShootWidgetContainer(QWidget):
     @power.setter
     def power(self, value: float):
         self.__power = value
+        self.onPowerChanged.emit(value)
         self.update()
 
     def __is_in_handle(self, pos: QPoint) -> bool:

@@ -1,17 +1,14 @@
 from typing import TYPE_CHECKING, cast, override
 
-import numpy as np
-from objects.ball import QBall
-from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal
+from numpy import radians, sin,cos,arctan2,degrees
+from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QVector2D, QVector3D
 from PySide6.QtQuick import QQuickItem
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 if TYPE_CHECKING:
     from widgets.objects.game_overlay import QGame
-
-INITIAL_POSITION = QVector3D(0.00337172, 1.27255, 0.000425771)
-
+    from widgets.objects.ball import QBall
 
 def from_3d_to_2d(vec3d: QVector3D) -> QVector2D:
     return QVector2D(vec3d.x(), vec3d.y())
@@ -20,16 +17,15 @@ def from_3d_to_2d(vec3d: QVector3D) -> QVector2D:
 class QCue(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
-
+    RADIUS = 0.1   
+    MAX_RADIUS = 0.3
     Y_AXIS = 1.27255
 
     # the 3d implementation of the cue
     def __init__(
         self,
         parent: "QGame",
-        white_ball: QBall,
-        power_widget: QShootWidgetContainer | None = None,
-        root: QQuickItem | None = None,
+        white_ball: "QBall",
     ):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
@@ -37,15 +33,15 @@ class QCue(QObject):
 
         self.__angle = 0
         self.__delta_angle = 0.0
-        self.__position = INITIAL_POSITION
         self.__rotation = QVector3D(0, 0, 0)
         self.__is_mouse_held = False
         self.__white_ball = white_ball
-        self.__power_widget = power_widget
-        self.__root = root
-
-        self.position = white_ball.position
+        self.__power_widget = parent.power_widget
+        self.__root = parent.quick_widget.root_object()
+        self.position = QVector3D(white_ball.position.x(),white_ball.position.y(), white_ball.position.z())
         parent.install_event_filter(self)
+
+        self.__power_widget.onPowerChanged.connect(self.__update_position)
 
     @property
     def root(self) -> QQuickItem | None:
@@ -65,6 +61,12 @@ class QCue(QObject):
             return None
 
         return view_3d.property("whiteBallScreenPosition")  # pyright: ignore
+    
+    @Slot()
+    def __update_position(self):
+        angle_degrees = self.rotation.y()
+        amplitude = self.RADIUS + self.MAX_RADIUS * self.__power_widget.power
+        self.position = self.__white_ball.position + QVector3D(cos(radians(-angle_degrees)) * amplitude ,0,sin(radians(-angle_degrees)) * amplitude)
 
     @property
     def cursor_position_2d(self) -> QPointF:
@@ -126,13 +128,13 @@ class QCue(QObject):
             return result
 
         # take the angle
-        a1 = np.arctan2(self.__initial_direction.y(), self.__initial_direction.x())
-        a2 = np.arctan2(current_vec.y(), current_vec.x())
+        a1 = arctan2(self.__initial_direction.y(), self.__initial_direction.x())
+        a2 = arctan2(current_vec.y(), current_vec.x())
 
         delta = a2 - a1
 
         self.__delta_angle = cast(float, delta)
-        angle_degrees = float(np.degrees(self.__angle + self.__delta_angle))
+        angle_degrees = float(degrees(self.__angle + self.__delta_angle))
         self.rotation = QVector3D(0, angle_degrees, 0)
-
+        self.__update_position()
         return result
