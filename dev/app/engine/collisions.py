@@ -1,158 +1,104 @@
 import numpy as np
 from physics_objects import Ball, Cue
 
-
-
 class Collision: 
-    def __init__(self, ball : Ball, other_object : object) -> None:
+    def __init__(self, ball : Ball, other_object : object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
         self._other_object : object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
-        self._orientation : np.ndarray = np.zeros(2) # angle at which the objects meet
-        self._penetration : float = 0.0 # how far one object is "inside" the other
-        self._cue : Cue = Cue()
-        self._time_of_collision : int = 0 # in ms (time elapsed since start of the game)
+        self._orientation : np.ndarray = np.zeros(2) # normal of trajectory, direction after impact
+        self._time_of_collision : float = 0.0 # in ms (time elapsed since start of the game)
+        self._toi : float = toi # Time of impact (0 to 1) from start to end of time step (dt)
 
-    @property
-    def ball(self) -> Ball:
-        return self._ball
-    
-    @property
-    def other_object(self) -> object:
-        return self._other_object
-    
-    @property
-    def position(self) -> np.ndarray:
-        return self._position
-    
-    @property
-    def orientation(self) -> np.ndarray:
-        return self._orientation
-    
-    @orientation.setter
-    def orientation(self, array: np.ndarray) -> None:
-        self._orientation = array
-    
-    @property
-    def penetration(self) -> np.ndarray:
-        return self._penetration
-    
-    @penetration.setter
-    def penetration(self, array: np.ndarray) -> None:
-        self._penetration = array
 
-    @property
-    def time_of_collision(self) -> int:
-        return self._time_of_collision
-    
-    @time_of_collision.setter
-    def time_of_collision(self, time : int) -> None:
-        self._time_of_collision = time
+    @staticmethod
+    def find_toi_ball_ball(b1: Ball, b2: Ball) -> float:
+        delta_pos = b2.position - b1.position
+        delta_velocity = b2.velocity - b1.velocity
 
-    
-    def handle_ball_pocketed(self, ball : Ball) -> None:
-        pass # from game_rules (?)
-        # changes ball.is_pocketed
+        a = np.dot(delta_velocity, delta_velocity)
+        if a < Ball.LIMIT:
+            return float("inf")
+        b = 2 * np.dot(delta_pos, delta_velocity)
+        c = np.dot(delta_pos, delta_pos) - (2 * Ball.BALL_RADIUS)**2
+
+        discriminant = b**2 - 4*a*c
+        if discriminant < 0: 
+            return float("inf")
+        
+        t = (-b - np.sqrt(discriminant)) / (2*a)
+        return t if t >= 0 else float("inf")
+
+
+    @staticmethod
+    def find_toi_ball_wall(ball: Ball, wall) -> float:
+        n = wall.normal
+        distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
+        velocity_n = np.dot(ball.velocity, n)
+        if velocity_n >= 0:
+            return float("inf")
+        t = -distance / velocity_n
+        return t if t >= 0 else float("inf")
+
 
     def handle_collision(self) -> None:
-        from pool_table import WallSegment, Pocket
-
-        def cross_product(u, v):
-            return u[0]*v[1] - u[1]*v[0]
-        
+        from pool_table import WallSegment
         if isinstance(self._other_object, Ball): # Ball-Ball
-            a : Ball = self.ball
-            b : Ball = self.other_object
-            n = self.orientation
-
-            e = Ball.RESTITUTION_BALL
-            v_rel = a.velocity - b.velocity
-            v_rel_n = np.dot(v_rel, n)
-            if v_rel_n < 0:
-                return
-            
-            j_n = -(1 + e) * v_rel_n * Ball.MASS / 2
-
-            a.velocity += (j_n / Ball.MASS) * n
-            b.velocity -= (j_n / Ball.MASS) * n
-            
-            r_a = n * Ball.BALL_RADIUS # vector pointing from the center of the ball to the contact point
-            r_b = -n * Ball.BALL_RADIUS # vector pointing from the center of the ball to the contact point
-            
-            v_contact_a = a.velocity + np.array([-a.angular_velocity[1] * r_a[1], a.angular_velocity[1] * r_a[0]])
-            v_contact_b = b.velocity + np.array([-b.angular_velocity[1] * r_b[1], b.angular_velocity[1] * r_b[0]])
-            v_slip_vec = v_contact_a - v_contact_b
-            v_slip_tan = v_slip_vec - np.dot(v_slip_vec, n) * n
-            slip_speed = np.linalg.norm(v_slip_tan)
-
-            if slip_speed > Ball.LIMIT:
-                t_hat = -v_slip_tan / slip_speed # unit vector of direction opposing the slip at contact
-                j_t_max = slip_speed / (2 / Ball.MASS + 2 * Ball.BALL_RADIUS**2 / Ball.INERTIA)
-                j_t = min(j_t_max, Ball.MU_SPIN * abs(j_n)) # Coulomb cap
-
-                a.velocity += (j_t / Ball.MASS) * t_hat
-                b.velocity -= (j_t / Ball.MASS) * t_hat
-                a.angular_velocity[1] += cross_product(r_a, j_t * t_hat) / Ball.INERTIA
-                b.angular_velocity[1] -= cross_product(r_b, j_t * t_hat) / Ball.INERTIA
-
-            # Side spin
-            side_transfer = (a.side_spin - b.side_spin) * Ball.MU_SPIN * 0.1
-            a.angular_velocity[1] -= side_transfer
-            b.angular_velocity[1] += side_transfer 
-
-            # Correct penetration (push overlapping balls away from eachother)
-            slop = 0.001 # prevent vibrations
-            percent = 0.5 # smoothens out correction and avoids overcorrecting
-            magnitude = max(self.penetration - slop, 0.0) * percent
-            correction = (magnitude / 2) * n
-            a.position += correction 
-            b.position -= correction 
-
-
+            self.handle_ball_ball()
         elif isinstance(self._other_object, WallSegment): # Ball-Wall
-            ball = self.ball
-            n = self._orientation
-            v_n = np.dot(ball.velocity, n)
-            if v_n > 0:
-                return
-            
-            e = Ball.RESTITUTION_WALL
-            j_n  = -(1 + e) * v_n * Ball.MASS
-            ball.velocity += (j_n / Ball.MASS) * n
-            r_contact = -n * Ball.BALL_RADIUS # from center of ball to contact point
-            ball.angular_velocity[1] += cross_product(r_contact, j_n * n) / Ball.INERTIA
-
-            v_contact = ball.velocity + np.array([-ball.angular_velocity[0] * r_contact[1], ball.angular_velocity[0] * r_contact[0]])
-            v_slip_tan = v_contact - np.dot(v_contact, n) * n
-            slip_speed = np.linalg.norm(v_slip_tan)
-
-            if slip_speed > Ball.LIMIT:
-                t_hat = -v_slip_tan / slip_speed # unit vector of direction opposing the slip at contact
-                j_t_max = slip_speed / (1 / Ball.MASS + Ball.BALL_RADIUS**2 / Ball.INERTIA)
-                j_t = min(j_t_max, Ball.MU_SPIN * abs(j_n)) # Coulomb cap
-
-                ball.velocity += (j_t / Ball.MASS) * t_hat
-                ball.angular_velocity[0] += cross_product(r_contact, j_t * t_hat) / Ball.INERTIA
-
-            # side spin on wall makes anlge wider/narrower
-            side_throw = ball.side_spin * Ball.BALL_RADIUS * Ball.MU_SPIN * abs(j_n) # force that veers the ball of the intented trajectory
-            along_wall = np.array([-n[1], n[0]])
-            ball.velocity += side_throw * along_wall / Ball.MASS
-            ball.angular_velocity[0] += ball.angular_velocity[1] * 0.3
-            ball.angular_velocity[1] *= 0.7
-
-            # Correct penetration (push overlapping balls away from eachother)
-            slop = 0.01 # prevent vibrations
-            percent = 0.04 # smoothens out correction and avoids overcorrecting
-            ball.position += max(self.penetration - slop, 0.0) * percent * n
+            self.handle_ball_wall()
 
 
-        elif isinstance(self._other_object, Pocket): # Ball-Pocket
-            self.handle_ball_pocketed(self._ball)
+    def handle_ball_ball(self) -> None:
+        b1, b2 = self._ball, self._other_object
+        n = b2.position - b1.position
+        distance = np.linalg.norm(n)
+        if distance < Ball.LIMIT:
+            n = np.array([1.0, 0.0])
+            distance = 2 * Ball.BALL_RADIUS
+        else:
+            n /= distance
+
+        self._orientation = n
+        self._position = b1.position + n * Ball.BALL_RADIUS
+
+        v_rel = b1.velocity - b2.velocity
+        if np.dot(v_rel, n) <= 0:
+            return
+        
+        e = Ball.RESTITUTION_BALL
+        m_eff = (Ball.MASS**2) / (2 * Ball.MASS)
+        impulse = (1.0 + e) * np.dot(v_rel, n) * m_eff
+        b1.velocity -= (impulse * n) / Ball.MASS
+        b2.velocity += (impulse * n) / Ball.MASS
+
+        b1.is_moving = True
+        b2.is_moving = True
+
+        overlap = 2 * Ball.BALL_RADIUS - np.linalg.norm(b2.position - b1.position)
+        if overlap > 0:
+            correction = 0.5 * overlap * n
+            b1.position -= correction
+            b2.position += correction
 
 
-        elif isinstance(self._other_object, Cue): # Strike
-            self._cue.strike(self.ball)
+    def handle_ball_wall(self) -> None:
+        ball = self._ball
+        wall = self._other_object
+        n = wall.normal
+        
+        self._position = ball.position - (n * Ball.BALL_RADIUS)
+        self._orientation = n
+
+        v_rel_n = np.dot(ball.velocity, n)
+        if v_rel_n >= 0:
+            return
+        
+        e = Ball.RESTITUTION_WALL
+        impulse = -(1.0 + e) * v_rel_n * ball.MASS
+        ball.velocity += (impulse * n) / ball.MASS
+
+        ball.is_moving = True
 
 
     def to_dict(self) -> dict:
@@ -176,6 +122,6 @@ class Collision:
     def from_dict(cls, data : dict) -> Collision:
         return cls._create_heatmap_data(
             data["other_object"],
-            np.ndarray(data["position"]),
+            np.array(data["position"]),
             data["time_of_collision"]
         )
