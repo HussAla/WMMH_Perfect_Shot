@@ -148,7 +148,7 @@ class Ball:
     
     @orientation.setter
     def orientation(self, quaternion : QQuaternion) -> None:
-        self._orientation = quaternion
+        self._orientation = quaternion.get_euler_angles()
 
     def _rotate(self, dt: float):
         omega_mag = np.linalg.norm(self.angular_velocity)
