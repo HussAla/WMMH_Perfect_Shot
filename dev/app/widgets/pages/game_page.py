@@ -36,18 +36,19 @@ class QGamePage(QPage):
         # this renders only general components.
 
         from __feature__ import snake_case, true_property  # pyright: ignore
+            
+        # CONTROLS
+        self.__pool_container = QCentralWidget(self)
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         # GAME OVERLAY (3d)
         self.__game_overlay = QGame(self)
+        self.__game_overlay.power_widget = self.__pool_container.power_widget
         self.__profile_container = QProfileContainer(self, None)
         self.__last_widget_test = QWidget(self)
         self.__last_widget_test.set_attribute(
-            Qt.WidgetAttribute.WA_TranslucentBackground
-        )
-        # CONTROLS
-        self.__pool_container = QCentralWidget(self)
+            Qt.WidgetAttribute.WA_TranslucentBackground)
         # self.__controller = QController(self.__pool_container.pool_table)
 
         # MAIN LAYOUT
