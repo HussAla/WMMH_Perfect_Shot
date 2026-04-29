@@ -67,8 +67,8 @@ class QGame(QWidget):
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
         # GAME OVERLAY
-        self.__quick_layout.add_widget(self.__profile_container)
-        self.__quick_layout.add_widget(self.__central_widget)
+        self.__quick_layout.add_widget(self.__profile_container, 2)
+        self.__quick_layout.add_widget(self.__central_widget, 5)
         self.__quick_layout.add_widget(self.__last_widget_test)
 
     def _create_game_hierarchy(self):

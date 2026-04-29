@@ -27,5 +27,6 @@
     <file alias="power_handle">../assets/power_handle.png</file>	
     <file alias="main_qml">../qt-quick/main.qml</file>
     <file alias="power_bg">../assets/shoot_power.png</file>	
+    <file alias="timer_bg">../assets/timer.png</file>	
 </qresource>
 </RCC>

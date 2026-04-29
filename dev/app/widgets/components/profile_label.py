@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QVBoxLayout, QWidget
 # widgets imports
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRatioWidget
+from widgets.components.game.countdown import QCountdown
 
 
 class ProfileDirection(Enum):
@@ -297,7 +298,6 @@ class QProfileContainer(QWidget):
     def _render_ui(self):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
-        self.set_fixed_height(150)
         self.__main_layout = QHBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 
@@ -306,6 +306,7 @@ class QProfileContainer(QWidget):
             self.__profile_manager.profiles[0] if self.__profile_manager else None,
             ProfileDirection.Left,
         )
+        self.__timer = QCountdown(self, 1000)
         self.__right_profile = QProfileWidget(
             self,
             self.__profile_manager.profiles[1] if self.__profile_manager else None,
@@ -330,9 +331,10 @@ class QProfileContainer(QWidget):
             for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
         ]
         ###
-
-        self.__main_layout.add_widget(self.__left_profile, 1)
-        self.__main_layout.add_widget(self.__right_profile, 1)
+        self.__main_layout.spacing = 0
+        self.__main_layout.add_widget(self.__left_profile, 4)
+        self.__main_layout.add_widget(self.__timer, 3)
+        self.__main_layout.add_widget(self.__right_profile, 4)
 
     def update_data(self, profile_manager: ProfileManager):
         self.__left_profile.set_profile(profile_manager.profiles[0])
