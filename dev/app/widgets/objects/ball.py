@@ -99,6 +99,9 @@ class QBallHandler(QObject):
 
 
 class QBallGrabber(QObject):
+    MAX_X = 1
+    MAX_Y = 1
+
     def __init__(self, parent: "QGame", ball: QBall):
         super().__init__(parent)
 

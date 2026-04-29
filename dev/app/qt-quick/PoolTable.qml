@@ -142,6 +142,7 @@ Node {
         }
         Model {
             id: cue
+            visible: backend.cue.visible
             objectName: "cue"
             position: backend.cue.position
             eulerRotation: backend.cue.rotation

@@ -19,6 +19,7 @@ class QCue(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
     onCueShoot: Signal = Signal(float)
+    onVisualChanged: Signal = Signal(bool)
 
     MAX_MARGIN = 0.3
     Y_AXIS = 1.27255
@@ -41,9 +42,19 @@ class QCue(QObject):
             white_ball.position.x(), white_ball.position.y(), white_ball.position.z()
         )
         self.__radius = 0.0
+        self.__is_visible = False
         self.__root = None
         self.__power_widget = None
         parent.install_event_filter(self)
+
+    @Property(bool, notify=onVisualChanged)
+    def visible(self) -> bool:
+        return self.__is_visible
+
+    @visible.setter
+    def visible(self, value: bool):
+        self.__is_visible = value
+        self.onVisualChanged.emit(value)
 
     @property
     def power_widget(self) -> QShootWidgetContainer:
@@ -121,7 +132,7 @@ class QCue(QObject):
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
         result = False
         parent = cast("QGame", self.parent())
-        if watched is not parent and watched is not parent.quick_widget:
+        if watched is not parent or not self.visible:
             return result
 
         event_type = event.type()
@@ -147,7 +158,6 @@ class QCue(QObject):
 
         if event_type != QEvent.Type.MouseMove or not self.__is_mouse_held:
             return result
-        print(ball_position)
         current_vec = QVector2D(self.cursor_position_2d - ball_position)
 
         if current_vec.length() == 0.0 or self.__initial_direction.length() == 0.0:
