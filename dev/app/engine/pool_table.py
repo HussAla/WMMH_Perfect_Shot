@@ -132,14 +132,22 @@ class Table:
 
                 ball.apply_friction(step_dt)
 
-                if np.linalg.norm(ball.velocity) < Ball.LIMIT:
-                    ball.velocity = np.zeros(2)
-                if abs(ball.angular_velocity[0]) < Ball.LIMIT:
-                    ball.angular_velocity[0] = 0.0
-                if abs(ball.angular_velocity[1]) < Ball.LIMIT:
-                    ball.angular_velocity[1] = 0.0
+                # Stop thresholds - 0.001 m/s is visually imperceptible
+                STOP_V = 0.001
+                STOP_W = STOP_V / Ball.BALL_RADIUS
 
-                ball.is_moving = bool(np.linalg.norm(ball.velocity) > Ball.LIMIT or np.linalg.norm(ball.angular_velocity) > Ball.LIMIT)
+                speed = np.linalg.norm(ball.velocity)
+                omega = np.linalg.norm(ball.angular_velocity)
+
+                if speed < STOP_V and omega < STOP_W:
+                    ball.velocity = np.zeros(2)
+                    ball.angular_velocity = np.zeros(3)
+                    ball.is_moving = False
+                elif speed < Ball.LIMIT:
+                    ball.velocity = np.zeros(2)
+                    ball.is_moving = omega > STOP_W
+                else:
+                    ball.is_moving = True
 
             # Resolve collisions
             if target_collision:

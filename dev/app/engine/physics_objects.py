@@ -68,23 +68,23 @@ class BallStyle:
 
 
 class Ball:
-    MASS : Final[float] = 0.165
-    BALL_RADIUS : Final[float] = 0.0285
-    RESTITUTION_BALL : Final[float] = 0.95 # how much kinetic energy is preserved in a collision 
+    MASS : float = 0.165
+    BALL_RADIUS : float = 0.0285
+    RESTITUTION_BALL : float = 0.95 # how much kinetic energy is preserved in a collision 
     # (1 = perfectly elastic (complete enrgy transfer) and 0 = all energy lost)
-    RESTITUTION_WALL : Final[float] = 0.85
-    INERTIA : Final[float] = (2/5) * MASS * (BALL_RADIUS**2) # how hard is it to change the spin (2/5*m*r^2)
-    MU_SLIDING : Final[float] = 0.2 # friction coeff between ball and cloth when sliding
-    MU_ROLLING : Final[float] = 0.02 # friction coeff between ball and cloth when rolling
-    GRAVITY : Final[float] = 9.82 # for normal force (N = m*g)
-    LIMIT : Final[float] = 1e-5 # small value close to 0 -> 0 slip = just rolling, no sliding / speed close to 0 = stop moving (no vibrating)
-    MAX_SHOT_SPEED : Final[float] = 5.0 # m/s
+    RESTITUTION_WALL : float = 0.85
+    INERTIA : float = (2/5) * MASS * (BALL_RADIUS**2) # how hard is it to change the spin (2/5*m*r^2)
+    MU_SLIDING : float = 0.2 # friction coeff between ball and cloth when sliding
+    MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
+    GRAVITY : float = 9.82 # for normal force (N = m*g)
+    LIMIT : float = 1e-5 # small value close to 0 -> 0 slip = just rolling, no sliding / speed close to 0 = stop moving (no vibrating)
+    MAX_SHOT_SPEED : float = 5.0 # m/s
 
     def __init__(self, number, ball_position) -> None:
         self._number: int = number 
         self._position : np.ndarray = ball_position
         self._velocity : np.ndarray = np.zeros(2)
-        self._angular_velocity : np.ndarray = np.zeros(2) # [0]: rolling spin (topspin/backspin) / [1]: sidespin
+        self._angular_velocity : np.ndarray = np.zeros(3) # [wx, wy, wz] in rad/s
         self._hit_offset : float = 0.0
         self._is_pocketed : bool = False
         self._is_draggable : bool = False
@@ -118,14 +118,6 @@ class Ball:
     @angular_velocity.setter
     def angular_velocity(self, ang_velocity : np.ndarray) -> None:
         self._angular_velocity = ang_velocity
-
-    @property
-    def rolling_spin(self) -> float:
-        return self._angular_velocity[0]
-
-    @property
-    def side_spin(self) -> float:
-        return self._angular_velocity[1]
     
     @property
     def spin(self) -> float:
@@ -174,67 +166,87 @@ class Ball:
             self._velocity[0],
             self._velocity[1],
             self._angular_velocity[0],
-            self._angular_velocity[1]
+            self._angular_velocity[1],
+            self._angular_velocity[2]
         ])
     
     def set_state(self, state: np.ndarray) -> None:
         self._position = state[0:2]
         self._velocity = state[2:4]
-        self._angular_velocity = state[4:6]
+        self._angular_velocity = state[4:7]
+
+    
+    DRAG_SPEED_THRESHOLD = 0.05  # m/s
 
     def _derivative(self, state: np.ndarray) -> np.ndarray:
-        vx = state[2]
-        vy = state[3]
-        omega_rolling = state[4]
-        omega_side = state[5]
+        vx, vy = state[2], state[3]
+        wx, wy, wz = state[4], state[5], state[6]
+        
         speed = np.sqrt(vx**2 + vy**2)
+        omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
 
-        if speed < self.LIMIT and abs(omega_rolling) < self.LIMIT and abs(omega_side) < self.LIMIT:
-            return np.zeros(6)
+        if speed < self.LIMIT and omega_mag < self.LIMIT:
+            return np.zeros(7)
 
-        v_slip = speed - (omega_rolling * self.BALL_RADIUS)
+        v_contact_x = vx - wy * self.BALL_RADIUS
+        v_contact_y = vy + wx * self.BALL_RADIUS
+        v_contact_speed = np.sqrt(v_contact_x**2 + v_contact_y**2)
 
-        if abs(v_slip) > self.LIMIT: # Sliding
-            ax = -self.MU_SLIDING * self.GRAVITY * (vx / speed) if speed > 0 else 0.0
-            ay = -self.MU_SLIDING * self.GRAVITY * (vy / speed) if speed > 0 else 0.0
-            d_omega_rolling = (5 / 2) * (self.MU_SLIDING * self.GRAVITY / self.BALL_RADIUS) * np.sign(v_slip)
-        else: # Rolling
-            ax = -self.MU_ROLLING * self.GRAVITY * (vx / speed) if speed > 0 else 0.0
-            ay = -self.MU_ROLLING * self.GRAVITY * (vy / speed) if speed > 0 else 0.0
-            d_omega_rolling = np.sqrt(ax**2 + ay**2) / self.BALL_RADIUS * -np.sign(omega_rolling)
+        ax, ay = 0.0, 0.0
+        dwx, dwy, dwz = 0.0, 0.0, 0.0
 
-        lateral_acc = np.zeros(2)
-        if speed > self.LIMIT and abs(omega_side) > self.LIMIT:
+        if v_contact_speed > self.LIMIT:
+            # Sliding friction with drag at low contact speeds
+            friction_mag = self.MU_SLIDING * self.GRAVITY
+            if v_contact_speed < self.DRAG_SPEED_THRESHOLD:
+                friction_mag *= v_contact_speed / self.DRAG_SPEED_THRESHOLD
+            
+            ax = -friction_mag * (v_contact_x / v_contact_speed)
+            ay = -friction_mag * (v_contact_y / v_contact_speed)
+            
+            dwx = (5 / 2) * ay / self.BALL_RADIUS
+            dwy = -(5 / 2) * ax / self.BALL_RADIUS
+        else:
+            # Rolling friction with drag at low speeds
+            if speed > self.LIMIT:
+                friction_mag = self.MU_ROLLING * self.GRAVITY
+                if speed < self.DRAG_SPEED_THRESHOLD:
+                    friction_mag *= speed / self.DRAG_SPEED_THRESHOLD
+                
+                ax = -friction_mag * (vx / speed)
+                ay = -friction_mag * (vy / speed)
+                dwx = -ay / self.BALL_RADIUS
+                dwy = ax / self.BALL_RADIUS
+
+        # Lateral swerve effect from sidespin (wz)
+        if speed > self.LIMIT and abs(wz) > self.LIMIT:
+            # TODO : fix bug with sidespin (accelerate)
             lateral_dir = np.array([-vy, vx]) / speed
-            lateral_strength = min(abs(omega_side) * self.BALL_RADIUS, 1.0)
-            lateral_acc = lateral_dir * np.sign(omega_side) * self.MU_ROLLING * self.GRAVITY * lateral_strength * 0.2
+            lateral_strength = min(abs(wz) * self.BALL_RADIUS, 1.0)
+            lateral_acc = lateral_dir * np.sign(wz) * self.MU_ROLLING * self.GRAVITY * lateral_strength * 0.2
+            ax += lateral_acc[0]
+            ay += lateral_acc[1]
 
-        ax += lateral_acc[0]
-        ay += lateral_acc[1]
-        d_omega_side = -np.sign(omega_side) * self.MU_SLIDING * self.GRAVITY / self.BALL_RADIUS if abs(omega_side) > self.LIMIT else 0.0
+            
 
-        return np.array([vx, vy, ax, ay, d_omega_rolling, d_omega_side])
+        # Sidespin friction with drag at low speeds
+        if abs(wz) > self.LIMIT:
+            wz_friction = self.MU_ROLLING * self.GRAVITY / self.BALL_RADIUS * 0.5
+            if abs(wz) < self.VISCOUS_THRESHOLD / self.BALL_RADIUS:
+                wz_friction *= abs(wz) * self.BALL_RADIUS / self.VISCOUS_THRESHOLD
+            dwz = -np.sign(wz) * wz_friction
+
+        return np.array([vx, vy, ax, ay, dwx, dwy, dwz])
 
     def _rotate(self, dt: float):
-        speed = np.linalg.norm(self._velocity)
-        omega_rolling = self.angular_velocity[0]
-        omega_side = self.angular_velocity[1]
+        wx, wy, wz = self.angular_velocity
+        omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
 
-        if speed > self.LIMIT and omega_rolling != 0:
-            rolling_axis = QVector3D(-self._velocity[1], self._velocity[0], 0.0).normalized()
-            rolling_angle = np.degrees(omega_rolling * dt / self.BALL_RADIUS)
-            delta_rolling = QQuaternion.from_axis_and_angle(rolling_axis, rolling_angle)
-        else:
-            delta_rolling = QQuaternion()
-
-        if abs(omega_side) > self.LIMIT:
-            side_axis = QVector3D(0.0, 0.0, 1.0)
-            side_angle = np.degrees(omega_side * dt)
-            delta_side = QQuaternion.from_axis_and_angle(side_axis, side_angle)
-        else:
-            delta_side = QQuaternion()
-
-        self._orientation = delta_side * delta_rolling * self._orientation
+        if omega_mag > self.LIMIT:
+            axis = QVector3D(wx, wy, wz).normalized()
+            angle = np.degrees(omega_mag * dt)
+            delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
+            self._orientation = delta_rot * self._orientation
 
     def _rk4_step(self, dt: float) -> None:
         state = self.get_state()
@@ -251,12 +263,25 @@ class Ball:
     def apply_force(self, impulse: float, direction: np.ndarray) -> None:
         self.velocity += (impulse / self.MASS) * direction
 
-    def apply_spin(self, hit_offset: np.ndarray, impulse: float) -> None:
-        self.angular_velocity[0] += (hit_offset[1] * impulse) / self.INERTIA
-        self.angular_velocity[1] += (-hit_offset[0] * impulse) / self.INERTIA
+    def apply_spin(self, hit_offset: np.ndarray, orientation: np.ndarray, impulse: float) -> None:
+        offset_x = hit_offset[0] * self.BALL_RADIUS
+        offset_y = hit_offset[1] * self.BALL_RADIUS
+        
+        # Sidespin (Torque around Z axis)
+        torque_z = -offset_x * impulse
+        dwz = torque_z / self.INERTIA
+        
+        # Topspin/Backspin (Torque around horizontal axis perpendicular to aim)
+        roll_axis = np.array([-orientation[1], orientation[0]])
+        torque_roll = offset_y * impulse
+        dw_roll = torque_roll / self.INERTIA
+        
+        self.angular_velocity[0] += dw_roll * roll_axis[0]
+        self.angular_velocity[1] += dw_roll * roll_axis[1]
+        self.angular_velocity[2] += dwz
 
     def to_dict(self) -> dict:
-        ball_dict = {
+        return {
             "number" : self.number,
             "position" : self.position.tolist(),
             "velocity" : self.velocity.tolist(),
@@ -267,11 +292,9 @@ class Ball:
             "is_moving" : self.is_moving,
             "orientation" : [self.orientation.scalar(), self.orientation.x(), self.orientation.y(), self.orientation.z()]
         }
-        return ball_dict
     
-
     @classmethod
-    def from_dict(cls, data : dict) -> Ball:
+    def from_dict(cls, data : dict) -> 'Ball':
         new_ball = cls(data["number"], np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
@@ -296,20 +319,18 @@ class Cue:
         target_velocity = self.orientation * speed
         ball.velocity = target_velocity
         impulse_mag = self.power * Ball.MASS
-        ball.apply_spin(self.hit_offset, impulse_mag)
+        ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
 
     def to_dict(self) -> dict:
-        cue_dict = {
+        return {
             "power" : self.power,
             "orientation" : self.orientation.tolist(),
             "hit_offset" : self.hit_offset.tolist()
         }
-
-        return cue_dict
     
     @classmethod
-    def from_dict(cls, data: dict) -> Cue:
+    def from_dict(cls, data: dict) -> 'Cue':
         new_cue = cls()
         new_cue.power = data["power"]
         new_cue.orientation = np.array(data["orientation"])
