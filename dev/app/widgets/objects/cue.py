@@ -45,7 +45,6 @@ class QCue(QObject):
         self.__is_visible = False
         self.__root = None
         self.__power_widget = None
-        parent.install_event_filter(self)
 
     @Property(bool, notify=onVisualChanged)
     def visible(self) -> bool:
@@ -132,7 +131,8 @@ class QCue(QObject):
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
         result = False
         parent = cast("QGame", self.parent())
-        if watched is not parent or not self.visible:
+        event.set_accepted(False)
+        if watched is not parent.quick_widget or not self.visible:
             return result
 
         event_type = event.type()
@@ -172,4 +172,5 @@ class QCue(QObject):
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
         self.rotation = QVector3D(0, angle_degrees, 0)
         self.__update_position()
+        event.accept()
         return True

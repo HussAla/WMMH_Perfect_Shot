@@ -11,6 +11,8 @@ Item {
         anchors.fill: parent
         objectName: "game_view_3d"
         property point whiteBallScreenPosition: Qt.point(0, 0)
+        property point cursorScreenPosition: Qt.point(0, 0)
+        property vector3d cursorWhiteBallPlanePosition: mapCursorToWhiteBallPlane(cursorScreenPosition.x, cursorScreenPosition.y)
 
         function updateWhiteBallScreenPosition() {
             if (!camera || !pool_table.whiteBallObject)
@@ -18,6 +20,22 @@ Item {
 
             var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
             whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y)
+        }
+
+        function mapCursorToWhiteBallPlane(x, y) {
+            if (!camera || !pool_table.whiteBallObject)
+                return Qt.vector3d(0, 0, 0)
+
+            var nearPoint = mapTo3DScene(Qt.vector3d(x, y, 0))
+            var farPoint = mapTo3DScene(Qt.vector3d(x, y, 1))
+            var direction = farPoint.minus(nearPoint)
+            var whiteY = pool_table.whiteBallObject.scenePosition.y
+
+            if (Math.abs(direction.y) < 0.00001)
+                return pool_table.whiteBallObject.scenePosition
+
+            var distance = (whiteY - nearPoint.y) / direction.y
+            return nearPoint.plus(direction.times(distance))
         }
 
         Component.onCompleted: Qt.callLater(updateWhiteBallScreenPosition)

@@ -1,8 +1,9 @@
 from typing import TYPE_CHECKING, cast, override
 
 from engine.physics_objects import BallColor, BallStyle
-from PySide6.QtCore import Property, QEvent, QObject, Signal, Slot
-from PySide6.QtGui import QQuaternion, QVector3D
+from numpy import clip
+from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
+from PySide6.QtGui import QCursor, QQuaternion, QVector3D
 from widgets.objects.cue import QCue
 
 if TYPE_CHECKING:
@@ -100,14 +101,13 @@ class QBallHandler(QObject):
 
 class QBallGrabber(QObject):
     MAX_X = 1
-    MAX_Y = 1
+    MAX_Y = 0.2
 
     def __init__(self, parent: "QGame", ball: QBall):
         super().__init__(parent)
 
-        self.__is_grabbing = False
+        self.__is_grabbing = True
         self.__ball: QBall = ball
-        parent.install_event_filter(self)
 
     def start_grab(self):
         self.__is_grabbing = True
@@ -117,13 +117,30 @@ class QBallGrabber(QObject):
 
     @override
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
+        event.set_accepted(False)
+        if not self.parent().quick_widget:
+            return False
+
         if (
             self.__is_grabbing
-            and watched is self.parent()
-            and event.Type == QEvent.Type.MouseMove
+            and watched is self.parent().quick_widget
+            and event.type() == QEvent.Type.MouseMove
         ):
             event.accept()  # if the user is currently grabbing the ball, we accept the event, it will therefore not get passed though overlapping widgets
-            parent = cast(QGame, self.parent())
-            cue = cast(QCue, parent.cue)
-            cue.po
-        return super().event_filter(watched, event)
+            view = (
+                cast("QGame", self.parent())
+                .quick_widget.root_object()
+                .find_child(QObject, "game_view_3d")
+            )
+            if view is None:
+                return False
+            cursor_pos = self.parent().quick_widget.map_from_global(QCursor.pos())
+            view.set_property("cursorScreenPosition", QPointF(cursor_pos))
+            dedicated_position = view.property("cursorWhiteBallPlanePosition")
+            self.__ball.position = QVector3D(
+                clip(dedicated_position.x(), -self.MAX_X, self.MAX_X),
+                self.__ball.position.y(),
+                clip(dedicated_position.z(), -self.MAX_Y, self.MAX_Y),
+            )
+            return True
+        return False

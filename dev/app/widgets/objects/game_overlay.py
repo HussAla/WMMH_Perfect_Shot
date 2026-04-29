@@ -19,7 +19,7 @@ from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
 from widgets.components.profile_label import QProfileContainer
-from widgets.objects.ball import QBallHandler
+from widgets.objects.ball import QBallGrabber, QBallHandler
 from widgets.objects.cue import QCue
 
 
@@ -31,7 +31,7 @@ class QGame(QWidget):
 
         super().__init__(parent)
         # creating game hierarchy
-
+        self.__quick_widget = None
         self._create_game_hierarchy()
         self.__render_ui()
 
@@ -48,7 +48,7 @@ class QGame(QWidget):
         self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
         self.__cue.root = self.__quick_widget.root_object()
         self.__quick_widget.install_event_filter(self.__cue)
-
+        self.__quick_widget.install_event_filter(self.__ball_grabber)
         self.__quick_layout = QVBoxLayout(self.__quick_widget)
         self.__quick_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__quick_layout.spacing = 0
@@ -76,6 +76,7 @@ class QGame(QWidget):
         self.__camera = QCamera(self)
         self.__balls_handler = QBallHandler(self)
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
+        self.__ball_grabber = QBallGrabber(self, self.__balls_handler.get_ball("white"))
 
     @property
     def profile_container(self) -> QProfileContainer:
