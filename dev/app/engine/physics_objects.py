@@ -232,8 +232,8 @@ class Ball:
         # Sidespin friction with drag at low speeds
         if abs(wz) > self.LIMIT:
             wz_friction = self.MU_ROLLING * self.GRAVITY / self.BALL_RADIUS * 0.5
-            if abs(wz) < self.VISCOUS_THRESHOLD / self.BALL_RADIUS:
-                wz_friction *= abs(wz) * self.BALL_RADIUS / self.VISCOUS_THRESHOLD
+            if abs(wz) < self.DRAG_SPEED_THRESHOLD / self.BALL_RADIUS:
+                wz_friction *= abs(wz) * self.BALL_RADIUS / self.DRAG_SPEED_THRESHOLD
             dwz = -np.sign(wz) * wz_friction
 
         return np.array([vx, vy, ax, ay, dwx, dwy, dwz])
