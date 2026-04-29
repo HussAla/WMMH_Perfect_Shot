@@ -173,7 +173,7 @@ class Game:
     def process_turn(self) -> None:
         # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
         self._current_turn += 1
-        self._elapsed_turn_time = 0.0
+        self._elapsed_turn_time = 0
 
     def end_game(self) -> None:
         self._is_finished = True

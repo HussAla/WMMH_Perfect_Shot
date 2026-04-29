@@ -4,7 +4,7 @@ from typing import Final
 import numpy as np
 from numpy import cos, floor, pi, sin
 from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
-from PySide6.QtGui import QPainter, QPixmap, QVector3D
+from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
 
 class BallColor(Enum):
@@ -63,17 +63,19 @@ class BallStyle:
     # read-only
     @property
     def slot_pixmap(self) -> QPixmap:
+        if self.__SPRITE_SHEET is None:
+            return QPixmap()
         # it should return a pixmap of its corresponding slot image
         row = self.number // 4  # the row of the sprite-sheet, from 0-3
         column = self.number % 4  # the current column ranging from 0-3
 
         # I know it is over complicated due to it having an asymetrical padding
-        X = (
+        X = int(
             column * BallStyle.SLOT_WIDTH
             + floor(column / 2) * BallStyle.PADDING_1
             + round(column / 3) * BallStyle.PADDING_2
         )
-        Y = row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row
+        Y = int(row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row)
 
         return self.__SPRITE_SHEET.copy(
             X, Y, BallStyle.SLOT_WIDTH, BallStyle.SLOT_HEIGHT
@@ -117,18 +119,29 @@ class QCamera(QObject):
 
 
 class Ball(QObject):
-    onPositionChanged: Signal = Signal()
-    MASS: Final[float] = 0.165
-    BALL_RADIUS: Final[float] = 0.057
+    onPositionChanged : Signal = Signal(object)
+    MASS : Final[float] = 0.165
+    BALL_RADIUS : Final[float] = 0.0285
+    RESTITUTION_BALL : Final[float] = 0.95 # how much kinetic energy is preserved in a collision 
+    # (1 = perfectly elastic (complete enrgy transfer) and 0 = all energy lost)
+    RESTITUTION_WALL : Final[float] = 0.85
+    INERTIA : Final[float] = (2/5) * MASS * (BALL_RADIUS*2) # how hard is it to change the spin (2/5mr^2)
+    MU_SLIDING : Final[float] = 0.2 # friction coeff between ball and cloth when sliding
+    MU_ROLLING : Final[float] = 0.02 # friction coeff between ball and cloth when rolling
+    GRAVITY : Final[float] = 9.82 # for normal force (N = mg)
+    LIMIT : Final[float] = 1e-5 # small value close to 0 -> 0 slip = just rolling, no sliding / speed close to 0 = stop moving (no vibrating)
+    MAX_SHOT_SPEED : Final[float] = 5.0 # m/s
 
-    def __init__(self, ball_position, ball_style: BallStyle):
-        self._position: np.ndarray = ball_position
-        self._velocity: np.ndarray = np.zeros(2)
-        self._angular_velocity: np.ndarray = np.zeros(2)
-        self._hit_offset: float = 0.0
-        self._is_pocketed: bool = False
-        self._is_draggable: bool = False
-        self._ball_style = ball_style
+    def __init__(self, ball_position, ball_style : BallStyle, parent = None) -> None:
+        super().__init__(parent)
+        self._position : np.ndarray = ball_position
+        self._velocity : np.ndarray = np.zeros(2)
+        self._angular_velocity : np.ndarray = np.zeros(3) # (roll (x), roll (y), spin (z))
+        self._is_pocketed : bool = False
+        self._is_draggable : bool = False
+        self._is_moving : bool = False
+        self._orientation : QQuaternion = QQuaternion()
+        self._ball_style : BallStyle = ball_style
 
     @property
     def ball_color(self) -> BallColor:
@@ -219,7 +232,6 @@ class Ball(QObject):
 
     def to_dict(self) -> dict:
         ball_dict = {
-            "number" : self.number,
             "position" : self.position.tolist(),
             "velocity" : self.velocity.tolist(),
             "angular_velocity" : self.angular_velocity.tolist(),
@@ -227,13 +239,14 @@ class Ball(QObject):
             "is_pocketed" : self.is_pocketed,
             "is_draggable" : self.is_draggable,
             "is_moving" : self.is_moving,
+            "ball_style" : self._ball_style
         }
         return ball_dict
     
 
     @classmethod
     def from_dict(cls, data : dict) -> Ball:
-        new_ball = cls(data["number"], np.array(data["position"]))
+        new_ball = cls(np.array(data["position"]), data["ball_style"])
         new_ball.velocity = np.array(data["velocity"])
         new_ball.angular_velocity = np.array(data["angular_velocity"])
         quaternion = data["orientation"]
