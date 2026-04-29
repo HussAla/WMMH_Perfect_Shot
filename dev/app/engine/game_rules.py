@@ -1,6 +1,12 @@
 from player_profile import Profile
 from pool_table import Table, Ball
+from widgets.objects.ball import QBallHandler
+from PySide6.QtCore import Slot
 
+
+class MaxBetExceededError(Exception):
+    def __init__(self, max_value : int):
+        super().__init__(f"La mise ne peut exceder {max_value} $")
 
 class RuleSet:
     def __init__(self, players : list[Profile], table : Table):
@@ -30,16 +36,19 @@ class RuleSet:
     def ball_assigned(self) -> dict:
         return self._ball_assigned
 
-
-    def place_bet(self, players : list[Profile], bet_amounts : list[int]):
-        pass
+    @Slot()
+    def place_bet(self, players : list[Profile], bet_amount : int) -> int:
+        player1 : Profile = players[0]
+        player2 : Profile = players[1]
+        max_bet_amount = min(player1.money, player2.money)
+        if bet_amount > max_bet_amount:
+            raise MaxBetExceededError(max_bet_amount)
+        else:
+            return max(1, bet_amount)
 
 
     def is_legal_break(self, table : Table) -> bool:
-        # if sum(x >= 4 for x in table)
-        # >>> if 4 balls (minimum) collide with wall OR one ball pocketed AND cue ball not pocketed, legal.
-        # >>> if less than 4 balls hit walls or triangle not hit OR 8 ball pocketed, illegal.
-        # >>> if 8 ball pocketed, player is entitled for a rerack
+        # see rules, Claude, use QBallHandler
         return True
 
 

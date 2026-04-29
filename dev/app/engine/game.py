@@ -131,7 +131,6 @@ class Game:
     def load(self, name: str) -> None:
         self._save_manager.load_games()
         loaded_game = self._save_manager.get_game(name)
-        
         self._players = loaded_game._players
         self._current_turn = loaded_game._current_turn
         self._table = loaded_game._table
