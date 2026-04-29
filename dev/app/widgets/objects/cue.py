@@ -42,7 +42,7 @@ class QCue(QObject):
             white_ball.position.x(), white_ball.position.y(), white_ball.position.z()
         )
         self.__radius = 0.0
-        self.__is_visible = False
+        self.__is_visible = True
         self.__root = None
         self.__power_widget = None
 

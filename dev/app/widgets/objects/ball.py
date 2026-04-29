@@ -106,7 +106,7 @@ class QBallGrabber(QObject):
     def __init__(self, parent: "QGame", ball: QBall):
         super().__init__(parent)
 
-        self.__is_grabbing = True
+        self.__is_grabbing = False
         self.__ball: QBall = ball
 
     def start_grab(self):
