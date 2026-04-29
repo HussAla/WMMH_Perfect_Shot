@@ -69,8 +69,14 @@ class Collision:
         e = Ball.RESTITUTION_BALL
         m_eff = (Ball.MASS**2) / (2 * Ball.MASS)
         impulse = (1.0 + e) * np.dot(v_rel, n) * m_eff
+
         b1.velocity -= (impulse * n) / Ball.MASS
+        b1.angular_velocity[0] += (impulse * n[1]) / Ball.MASS * Ball.BALL_RADIUS
+        b1.angular_velocity[1] -= (impulse * n[0]) / Ball.MASS * Ball.BALL_RADIUS
+
         b2.velocity += (impulse * n) / Ball.MASS
+        b2.angular_velocity[0] -= (impulse * n[1]) / Ball.MASS * Ball.BALL_RADIUS
+        b2.angular_velocity[1] += (impulse * n[0]) / Ball.MASS * Ball.BALL_RADIUS
 
         b1.is_moving = True
         b2.is_moving = True
@@ -97,6 +103,8 @@ class Collision:
         e = Ball.RESTITUTION_WALL
         impulse = -(1.0 + e) * v_rel_n * ball.MASS
         ball.velocity += (impulse * n) / ball.MASS
+        ball.angular_velocity[0] += (impulse * n[1]) / ball.MASS * Ball.BALL_RADIUS
+        ball.angular_velocity[1] -= (impulse * n[0]) / ball.MASS * Ball.BALL_RADIUS
 
         ball.is_moving = True
 

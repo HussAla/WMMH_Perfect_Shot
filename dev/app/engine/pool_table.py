@@ -130,17 +130,16 @@ class Table:
                 if ball.is_pocketed or not ball.is_moving:
                     continue
 
-                force, torque = ball.compute_friction(ball.velocity, ball.angular_velocity)
-                ball.position += ball.velocity * step_dt
-                ball.velocity += (force / Ball.MASS) * step_dt
-                ball.angular_velocity += (torque / Ball.INERTIA) * step_dt
+                ball.apply_friction(step_dt)
 
-                ball._rotate(step_dt)
-
-                if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
+                if np.linalg.norm(ball.velocity) < Ball.LIMIT:
                     ball.velocity = np.zeros(2)
-                    ball.angular_velocity = np.zeros(3)
-                    ball.is_moving = False
+                if abs(ball.angular_velocity[0]) < Ball.LIMIT:
+                    ball.angular_velocity[0] = 0.0
+                if abs(ball.angular_velocity[1]) < Ball.LIMIT:
+                    ball.angular_velocity[1] = 0.0
+
+                ball.is_moving = bool(np.linalg.norm(ball.velocity) > Ball.LIMIT or np.linalg.norm(ball.angular_velocity) > Ball.LIMIT)
 
             # Resolve collisions
             if target_collision:
