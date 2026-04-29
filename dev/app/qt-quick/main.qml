@@ -16,26 +16,25 @@ Item {
 
         function updateWhiteBallScreenPosition() {
             if (!camera || !pool_table.whiteBallObject)
-                return
-
-            var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
-            whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y)
+                return;
+            var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition);
+            whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y);
         }
 
         function mapCursorToWhiteBallPlane(x, y) {
             if (!camera || !pool_table.whiteBallObject)
-                return Qt.vector3d(0, 0, 0)
+                return Qt.vector3d(0, 0, 0);
 
-            var nearPoint = mapTo3DScene(Qt.vector3d(x, y, 0))
-            var farPoint = mapTo3DScene(Qt.vector3d(x, y, 1))
-            var direction = farPoint.minus(nearPoint)
-            var whiteY = pool_table.whiteBallObject.scenePosition.y
+            var nearPoint = mapTo3DScene(Qt.vector3d(x, y, 0));
+            var farPoint = mapTo3DScene(Qt.vector3d(x, y, 1));
+            var direction = farPoint.minus(nearPoint);
+            var whiteY = pool_table.whiteBallObject.scenePosition.y;
 
             if (Math.abs(direction.y) < 0.00001)
-                return pool_table.whiteBallObject.scenePosition
+                return pool_table.whiteBallObject.scenePosition;
 
-            var distance = (whiteY - nearPoint.y) / direction.y
-            return nearPoint.plus(direction.times(distance))
+            var distance = (whiteY - nearPoint.y) / direction.y;
+            return nearPoint.plus(direction.times(distance));
         }
 
         Component.onCompleted: Qt.callLater(updateWhiteBallScreenPosition)
@@ -47,14 +46,24 @@ Item {
             onTriggered: game_view_3d.updateWhiteBallScreenPosition()
         }
 
-        PointLight {
-            eulerRotation: Qt.vector3d(-45, 35, 0)
-            position: Qt.vector3d(10, 10, 0)
-            brightness: 1
+        SpotLight {
+            position: Qt.vector3d(-3, 8, 4)
+            eulerRotation: Qt.vector3d(-58, -28, 0)
+            brightness: 2
+            coneAngle: 70
+            innerConeAngle: 32
             castsShadow: true
-            shadowMapQuality: Light.ShadowMapQualityHigh
-            shadowFactor: 50
-            shadowFilter: 10
+            shadowMapQuality: Light.ShadowMapQualityVeryHigh
+            shadowFactor: 95
+            shadowFilter: 3
+            color: "#fff1c8"
+        }
+
+        DirectionalLight {
+            eulerRotation: Qt.vector3d(-35, 130, 0)
+            brightness: 0.01
+            castsShadow: true
+            color: "#9fb7ff"
         }
         camera: main_camera
         environment: SceneEnvironment {

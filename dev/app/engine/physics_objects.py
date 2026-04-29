@@ -1,10 +1,22 @@
 from enum import Enum, auto
-from typing import Final
+from typing import TYPE_CHECKING, Final, cast, override
 
 import numpy as np
-from numpy import cos, floor, pi, sin
-from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
-from PySide6.QtGui import QPainter, QPixmap, QVector3D
+from numpy import floor
+from PySide6.QtCore import (
+    Property,
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QTimer,
+    Signal,
+    Slot,
+)
+from PySide6.QtGui import QCursor, QMouseEvent, QPainter, QPixmap, QVector3D
+
+if TYPE_CHECKING:
+    from widgets.objects.game_overlay import QGame
 
 
 class BallColor(Enum):
@@ -84,13 +96,19 @@ class QCamera(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
 
-    def __init__(self, parent: QObject):
+    MAX_HORIZONTAL_ANGLE = 2
+    MAX_VERTICAL_ANGLE = 1
+
+    def __init__(self, parent: "QGame"):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
         # initial transforms
         self.__position = QVector3D(0, 2.5, 0)
         self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
+        self.__follow_timer = QTimer(self)
+        self.__follow_timer.timeout.connect(self.__update_from_cursor)
+        self.__follow_timer.start(16)
 
     @Property(QVector3D, notify=onRotationChanged)
     def rotation(self) -> QVector3D:  # pyright: ignore
@@ -114,6 +132,64 @@ class QCamera(QObject):
 
         self.__position = value
         self.onPositionChanged.emit(value)
+
+    @override
+    def event_filter(self, watched: QObject, event: QEvent):
+        parent = cast("QGame", self.parent())
+        if (
+            watched is parent.quick_widget
+            and parent.quick_widget
+            and event.type() == QEvent.Type.MouseMove
+        ):
+            mouse_event = cast(QMouseEvent, event)
+            self.__update_from_position(mouse_event.position())
+
+        # always pass
+        return False
+
+    @Slot()
+    def __update_from_cursor(self):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        parent = cast("QGame", self.parent())
+        quick_widget = parent.quick_widget
+        if not quick_widget:
+            return
+
+        local_pos = quick_widget.map_from_global(QCursor.pos())
+        if not quick_widget.rect.contains(local_pos):
+            return
+
+        self.__update_from_position(QPointF(local_pos))
+
+    def __update_from_position(self, position: QPointF):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        parent = cast("QGame", self.parent())
+        quick_widget = parent.quick_widget
+        if not quick_widget:
+            return
+
+        center = QPointF(quick_widget.width / 2, quick_widget.height / 2)
+        if center.x() == 0 or center.y() == 0:
+            return
+
+        delta = position - center
+        angle_x = max(
+            -self.MAX_HORIZONTAL_ANGLE,
+            min(
+                self.MAX_HORIZONTAL_ANGLE,
+                delta.x() / center.x() * self.MAX_HORIZONTAL_ANGLE,
+            ),
+        )
+        angle_y = max(
+            -self.MAX_VERTICAL_ANGLE,
+            min(
+                self.MAX_VERTICAL_ANGLE,
+                delta.y() / center.y() * self.MAX_VERTICAL_ANGLE,
+            ),
+        )
+        self.rotation = QVector3D(270 + angle_y, 0, -angle_x)
 
 
 class Ball(QObject):

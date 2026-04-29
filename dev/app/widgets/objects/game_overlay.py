@@ -42,13 +42,19 @@ class QGame(QWidget):
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__main_layout.spacing = 0
 
+        # QUICK WIDGET
         self.__quick_widget = QQuickWidget(self)
         self.__quick_widget.root_context().set_context_property("backend", self)
         self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
         self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
         self.__cue.root = self.__quick_widget.root_object()
+        self.__quick_widget.mouse_tracking = True
+
+        # EVENT FILTERS
+        self.__quick_widget.install_event_filter(self.__camera)
         self.__quick_widget.install_event_filter(self.__cue)
         self.__quick_widget.install_event_filter(self.__ball_grabber)
+
         self.__quick_layout = QVBoxLayout(self.__quick_widget)
         self.__quick_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__quick_layout.spacing = 0
