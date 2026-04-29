@@ -1,0 +1,81 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick3D
+import QtQuick3D.Helpers
+
+Item {
+    visible: true
+
+    View3D {
+        id: game_view_3d
+        anchors.fill: parent
+        objectName: "game_view_3d"
+        property point whiteBallScreenPosition: Qt.point(0, 0)
+
+        function updateWhiteBallScreenPosition() {
+            if (!camera || !pool_table.whiteBallObject)
+                return
+
+            var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
+            whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y)
+        }
+
+        Component.onCompleted: Qt.callLater(updateWhiteBallScreenPosition)
+        onWidthChanged: updateWhiteBallScreenPosition()
+        onHeightChanged: updateWhiteBallScreenPosition()
+
+        FrameAnimation {
+            running: true
+            onTriggered: game_view_3d.updateWhiteBallScreenPosition()
+        }
+
+        PointLight {
+            eulerRotation: Qt.vector3d(-45, 35, 0)
+            position: Qt.vector3d(10, 10, 0)
+            brightness: 1
+            castsShadow: true
+            shadowMapQuality: Light.ShadowMapQualityHigh
+            shadowFactor: 50
+            shadowFilter: 10
+        }
+        camera: main_camera
+        environment: SceneEnvironment {
+            clearColor: "#20242b"
+            backgroundMode: SceneEnvironment.Color
+            antialiasingMode: SceneEnvironment.MSAA
+            antialiasingQuality: SceneEnvironment.VeryHigh
+            temporalAAEnabled: true
+            temporalAAStrength: 0.25
+            lightProbe: Texture {
+                source: "hdr/studio.hdr"
+            }
+        }
+
+        PerspectiveCamera {
+            id: main_camera
+            position: backend.camera.position
+            eulerRotation: backend.camera.rotation
+            clipNear: 0.1
+            clipFar: 100
+        }
+        PoolTable {
+            id: pool_table
+            objectName: "pool_table"
+        }
+    }
+    Rectangle {
+        width: label.implicitWidth + 24
+        height: label.implicitHeight + 12
+        color: "red"
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 10
+
+        Text {
+            id: label
+            anchors.centerIn: parent
+            text: "You can control the camera for debug purposes only; WASD (movement) + mouse left click (rotation)"
+            color: "white"
+        }
+    }
+}

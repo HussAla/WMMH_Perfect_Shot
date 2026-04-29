@@ -1,0 +1,31 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource>
+    <file alias="main_logo">../assets/logo.png</file>
+    <file alias="main_pattern">../assets/pattern.png</file>
+    <file alias="return_img">../assets/return.png</file>
+    <file alias="return_bg">../assets/bottom_panel.png</file>
+    <file alias="charger_title">../assets/charger_title.png</file>
+    <file alias="charger_btn">../assets/charger_btn.png</file>
+    <file alias="newgame_btn">../assets/newgame_btn.png</file>
+    <file alias="reglage_btn">../assets/reglage_btn.png</file>
+    <file alias="nouvelle_partie_title">../assets/nouvelle_partie_label.png</file>
+    <file alias="create_btn">../assets/create_btn.png</file>
+    <file alias="input_bg">../assets/input_bg.png</file>
+    <file alias="settings_title">../assets/settings_label.png</file>
+    <file alias="load_title">../assets/charger_partie_label.png</file>	
+    <file alias="joueur_1_label">../assets/joueur_1_label.png</file>	
+    <file alias="joueur_2_label">../assets/joueur_2_label.png</file>	
+    <file alias="pool_table">../assets/pool_table.png</file>	
+    <file alias="profile_label_left">../assets/profile_label_left.png</file>	
+    <file alias="profile_label_right">../assets/profile_label_right.png</file>	
+    <file alias="existing_profile_btn">../assets/existing_profile_btn.png</file>	
+    <file alias="ball_slots">../assets/ball_slots.png</file>	
+    <file alias="cue">../assets/cue.webp</file>	
+    <file alias="spin_ball_bg">../assets/spin_ball_background.png</file>	
+    <file alias="spin_ball">../assets/spin_ball.png</file>	
+    <file alias="cursor">../assets/cursor.png</file>	
+    <file alias="power_handle">../assets/power_handle.png</file>	
+    <file alias="main_qml">../qt-quick/main.qml</file>
+    <file alias="power_bg">../assets/shoot_power.png</file>	
+</qresource>
+</RCC>

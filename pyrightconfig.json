@@ -1,0 +1,9 @@
+{
+  "include": ["dev/app"],
+  "stubPath": "typings",
+  "executionEnvironments": [
+    {
+      "root": "dev/app"
+    }
+  ]
+}

@@ -51,7 +51,7 @@ class Profile:
         return profile_dict
     
     @classmethod
-    def from_dict(cls, data : dict) -> Profile:
+    def from_dict(cls, data : dict) -> "Profile":
         # this function creates a profile from the data in a dictionnary
         new_profile = cls(data["name"])
 
@@ -99,7 +99,7 @@ class ProfileManager:
         try:
             with open("dev/app/engine/profiles.json", "r") as file:
                 data = json.load(file)
-                self.profiles = [Profile.from_dict(p) for p in data]
+                self._profiles = [Profile.from_dict(p) for p in data]
         except FileNotFoundError:
             self._profiles = []
     
@@ -110,8 +110,9 @@ class ProfileManager:
 
     # ajoute un objet Profile à self.__profiles
     def add_profile(self, profile : Profile) -> None:
-        if any(p.name == profile.name for p in self.profiles):
-            raise ProfileExistsError(profile.name)
+        # Wass: for testing purposes we will overwrite the profiles for now.
+        #if any(p.name == profile.name for p in self.profiles):
+        #    raise ProfileExistsError(profile.name)
         self.profiles.append(profile)
 
     # Recherche et retourne un profil à partir de son nom

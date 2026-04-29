@@ -46,7 +46,7 @@ Développer un simulateur de billard 2D réaliste, interactif et scientifiquemen
 - **Création d’une partie :** sélection du profil, mode de jeu, initialisation de la table et des boules
 - **Exécution d’un coup :** direction, force et point d’impact ; calcul des trajectoires et affichage en temps réel
 - **Fin de partie :** affichage du vainqueur, mise à jour des statistiques
-- **Consultation des statistiques :** heatmap, scores, précisions, durées moyennes
+- **Consultation des statistiques :** heatmap, scores
 
 ### Intrants (Inputs)
 - Nom des joueurs
@@ -65,7 +65,7 @@ Développer un simulateur de billard 2D réaliste, interactif et scientifiquemen
 - Animations et effets sonores
 
 ### Données persistantes
-- Profils utilisateurs (JSON / MySQL) : nom, parties jouées, victoires, précision, collisions moyennes
+- Profils utilisateurs (JSON) : nom, parties jouées, victoires, précision, collisions moyennes
 - Historique parties : scores, heatmap, durée
 - Configuration globale : paramètres physiques
 
@@ -120,6 +120,3 @@ Développer un simulateur de billard 2D réaliste, interactif et scientifiquemen
 - **Intégration scientifique :** analyse statistique des impacts
 - **Intégration mathématique :** traitement des données et génération graphique
 
----
-
-## 5 - Partie individuelle
