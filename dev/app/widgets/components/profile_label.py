@@ -3,6 +3,7 @@
 # PySide imports and Python
 
 from enum import Enum
+from math import pi, sin
 
 # other imports
 from random import choice
@@ -13,8 +14,8 @@ from engine.physics_objects import Ball, BallColor, BallStyle
 from engine.player_profile import Profile, ProfileManager
 
 # pyside6 imports
-from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, QSizeF, Slot
-from PySide6.QtGui import QPixmap, QResizeEvent, Qt
+from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, QSizeF, QTimer, Slot
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QVBoxLayout, QWidget
 
 # widgets imports
@@ -130,12 +131,23 @@ class QUserNameContainer(QAbsolutePositionWidget):
 
 class QProfileWidget(QAspectRatioLabel):
     # the actual profile holding the image and the user name container
+    GLOW_COLOR = QColor(255, 228, 128)
+    GLOW_LAYERS = (
+        (1.08, 0.22),
+        (1.16, 0.12),
+        (1.25, 0.06),
+    )
+
     def __init__(self, parent: QWidget, profile: Profile, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
         super().__init__(parent, f":/profile_label_{direction}")
 
         self.__profile: Profile = profile
         self.__direction = direction
+        self.__is_glowing = False
+        self.__glow_phase = 0
+        self.__glow_timer = QTimer(self)
+        self.__glow_timer.timeout.connect(self.__advance_glow)
         self.__render_ui()
 
     def __render_ui(self):
@@ -200,6 +212,79 @@ class QProfileWidget(QAspectRatioLabel):
 
         self.__ball_slots_container.reference_size = self.pixmap.size()
         self.__ball_slots_container.absolute_position = self.pixmap_position
+
+    @override
+    def paint_event(self, event: QPaintEvent):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        if self.__is_glowing and not self.pixmap.is_null():
+            painter = QPainter(self)
+            painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform)
+
+            pixmap_size = self.pixmap.size()
+            pixmap_position = self.pixmap_position
+            pixmap_center = QPointF(
+                pixmap_position.x() + pixmap_size.width() / 2,
+                pixmap_position.y() + pixmap_size.height() / 2,
+            )
+
+            painter.set_composition_mode(
+                QPainter.CompositionMode.CompositionMode_SourceOver
+            )
+
+            for scale, opacity in self.GLOW_LAYERS:
+                pulse = self.__glow_pulse
+                glow_scale = scale + pulse * 0.035
+                glow_size = pixmap_size * glow_scale
+                glow_position = QPointF(
+                    pixmap_center.x() - glow_size.width() / 2,
+                    pixmap_center.y() - glow_size.height() / 2,
+                )
+
+                painter.set_opacity(opacity + pulse * 0.08)
+                painter.draw_pixmap(glow_position, self.__glow_pixmap(glow_scale))
+
+            painter.end()
+
+        super().paint_event(event)
+
+    def start_glow(self):
+        self.__is_glowing = True
+        if not self.__glow_timer.is_active:
+            self.__glow_timer.start(40)
+        self.update()
+
+    def stop_glow(self):
+        self.__is_glowing = False
+        self.__glow_timer.stop()
+        self.update()
+
+    @property
+    def __glow_pulse(self) -> float:
+        return (
+            (sin(self.__glow_phase / 50 * 2 * pi) + 1) / 2
+        )  # the idea of adding 1 then dividing by 2 was by Chat GPT, it was originally abs(sin(..)) which causes a smoother breathing effect
+
+    def __glow_pixmap(self, scale: float) -> QPixmap:
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        glow = self.pixmap.scaled(
+            self.pixmap.size() * scale,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+
+        painter = QPainter(glow)
+        painter.set_composition_mode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fill_rect(glow.rect(), self.GLOW_COLOR)
+        painter.end()
+
+        return glow
+
+    @Slot()
+    def __advance_glow(self):
+        self.__glow_phase = (self.__glow_phase + 1) % 50
+        self.update()
 
 
 class QProfileContainer(QWidget):
