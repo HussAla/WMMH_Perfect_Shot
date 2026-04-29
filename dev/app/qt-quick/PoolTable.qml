@@ -263,11 +263,8 @@ Node {
         Model {
             id: white
             objectName: "white"
-            property vector3d modelSize: Qt.vector3d(
-                bounds.maximum.x - bounds.minimum.x,
-                bounds.maximum.y - bounds.minimum.y,
-                bounds.maximum.z - bounds.minimum.z
-            )
+            property vector3d modelSize: Qt.vector3d(bounds.maximum.x - bounds.minimum.x, bounds.maximum.y - bounds.minimum.y, bounds.maximum.z - bounds.minimum.z)
+            property real radius: Math.max(modelSize.x, modelSize.y, modelSize.z) / 2
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_019_mesh.mesh"

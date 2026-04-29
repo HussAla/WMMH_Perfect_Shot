@@ -4,20 +4,23 @@ from typing import TYPE_CHECKING, override
 from engine.physics_objects import QCamera
 from engine.player_profile import Profile
 
-# local imports
-from widgets.objects.ball import QBallHandler
-from widgets.objects.cue import QCue
-
 # pyside 6
 from PySide6.QtCore import (
     Property,
     QMargins,
     QObject,
+    Qt,
     QUrl,
 )
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
+from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
+
+# local imports
+from widgets.components.profile_label import QProfileContainer
+from widgets.objects.ball import QBallHandler
+from widgets.objects.cue import QCue
 
 
 class QGame(QWidget):
@@ -52,10 +55,31 @@ class QGame(QWidget):
 
         self.__main_layout.add_widget(self.__quick_widget)
 
+        # CREATING THE WIDGETS
+        self.__profile_container = QProfileContainer(self, None)
+        self.__central_widget = QCentralWidget(self)
+        self.__last_widget_test = QWidget(self)
+        self.__last_widget_test.set_attribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground
+        )
+
+        self.__power_widget = self.__central_widget.power_widget
+        self.__cue.power_widget = self.power_widget
+        self.__cue.root = self.__quick_widget.root_object()
+        # GAME OVERLAY
+        self.__quick_layout.add_widget(self.__profile_container)
+        self.__quick_layout.add_widget(self.__central_widget)
+        self.__quick_layout.add_widget(self.__last_widget_test)
+
     def _create_game_hierarchy(self):
 
         self.__camera = QCamera(self)
         self.__balls_handler = QBallHandler(self)
+        self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
+
+    @property
+    def profile_container(self) -> QProfileContainer:
+        return self.__profile_container
 
     @Property(QCue, constant=True)
     def cue(self) -> QCue:
@@ -76,7 +100,7 @@ class QGame(QWidget):
     @power_widget.setter
     def power_widget(self, value: QShootWidgetContainer):
         self.__power_widget = value
-        self.__cue = QCue(self,self.__balls_handler.get_ball("white"))
+        self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
 
     @property
     def quick_widget(self) -> QQuickWidget:

@@ -7,9 +7,28 @@ Item {
     visible: true
 
     View3D {
+        id: game_view_3d
         anchors.fill: parent
         objectName: "game_view_3d"
-        property point whiteBallScreenPosition: mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
+        property point whiteBallScreenPosition: Qt.point(0, 0)
+
+        function updateWhiteBallScreenPosition() {
+            if (!camera || !pool_table.whiteBallObject)
+                return
+
+            var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition)
+            whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y)
+        }
+
+        Component.onCompleted: Qt.callLater(updateWhiteBallScreenPosition)
+        onWidthChanged: updateWhiteBallScreenPosition()
+        onHeightChanged: updateWhiteBallScreenPosition()
+
+        FrameAnimation {
+            running: true
+            onTriggered: game_view_3d.updateWhiteBallScreenPosition()
+        }
+
         PointLight {
             eulerRotation: Qt.vector3d(-45, 35, 0)
             position: Qt.vector3d(10, 10, 0)

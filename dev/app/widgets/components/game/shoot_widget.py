@@ -26,7 +26,7 @@ class QShootWidgetContainer(QWidget):
 
     MINUMUM_POWER = 0.2
 
-    on_handle_shoot: Signal = Signal(float)
+    onHandleShoot: Signal = Signal(float)
 
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -127,7 +127,7 @@ class QShootWidgetContainer(QWidget):
 
         if power > self.MINUMUM_POWER:
             # shoot only if the power is bigger than the minimum
-            self.on_handle_shoot.emit(self.power)
+            self.onHandleShoot.emit(self.power)
         self.__is_holding = False
         # reset
         self.release_mouse()
