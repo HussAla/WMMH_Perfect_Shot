@@ -7,6 +7,7 @@ if TYPE_CHECKING:
 
 class Collision: 
     def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
+    def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
         self._other_object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
@@ -54,9 +55,8 @@ class Collision:
 
 
     def handle_ball_ball(self) -> None:
-        b1 = self._ball
-        b2 : Ball = self._other_object
-
+        b1= self._ball
+        b2: Ball = self._other_object
         n = b2.position - b1.position
         distance = np.linalg.norm(n)
         if distance < Ball.LIMIT:

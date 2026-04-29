@@ -1,7 +1,8 @@
 from enum import Enum, auto
 import numpy as np
-from PySide6.QtGui import QPixmap, QQuaternion, QVector3D
-from PySide6.QtCore import Signal, QObject, Property
+from numpy import cos, floor, pi, sin
+from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
+from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
 from shibokensupport import feature # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -55,13 +56,19 @@ class BallStyle:
     # read-only
     @property
     def slot_pixmap(self) -> QPixmap:
+        if self.__SPRITE_SHEET is None:
+            return QPixmap()
         # it should return a pixmap of its corresponding slot image
         row = self.number // 4 # the row of the sprite-sheet, from 0-3
         column = self.number % 4 # the current column ranging from 0-3
 
         # I know it is over complicated due to it having an asymetrical padding
-        X = column * BallStyle.SLOT_WIDTH + np.floor(column/2) * BallStyle.PADDING_1 + round(column/3) * BallStyle.PADDING_2
-        Y = row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row
+        X = int(
+            column * BallStyle.SLOT_WIDTH
+            + floor(column / 2) * BallStyle.PADDING_1
+            + round(column / 3) * BallStyle.PADDING_2
+        )
+        Y = int(row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row)
 
         return self.__SPRITE_SHEET.copy(X,Y,BallStyle.SLOT_WIDTH,BallStyle.SLOT_HEIGHT)
 
