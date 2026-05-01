@@ -143,6 +143,8 @@ class QCue(QObject):
         if event_type == QEvent.Type.MouseButtonPress:
             self.__is_mouse_held = True
             self.__delta_angle = 0.0
+            # deactivate camera rotation
+            self.parent().camera
             initial_vec = QVector2D(self.cursor_position_2d - ball_position)
             if initial_vec.length() == 0.0:
                 return result
@@ -170,7 +172,8 @@ class QCue(QObject):
 
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
-        self.rotation = QVector3D(0, angle_degrees, 0)
+        print(angle_degrees)
+        self.rotation = QVector3D(0, angle_degrees, 15)
         self.__update_position()
         event.accept()
         return True

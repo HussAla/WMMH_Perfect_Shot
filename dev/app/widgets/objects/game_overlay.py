@@ -1,5 +1,5 @@
 # PySide imports
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING
 
 from engine.physics_objects import QCamera
 from engine.player_profile import Profile
@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     Qt,
     QUrl,
 )
+from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from widgets.components.game.pool_table import QCentralWidget
@@ -21,6 +22,7 @@ from widgets.components.game.shoot_widget import QShootWidgetContainer
 from widgets.components.profile_label import QProfileContainer
 from widgets.objects.ball import QBallGrabber, QBallHandler
 from widgets.objects.cue import QCue
+from widgets.objects.trajectory_handler import QTrajectory
 
 
 class QGame(QWidget):
@@ -48,10 +50,8 @@ class QGame(QWidget):
         self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
         self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
         self.__cue.root = self.__quick_widget.root_object()
-        self.__quick_widget.mouse_tracking = True
 
         # EVENT FILTERS
-        self.__quick_widget.install_event_filter(self.__camera)
         self.__quick_widget.install_event_filter(self.__cue)
         self.__quick_widget.install_event_filter(self.__ball_grabber)
 
@@ -72,6 +72,11 @@ class QGame(QWidget):
         self.__power_widget = self.__central_widget.power_widget
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
+
+        self.__trajectory_handler = QTrajectory(self)
+        self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
+        self.__trajectory_handler.raise_()
+
         # GAME OVERLAY
         self.__quick_layout.add_widget(self.__profile_container, 2)
         self.__quick_layout.add_widget(self.__central_widget, 5)
@@ -83,6 +88,9 @@ class QGame(QWidget):
         self.__balls_handler = QBallHandler(self)
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
         self.__ball_grabber = QBallGrabber(self, self.__balls_handler.get_ball("white"))
+
+    def __update_trajectory_orientation(self, rotation: QVector3D):
+        self.__trajectory_handler.set_orientation(rotation.y())
 
     @property
     def profile_container(self) -> QProfileContainer:

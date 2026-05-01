@@ -12,6 +12,7 @@ Item {
         objectName: "game_view_3d"
         property point whiteBallScreenPosition: Qt.point(0, 0)
         property point cursorScreenPosition: Qt.point(0, 0)
+        property rect table_dimensions_2d: Qt.rect(0, 0, 0, 0)
         property vector3d cursorWhiteBallPlanePosition: mapCursorToWhiteBallPlane(cursorScreenPosition.x, cursorScreenPosition.y)
 
         function updateWhiteBallScreenPosition() {
@@ -19,6 +20,22 @@ Item {
                 return;
             var mappedPosition = mapFrom3DScene(pool_table.whiteBallObject.scenePosition);
             whiteBallScreenPosition = Qt.point(mappedPosition.x, mappedPosition.y);
+            updateTableDimensions2D();
+            pool_table.updateBallScreenGeometry(game_view_3d);
+        }
+
+        function updateTableDimensions2D() {
+            var bottomLeft = mapFrom3DScene(Qt.vector3d(-1.1102, 0.7932, -0.5855));
+            var topRight = mapFrom3DScene(Qt.vector3d(1.1155, 0.7946, 0.5886));
+            var topLeft = mapFrom3DScene(Qt.vector3d(-1.1102, 0.7932, 0.5886));
+            var bottomRight = mapFrom3DScene(Qt.vector3d(1.1155, 0.7946, -0.5855));
+
+            var left = Math.min(bottomLeft.x, topRight.x, topLeft.x, bottomRight.x);
+            var right = Math.max(bottomLeft.x, topRight.x, topLeft.x, bottomRight.x);
+            var top = Math.min(bottomLeft.y, topRight.y, topLeft.y, bottomRight.y);
+            var bottom = Math.max(bottomLeft.y, topRight.y, topLeft.y, bottomRight.y);
+
+            table_dimensions_2d = Qt.rect(left, top, right - left, bottom - top);
         }
 
         function mapCursorToWhiteBallPlane(x, y) {

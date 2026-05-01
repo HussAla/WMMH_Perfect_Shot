@@ -7,6 +7,29 @@ Node {
 
     property alias cueObject: cue
     property alias whiteBallObject: white
+    readonly property real ballWorldRadius: 0.0255
+
+    function updateBallScreenGeometry(view) {
+        var balls = [yellow_full, blue_striped, red_full, blue_full, dark_red_striped, yellow_striped, green_full, purple_striped, orange_full, green_striped, purple_full, red_striped, orange_striped, dark_red_full, white, black];
+
+        for (var i = 0; i < balls.length; ++i) {
+            var model = balls[i];
+            var ball = backend.balls_handler.get_ball(model.objectName);
+            var center = view.mapFrom3DScene(model.scenePosition);
+            var modelSize = Qt.vector3d(model.bounds.maximum.x - model.bounds.minimum.x, model.bounds.maximum.y - model.bounds.minimum.y, model.bounds.maximum.z - model.bounds.minimum.z);
+            var modelRadius = Math.max(modelSize.x, modelSize.y, modelSize.z) / 2;
+            var radius = modelRadius > 0 ? modelRadius : ballWorldRadius;
+            var edgeX = view.mapFrom3DScene(model.scenePosition.plus(Qt.vector3d(radius, 0, 0)));
+            var edgeZ = view.mapFrom3DScene(model.scenePosition.plus(Qt.vector3d(0, 0, radius)));
+            var dx = edgeX.x - center.x;
+            var dy = edgeX.y - center.y;
+            var dzx = edgeZ.x - center.x;
+            var dzy = edgeZ.y - center.y;
+
+            ball.position_2d = Qt.point(center.x, center.y);
+            ball.radius_2d = Math.max(Math.sqrt(dx * dx + dy * dy), Math.sqrt(dzx * dzx + dzy * dzy));
+        }
+    }
 
     // Resources
     property url textureData: "maps/textureData.png"
@@ -215,233 +238,195 @@ Node {
         id: root
         objectName: "pool_table_model_root"
         Model {
+            id: floor
             castsShadows: true
             receivesShadows: true
-            id: floor
             objectName: "Floor"
             scale: Qt.vector3d(0.00228466, 0.001, 0.00191796)
             source: "meshes/mesh_006_mesh.mesh"
-            materials: [
-                plank_flooring_04_material
-            ]
+            materials: [plank_flooring_04_material]
         }
         Model {
+            id: table
             castsShadows: true
             receivesShadows: true
-            id: table
             objectName: "table"
             position: Qt.vector3d(-0.00340748, 0.612429, 0.0338783)
             source: "meshes/mesh_007_mesh.mesh"
-            materials: [
-                pool_001_material
-            ]
+            materials: [pool_001_material]
         }
         Model {
+            id: cue
             castsShadows: true
             receivesShadows: true
-            id: cue
             visible: backend.cue.visible
             objectName: "cue"
             position: backend.cue.position
             eulerRotation: backend.cue.rotation
             source: "meshes/mesh_020_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: yellow_full
             castsShadows: true
             receivesShadows: true
-            id: yellow_full
             objectName: "yellow_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_003_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: blue_striped
             castsShadows: true
             receivesShadows: true
-            id: blue_striped
             objectName: "blue_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_001_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: red_full
             castsShadows: true
             receivesShadows: true
-            id: red_full
             objectName: "red_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_004_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: blue_full
             castsShadows: true
             receivesShadows: true
-            id: blue_full
             objectName: "blue_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_005_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: dark_red_striped
             castsShadows: true
             receivesShadows: true
-            id: dark_red_striped
             objectName: "dark_red_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_008_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: yellow_striped
             castsShadows: true
             receivesShadows: true
-            id: yellow_striped
             objectName: "yellow_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_010_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: green_full
             castsShadows: true
             receivesShadows: true
-            id: green_full
             objectName: "green_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_011_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: purple_striped
             castsShadows: true
             receivesShadows: true
-            id: purple_striped
             objectName: "purple_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_012_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: orange_full
             castsShadows: true
             receivesShadows: true
-            id: orange_full
             objectName: "orange_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_013_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: green_striped
             castsShadows: true
             receivesShadows: true
-            id: green_striped
             objectName: "green_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_014_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: purple_full
             castsShadows: true
             receivesShadows: true
-            id: purple_full
             objectName: "purple_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_015_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: red_striped
             castsShadows: true
             receivesShadows: true
-            id: red_striped
             objectName: "red_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_016_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: orange_striped
             castsShadows: true
             receivesShadows: true
-            id: orange_striped
             objectName: "orange_striped"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_017_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: dark_red_full
             castsShadows: true
             receivesShadows: true
-            id: dark_red_full
             objectName: "dark_red_full"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_018_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: white
             castsShadows: true
             receivesShadows: true
-            id: white
             objectName: "white"
             property vector3d modelSize: Qt.vector3d(bounds.maximum.x - bounds.minimum.x, bounds.maximum.y - bounds.minimum.y, bounds.maximum.z - bounds.minimum.z)
             property real radius: Math.max(modelSize.x, modelSize.y, modelSize.z) / 2
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_019_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Model {
+            id: black
             castsShadows: true
             receivesShadows: true
-            id: black
             objectName: "black"
             position: backend.balls_handler.get_ball(objectName).position
             eulerRotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_009_mesh.mesh"
-            materials: [
-                ball_001_material
-            ]
+            materials: [ball_001_material]
         }
         Node {
             id: sketchfab_model
@@ -464,17 +449,15 @@ Node {
                         rotation: Qt.quaternion(-0.144069, 0.144069, 0.692275, 0.692275)
                         scale: Qt.vector3d(100, 100, 100)
                         Model {
-            castsShadows: true
-            receivesShadows: true
                             id: armchair_poker_0
+                            castsShadows: true
+                            receivesShadows: true
                             objectName: "armchair_poker_0"
                             position: Qt.vector3d(14.7551, 0.854573, -1.72678)
                             rotation: Qt.quaternion(-0.303554, 0, 0, 0.952814)
                             scale: Qt.vector3d(0.606506, 0.606506, 0.606506)
                             source: "meshes/armchair_poker_0_mesh.mesh"
-                            materials: [
-                                poker_material
-                            ]
+                            materials: [poker_material]
                         }
                     }
                     Node {
@@ -491,16 +474,14 @@ Node {
                         rotation: Qt.quaternion(0.707107, -0.707107, 0, 0)
                         scale: Qt.vector3d(100, 100, 100)
                         Model {
-            castsShadows: true
-            receivesShadows: true
                             id: casino_casino_0
+                            castsShadows: true
+                            receivesShadows: true
                             objectName: "casino_casino_0"
                             position: Qt.vector3d(-11.4722, -7.26736, -1.54519)
                             rotation: Qt.quaternion(0.485653, 0, 0, 0.874152)
                             source: "meshes/casino_casino_0_mesh.mesh"
-                            materials: [
-                                casino_material
-                            ]
+                            materials: [casino_material]
                         }
                     }
                     Node {
@@ -510,16 +491,14 @@ Node {
                         rotation: Qt.quaternion(0.707107, -0.707107, 0, 0)
                         scale: Qt.vector3d(100, 100, 100)
                         Model {
-            castsShadows: true
-            receivesShadows: true
                             id: lamp_001_furniture1_0
+                            castsShadows: true
+                            receivesShadows: true
                             objectName: "lamp.001_furniture1_0"
                             position: Qt.vector3d(-13.8486, -6.97872, -2.12421)
                             scale: Qt.vector3d(0.730004, 0.730004, 0.730004)
                             source: "meshes/lamp_001_furniture1_0_mesh.mesh"
-                            materials: [
-                                furniture1_material
-                            ]
+                            materials: [furniture1_material]
                         }
                     }
                     Node {
@@ -536,15 +515,13 @@ Node {
                         rotation: Qt.quaternion(0.707107, -0.707107, 0, 0)
                         scale: Qt.vector3d(100, 100, 100)
                         Model {
-            castsShadows: true
-            receivesShadows: true
                             id: wardrobe_furniture1_0
+                            castsShadows: true
+                            receivesShadows: true
                             objectName: "wardrobe_furniture1_0"
                             position: Qt.vector3d(-2.74616, -4.3133, -1.39795)
                             source: "meshes/wardrobe_furniture1_0_mesh.mesh"
-                            materials: [
-                                furniture1_material
-                            ]
+                            materials: [furniture1_material]
                         }
                     }
                 }
@@ -554,4 +531,3 @@ Node {
 
     // Animations:
 }
-

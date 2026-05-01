@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, cast, override
 
-from engine.physics_objects import BallColor, BallStyle
+from engine.physics_objects import Ball, BallColor, BallStyle
 from numpy import clip
 from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QQuaternion, QVector3D
@@ -51,13 +51,22 @@ BALL_START_POSITIONS = {
 
 class QBall(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
+    onPosition2DChanged: Signal = Signal(QPointF)
+    onRadius2DChanged: Signal = Signal(float)
     onRotationChanged: Signal = Signal(QVector3D)
 
     def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
         super().__init__(parent)
         self._position = position
+        self._position_2d = QPointF()
+        self._radius_2d = 0.0
         self._rotation = QVector3D(0, 0, 0)
         self._ball_style = ball_style
+        self._ball = Ball(position, ball_style)
+
+    @property
+    def ball_style(self) -> BallStyle:
+        return self._ball_style
 
     @Property(QVector3D, notify=onPositionChanged)
     def position(self) -> QVector3D:  # pyright: ignore
@@ -67,6 +76,29 @@ class QBall(QObject):
     def position(self, value: QVector3D) -> None:
         self._position = value
         self.onPositionChanged.emit(value)
+
+    # do not touch this, it is handled by qml
+    @Property(QPointF, notify=onPosition2DChanged)
+    def position_2d(self) -> QPointF:  # pyright: ignore
+        return self._position_2d
+
+    @position_2d.setter
+    def position_2d(self, value: QPointF) -> None:
+        if self._position_2d == value:
+            return
+        self._position_2d = value
+        self.onPosition2DChanged.emit(value)
+
+    @Property(float, notify=onRadius2DChanged)
+    def radius_2d(self) -> float:  # pyright: ignore
+        return self._radius_2d
+
+    @radius_2d.setter
+    def radius_2d(self, value: float) -> None:
+        if self._radius_2d == value:
+            return
+        self._radius_2d = value
+        self.onRadius2DChanged.emit(value)
 
     @Property(QVector3D, notify=onRotationChanged)
     def rotation(self) -> QVector3D:  # pyright: ignore
@@ -97,6 +129,9 @@ class QBallHandler(QObject):
     @Slot(str, result=QBall)
     def get_ball(self, object_name: str) -> QBall:
         return self.__balls[object_name]
+
+    def get_all_balls(self):
+        return self.__balls.values()
 
 
 class QBallGrabber(QObject):
