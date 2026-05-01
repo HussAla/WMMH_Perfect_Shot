@@ -1,5 +1,5 @@
 from player_profile import Profile
-from table import Table, Ball
+from pool_table import Table, Ball
 
 
 class RuleSet:

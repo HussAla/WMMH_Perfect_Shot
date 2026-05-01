@@ -9,9 +9,7 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 class Profile:
     def __init__(self, name : str) -> None:
         self._name : str = name
-        self._money : float = 1.5 # in thousands (?) because if not what's the point of it being a float? 
-        # (no one will put 1100.45$ for example) or is it better to instead have the scrollvalue for the bet 
-        # be a percentage of how much money the player has, and the money itself is an int?
+        self._money : int = 1500
         self._creation_time : str = QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss")
         self._games_lost : int = 0
         self._games_won : int = 0
@@ -86,6 +84,7 @@ class ProfileExistsError(Exception):
 class ProfileManager:
     def __init__(self) -> None:
         self._profiles : list[Profile] = []
+        self.load_profiles()
 
     @property
     def profiles(self) -> list[Profile]:
@@ -98,7 +97,7 @@ class ProfileManager:
     # charge les données du json et peuple self.__profiles de ces données
     def load_profiles(self) -> None:
         try:
-            with open("profiles.json", "r") as file:
+            with open("dev/app/engine/profiles.json", "r") as file:
                 data = json.load(file)
                 self._profiles = [Profile.from_dict(p) for p in data]
         except FileNotFoundError:
@@ -106,7 +105,7 @@ class ProfileManager:
     
     # prends les données de self.__profiles et les mets dans le json
     def save_profiles(self) -> None:
-        with open("profiles.json", "w") as write_file:
+        with open("dev/app/engine/profiles.json", "w") as write_file:
             json.dump([p.to_dict() for p in self.profiles], write_file)
 
     # ajoute un objet Profile à self.__profiles
