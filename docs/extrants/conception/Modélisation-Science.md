@@ -59,33 +59,161 @@ $$\text{Accélération} = F_{k} / m$$
 La méthode Runge-Kutta d'ordre 4 permet d'évaluer la variation d'un système en prenant la moyenne pondéré de 4 estimation de $t$ au sein de chaque $dt$. La logique mathématique de cette méthode est expliquée en détails dans le document **Modélisation-Math.md**, mais il est pertinent de mentionner que RK4 appellera une fonction $f(t, Y)$ ou $t$ est le temps et $Y$ est l'état actuel qui détermine la position pour un temps $t$ donné.
 
 ### **Définition physique de $f(t, Y)$ dans RK4**
-
-#### **1. L'État du Système ($Y$)**
-
-Dans RK4, on ne traite pas la position seule. On regroupe toutes les données physiques d'une bille dans un vecteur d'état $Y$. Pour une bille de billard en 2D, cet état contient quatre valeurs :
-* **Positions :** $x$ (horizontale) et $y$ (verticale).
-
-* **Vitesses :** $v_x$ et $v_y$.
-$$Y = \begin{pmatrix} x \\ y \\ v_x \\ v_y \end{pmatrix}$$
-
-#### **2. La Fonction de Variation ($f$)**
-
 La fonction $f(t, Y)$ représente la **dérivée** de l'état par rapport au temps. Son rôle physique est de transformer l'état actuel en "mouvement futur".
 * La dérivée de la **position** est la **vitesse**.
 * La dérivée de la **vitesse** est l'**accélération** (causée par la friction du tapis).
-$$f(t, Y) = \begin{pmatrix} v_x \\ v_y \\ a_x \\ a_y \end{pmatrix}$$
+* La dérivée de la **vitesse angulaire** est l'**accélération angulaire** (couple / moment de force divisé par l'inertie).
+
+Pour inclure le spin, l'état passe de 4 à 6 variables :
+$$Y = \begin{pmatrix} x \\ y \\ v_x \\ v_y \\ \omega_z \\ \alpha_z \end{pmatrix}$$
+
+L'équation de variation devient:
+$$f(t, Y) = \begin{pmatrix} v_x \\ v_y \\ a_x \\ a_y \\ \alpha_z \\ \dot{\alpha}_z \end{pmatrix}$$
+
+En pratique dans le moteur :
+* $a_x$ et $a_y$ sont déterminés par le modèle de frottement tapis (glissement + roulement).
+* $\alpha_z$ (accélération angulaire) est dérivé du couple de friction au point de contact lors de collisions.
+
+L'intégrateur RK4 utilise ces dérivées pour calcular la valeur de $Y_{n+1}$ :
+$$Y_{n+1} = Y_n + \frac{1}{6}(k_1 + 2k_2 + 2k_3 + k_4)$$
 
 
 ---
-# **Modélisation de la Collision : Approche par Interaction Moléculaire**
+# **Modélisation de la Collision : Approche par Interaction Moléculaire et TOI**
 
-Notre modèle aborde les collisions non pas comme des événements instantanés, mais comme une interaction continue au niveau moléculaire. En considérant le comportement de "ressort" des atomes, nous simulons la déformation physique des boules. Cette approche permet d'intégrer avec précision la perte d'énergie sonore et thermique ainsi que le transfert complexe de rotation (spin).
+Le moteur actuel combine deux concepts :
 
-#### **1. La Force de Compression Normale (Modèle de Kelvin-Voigt)**
+1. Calcul de la **Time of Impact (TOI)** pour chaque paire de corps dynamiques afin d'éviter le tunneling et d'assurer une simulation stable même à grande vitesse.
+2. Résolution de collision par **impulsions** dérivées d'un modèle Kelvin-Voigt (ressort + amortisseur), un compromis entre réalisme matériel et simplicité de calcul.
 
-Lors de l'impact, les molécules se compriment. Nous modélisons cette résistance par une force normale $F_n$ qui dépend de l'interpénétration $\delta$ des deux boules :
+#### **0. Détection précise d’impact (TOI)**
+
+La **Time of Impact** (TOI) est la fraction du pas de temps pendant laquelle deux corps vont entrer en collision. Calculer la TOI permet de prévoir le moment exact du contact et de traiter la collision sans pénétration excessive.
+
+- À chaque sous-intervalle de temps, le moteur calcule la TOI pour chaque paire dynamique (boule-boule, boule-paroi).
+- Une TOI est valide si $0 \leq \text{TOI} \leq 1$ (collision pendant le pas de temps courant).
+- Le moteur choisit la plus petite TOI et avance la simulation jusqu'à ce temps, puis applique la résolution de collision.
+- Les collisions multiples dont la TOI est quasi-identique sont gérées ensembles pour éviter le “missed collision” ou “double correction”.
+
+**TOI pour boule-boule (sphère vs sphère)**
+
+On résout l'équation quadratique suivante pour la distance entre centres :
+
+$$||\mathbf{p_a} + \mathbf{v_a} t - (\mathbf{p_b} + \mathbf{v_b} t)||^2 = (2R)^2$$
+
+Définir :
+- $\Delta \mathbf{p} = \mathbf{p_a} - \mathbf{p_b}$
+- $\Delta \mathbf{v} = \mathbf{v_a} - \mathbf{v_b}$
+
+L'équation devient :
+
+$$a t^2 + b t + c = 0$$
+avec
+$$a = \Delta \mathbf{v} \cdot \Delta \mathbf{v}$$
+$$b = 2 (\Delta \mathbf{p} \cdot \Delta \mathbf{v})$$
+$$c = ||\Delta \mathbf{p}||^2 - (2R)^2$$
+
+On prend la solution minimale $t$ positive (0..1) si elle existe.
+
+**TOI pour boule-paroi**
+
+On résout la projection sur la normale de la paroi :
+
+$$t = \frac{R - (\Delta \mathbf{p} \cdot \mathbf{n})}{\mathbf{v} \cdot \mathbf{n}}$$
+
+avec $\Delta \mathbf{p} = \mathbf{p} - \mathbf{p_{wall}}$ et $\mathbf{n}$ la normale unitaire de la paroi.
+
+Cette approche garantit :
+- pas de tunneling à grande vitesse ;
+- une meilleure précision sur les collisions rapides et les petits intervalles de temps ;
+- une base robuste pour appliquer le modèle d'impulsion Kelvin-Voigt sans dépassement dynamique.
+
+#### **1. Force de compression normale (Kelvin-Voigt)**
+
+Le modèle utilisé est toujours le modèle de Kelvin-Voigt, car il combine une partie élastique et une partie visqueuse :
 
 $$F_n = k \delta + c \dot{\delta}$$
+
+- $k$ : raideur de contact (K_STIFFNESS)
+- $c$ : amortissement de contact (C_DAMPING)
+- $\delta$ : pénétration (2R - distance entre centres)
+- $\dot{\delta}$ : vitesse de fermeture normale (\text{delta_dot})
+
+Dans le code, cette force n'est pas directement intégrée en tant que force appliquée dans l'étape de RK4. Elle sert à dériver le coefficient de restitution $e$ et donc l'impulsion normale.
+
+#### **2. Restitution dérivée du contact amorti**
+
+Pour représenter le rebond réel (poussée et pertes), on calcule :
+
+- $m_{eff} = \frac{m_a m_b}{m_a + m_b}$
+- $\omega_n = \sqrt{\frac{k}{m_{eff}}}$
+- $\zeta = \frac{c}{2 m_{eff} \omega_n}$
+- $\omega_d = \omega_n \sqrt{1 - \zeta^2}$
+- $T_c = \frac{\pi}{\omega_d}$
+- $e = \exp(-\zeta \omega_n T_c)$, clampé dans $[0,1]$
+
+L'impulsion normale est ensuite :
+
+$$J_n = (1 + e) \cdot m_{eff} \cdot \dot{\delta}$$
+
+Cette formulation relie la restitution de la collision (énergie partiellement conservée) aux paramètres Kelvin-Voigt, plutôt qu'à un coefficient fixe.
+
+#### **3. Résolution de vitesses normale/tangentielle et transfert de spin**
+
+La vitesse relative au point de contact est décomposée en composantes normale et tangentielle :
+
+- normale à la surface (parallèle à $\vec{n}$) :
+  $$v_n = \vec{v}_{rel} \cdot \vec{n}$$
+- tangentielle le long de la surface (dans la direction $\vec{t}$) :
+  $$v_t = \vec{v}_{rel} - v_n \vec{n}$$
+
+Pour deux boules A/B, au point de contact :
+
+$$\vec{v}_{contact,A} = \vec{v}_A + R\omega_{A,z} \vec{t}$$
+$$\vec{v}_{contact,B} = \vec{v}_B - R\omega_{B,z} \vec{t}$$
+
+La vitesse relative de glissement est :
+
+$$\vec{v}_{slip} = \vec{v}_{contact,A} - \vec{v}_{contact,B}$$
+
+La tangente de glissement s'obtient en ôtant la composante normale :
+
+$$\vec{t} = \vec{v}_{slip} - (\vec{v}_{slip} \cdot \vec{n})\vec{n}$$
+$$\hat{t} = \frac{\vec{t}}{||\vec{t}|| + \varepsilon}$$
+
+où $\varepsilon$ est un petit terme (ex. $10^{-9}$) pour éviter la division par zéro.
+
+L'impact normal est appliqué par l'impulsion:
+
+$$\vec{J}_n = J_n \vec{n}, \quad J_n = (1 + e) m_{eff} v_n$$
+
+L'impulsion tangentielle de friction est :
+
+$$\vec{J}_t = \mu \cdot |J_n| \hat{t}$$
+
+### Mise à jour des vitesses linéaires
+
+Pour chaque boule, après collision :
+
+$$\vec{v}' = \vec{v} + \frac{\vec{J}_n + \vec{J}_t}{m}$$
+
+### Mise à jour des vitesses angulaires (couple/torque)
+
+Le couple dû à la friction tangentielle appliquée à distance R du centre :
+
+$$\vec{\tau} = R (\vec{n} \times \vec{J}_t) = R (n_x J_{t,y} - n_y J_{t,x}) \hat{z}$$
+
+Puis l'évolution angulaire :
+
+$$\omega'_z = \omega_z + \frac{\tau_z}{I}$$
+
+avec le moment d'inertie d'une boule solide :
+
+$$I = \frac{2}{5} m R^2$$
+
+Ces relations permettent de traduire l’effet de la force de friction tangentielle en modification de spin (English) et en échange d’énergie rotationnelle/linéaire.
+
+---
 
 * **Le terme élastique ($k \delta$) :** Représente la raideur moléculaire (Loi de Hooke). Plus les molécules sont compressées, plus la force de rappel est grande.
 * **Le terme de dissipation ($c \dot{\delta}$) :** Représente l'amortissement interne. C'est ici que l'énergie est convertie en vibrations sonores et en énergie thermique. La vitesse de compression $\dot{\delta}$ détermine la part d'énergie cinétique qui ne sera pas restituée après le choc.
@@ -174,3 +302,5 @@ Pour prévoir l'arrêt de la boule, nous appliquons une décélération constant
 Google Gemini (3 Flash).
 
  Structuration des concepts de mécanique moléculaire (Kelvin-Voigt), définition du vecteur d'état pour l'intégration RK4 et clarification sur la transition glissement-roulement sur un tapis de billard. Consulté le 2 mars 2026.
+
+ Implementation de la formule de kelvin-Voigt selon l'impulsion au lieu de simplement la force, explication de la résolution du temps pour trouver le time of impact et formules pour actualisé la vitesse après un impact. Consulté le 2 avril 2026

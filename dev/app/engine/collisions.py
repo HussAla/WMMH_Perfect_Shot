@@ -1,60 +1,111 @@
-import jax.numpy as np
+import numpy as np
 from physics_objects import Ball, Cue
-from table import Table, WallSegment, Pocket
-from settings_manager import SettingsManager
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from pool_table import WallSegment
 
-
-class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules, etc.
-    def __init__(self, ball : Ball, other_object : object, table : Table) -> None:
+class Collision: 
+    def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
-        self._other_object : object = other_object
+        self._other_object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
-        self._orientation : np.ndarray = np.zeros(2) # angle at which the objects meet
-        self._penetration : np.ndarray = np.zeros(2) # how much one object is "inside" the other
-        self._table : Table = table
-        self._time_of_collision : int = 0 # in ms (time elapsed since start of the game)
-
-    @property
-    def ball(self) -> Ball:
-        return self._ball
-    
-    @property
-    def other_object(self) -> object:
-        return self._other_object
-    
-    @property
-    def position(self) -> np.ndarray:
-        return self._position
-    
-    @property
-    def orientation(self) -> np.ndarray:
-        return self._orientation
-    
-    @property
-    def penetration(self) -> np.ndarray:
-        return self._penetration
-
-    @property
-    def time_of_collision(self) -> int:
-        return self._time_of_collision
-    
-    @time_of_collision.setter
-    def time_of_collision(self, time : int) -> None:
-        self._time_of_collision = time
+        self._orientation : np.ndarray = np.zeros(2) # normal of trajectory, direction after impact
+        self._time_of_collision : float = 0.0 # in ms (time elapsed since start of the game)
+        self._toi : float = toi # Time of impact (0 to 1) from start to end of time step (dt)
 
 
-    def handle_collision(self) -> None: #RK4
-        if isinstance(self._other_object, Ball):
-            # equations collision balle-balle
-            pass
-        elif isinstance(self._other_object, WallSegment):
-            # equations collision balle-table
-            pass
-        elif isinstance(self._other_object, Pocket):
-            self._table.handle_ball_pocketed(self._ball)
-        elif isinstance(self._other_object, Cue):
-            self.other_object.strike(self.ball)
+    @staticmethod
+    def find_toi_ball_ball(b1: Ball, b2: Ball) -> float:
+        delta_pos = b2.position - b1.position
+        delta_velocity = b2.velocity - b1.velocity
+
+        a = np.dot(delta_velocity, delta_velocity)
+        if a < Ball.LIMIT:
+            return float("inf")
+        b = 2 * np.dot(delta_pos, delta_velocity)
+        c = np.dot(delta_pos, delta_pos) - (2 * Ball.BALL_RADIUS)**2
+
+        discriminant = b**2 - 4*a*c
+        if discriminant < 0: 
+            return float("inf")
+        
+        t = (-b - np.sqrt(discriminant)) / (2*a)
+        return t if t >= 0 else float("inf")
+
+
+    @staticmethod
+    def find_toi_ball_wall(ball: Ball, wall : "WallSegment") -> float:
+        n = wall.normal
+        distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
+        velocity_n = np.dot(ball.velocity, n)
+        if velocity_n >= 0:
+            return float("inf")
+        t = -distance / velocity_n
+        return t if t >= 0 else float("inf")
+
+
+    def handle_collision(self) -> None:
+        from pool_table import WallSegment
+        if isinstance(self._other_object, Ball): # Ball-Ball
+            self.handle_ball_ball()
+        elif isinstance(self._other_object, WallSegment): # Ball-Wall
+            self.handle_ball_wall()
+
+
+    def handle_ball_ball(self) -> None:
+        b1 = self._ball
+        b2 : Ball = self._other_object
+
+        n = b2.position - b1.position
+        distance = np.linalg.norm(n)
+        if distance < Ball.LIMIT:
+            n = np.array([1.0, 0.0])
+            distance = 2 * Ball.BALL_RADIUS
+        else:
+            n /= distance
+
+        self._orientation = n
+        self._position = b1.position + n * Ball.BALL_RADIUS
+
+        v_rel = b1.velocity - b2.velocity
+        if np.dot(v_rel, n) <= 0:
+            return
+        
+        e = Ball.RESTITUTION_BALL
+        m_eff = (Ball.MASS**2) / (2 * Ball.MASS)
+        impulse = (1.0 + e) * np.dot(v_rel, n) * m_eff
+
+        b1.velocity -= (impulse * n) / Ball.MASS
+        b2.velocity += (impulse * n) / Ball.MASS
+
+        b1.is_moving = True
+        b2.is_moving = True
+
+        overlap = 2 * Ball.BALL_RADIUS - np.linalg.norm(b2.position - b1.position)
+        if overlap > 0:
+            correction = 0.5 * overlap * n
+            b1.position -= correction
+            b2.position += correction
+
+
+    def handle_ball_wall(self) -> None:
+        ball = self._ball
+        wall : "WallSegment" = self._other_object
+        n = wall.normal
+        
+        self._position = ball.position - (n * Ball.BALL_RADIUS)
+        self._orientation = n
+
+        v_rel_n = np.dot(ball.velocity, n)
+        if v_rel_n >= 0:
+            return
+        
+        e = Ball.RESTITUTION_WALL
+        impulse = -(1.0 + e) * v_rel_n * ball.MASS
+        ball.velocity += (impulse * n) / ball.MASS
+
+        ball.is_moving = True
 
 
     def to_dict(self) -> dict:
@@ -66,7 +117,7 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
         return collision_dict
     
     @classmethod
-    def _create_heatmap_data(cls, other_object : str, position : np.ndarray, time_of_collision : int) -> Collision:
+    def _create_heatmap_data(cls, other_object : str, position : np.ndarray, time_of_collision : int) -> "Collision":
         new_collision = cls.__new__(cls)
         new_collision._other_object = other_object
         new_collision._position = position
@@ -78,6 +129,6 @@ class Collision: #VOIR DOC DRDAVEPOOL (ds conception) -> Pseudo code et formules
     def from_dict(cls, data : dict) -> Collision:
         return cls._create_heatmap_data(
             data["other_object"],
-            np.ndarray(data["position"]),
+            np.array(data["position"]),
             data["time_of_collision"]
         )

@@ -1,5 +1,5 @@
 import json
-import jax.numpy as np
+import numpy as np
 
 from PySide6.QtCore import QDateTime
 
@@ -8,9 +8,10 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from player_profile import Profile, ProfileManager
-from table import Table
+from pool_table import Table
 from collisions import Collision
 from game_rules import RuleSet
+from physics_objects import Ball, Cue
 
     
 
@@ -41,7 +42,7 @@ class SaveManager:
 
     def load_games(self) -> None:
         try:
-            with open("saved_games.json", "r") as file:
+            with open("dev/app/engine/saved_games.json", "r") as file:
                 data = json.load(file)
                 self._saved_games = {name : Game.from_dict(data[name]) for name in data}
         except FileNotFoundError:
@@ -53,7 +54,7 @@ class SaveManager:
         self._saved_games[name] = game
 
     def save_games(self) -> None:
-        with open("saved_games.json", "w") as write_file:
+        with open("dev/app/engine/saved_games.json", "w") as write_file:
             json.dump({name : game.to_dict() for name, game in self.saved_games.items()}, write_file)
 
     def get_game(self, name : str) -> Game:
@@ -68,20 +69,22 @@ class SaveManager:
 
 
 class Game:
-    def __init__(self, profile_manager : ProfileManager, save_manager : SaveManager, rule_set : RuleSet) -> None:
+    def __init__(self, profile_manager : ProfileManager, save_manager : SaveManager, rule_set : RuleSet, table : Table) -> None:
         self._players : list[Profile] = profile_manager.profiles # protected to avoid name mangling with the class method
-        self._table : Table = Table()
         self._current_turn : int = 0
-        self._collisions : list[Collision] = []
+        self._table : Table = table
+        self._cue : Cue = Cue()
         self._is_finished : bool = False
         self._elapsed_game_time : int = 0 # in ms (time elapsed since the start of the game)
         self._turn_time_limit : int = 0 # max time to pass per turn
-        self._current_turn_time : int = 0 # time elapsed since start of turn
+        self._elapsed_turn_time : int = 0 # time elapsed since start of turn
         self._is_paused : bool = False
         self._profiles_manager : ProfileManager = profile_manager
         self._save_manager : SaveManager = save_manager
         self._bet : float = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
         self._rule_set : RuleSet = rule_set
+        self._all_collisions : list[Collision] = []
+        self._is_simulating : bool = False
 
     @property
     def players(self):
@@ -92,12 +95,12 @@ class Game:
         return self._table
     
     @property
-    def current_turn(self):
-        return self._current_turn
+    def cue(self):
+        return self._cue
     
     @property
-    def collisions(self):
-        return self._collisions
+    def current_turn(self):
+        return self._current_turn
     
     @property
     def is_finished(self):
@@ -125,29 +128,59 @@ class Game:
     def delete_save(self, name : str):
         self._save_manager.delete_game(name)
 
+    def load(self, name: str) -> None:
+        self._save_manager.load_games()
+        loaded_game = self._save_manager.get_game(name)
+        
+        self._players = loaded_game._players
+        self._current_turn = loaded_game._current_turn
+        self._table = loaded_game._table
+        self._cue = loaded_game._cue
+        self._is_finished = loaded_game._is_finished
+        self._elapsed_game_time = loaded_game._elapsed_game_time
+        self._all_collisions = loaded_game._all_collisions
+        self._is_simulating = loaded_game._is_simulating
+
+    def take_shot(self, cue_ball : Ball, power : float, angle : float, hit_offset : np.ndarray) -> None:
+        if self._is_simulating:
+            return
+        self._cue.power = power
+        self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
+        self._cue.hit_offset = hit_offset
+
+        self._cue.strike(cue_ball)
+        self._is_simulating = True
+
     def update(self, dt) -> None:
+        if not self._is_simulating:
+            return
+        
+        new_collisions = self.table.update(dt)
+        if new_collisions:
+            self._all_collisions.extend(new_collisions)
+
+        if self._table.all_balls_stopped():
+            self._is_simulating = False
+            self.process_turn()
+
         if not self._is_paused:
             self._elapsed_game_time += dt
-            self._current_turn_time += dt / 1000
-            if self._current_turn_time >= self._turn_time_limit:
-                self._rule_set # .advance_turn or something similar
-                self._current_turn_time = 0.0
-            self.table.update(dt)
-            new_collisions = self.table.detect_collision()
-            for c in new_collisions:
-                c._time_of_collision = self.elapsed_game_time
-            self.table.handle_impacts(new_collisions)
-            self._collisions.extend(new_collisions)
-            self.process_turn()
+            self._elapsed_turn_time += dt / 1000
+            # if self._current_turn_time >= self._turn_time_limit:
+            #     self._rule_set # .advance_turn or something similar
+            #     self._current_turn_time = 0.0
 
     def process_turn(self) -> None:
         # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
         self._current_turn += 1
-        self._current_turn_time = 0.0
+        self._elapsed_turn_time = 0
 
     def end_game(self) -> None:
         self._is_finished = True
         # save_btn.clicked.connect(self.save()) 
+
+    def get_heatmap_data(self) -> list:
+        return [c.to_dict() for c in self._all_collisions]
 
 
     def to_dict(self) -> dict:
@@ -155,11 +188,17 @@ class Game:
             "players" : [p.to_dict() for p in self.players],
             "table" : self.table.to_dict(),
             "current_turn" : self.current_turn,
-            "collisions" : [c.to_dict() for c in self.collisions],
+            "all_collisions" : self.get_heatmap_data(),
             "is_finished" : self.is_finished, # if finished, do we still save or remove from saved?
             "time_of_save" : QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss"),
-            "elapsed_game_time" : self.elapsed_game_time
-        }
+            "elapsed_game_time" : self.elapsed_game_time,
+            "is_simulating" : self._is_simulating,
+            "is_paused" : self._is_paused,
+            "elapsed_turn_time" : self._elapsed_turn_time,
+            "turn_time_limit" : self._turn_time_limit,
+            "bet" : self._bet,
+            "cue" : self._cue.to_dict()
+            } 
         return game_dict
 
     @classmethod
@@ -168,7 +207,14 @@ class Game:
         new_game._players = [Profile.from_dict(p) for p in data["players"]]
         new_game._table = Table.from_dict(data["table"])
         new_game._current_turn = data["current_turn"]
-        new_game._collisions = [Collision.from_dict(c) for c in data["collisions"]]
+        new_game._all_collisions = [Collision.from_dict(c) for c in data["all_collisions"]]
         new_game._is_finished = data["is_finished"]
+        new_game._elapsed_game_time = data["elapsed_game_time"]
+        new_game._is_simulating = data["is_simulating"]
+        new_game._cue = Cue.from_dict(data["cue"])
+        new_game._is_paused = data["is_paused"]
+        new_game._elapsed_turn_time = data["elapsed_turn_time"]
+        new_game._turn_time_limit = data["turn_time_limit"]
+        new_game._bet = data["bet"]
 
         return new_game
