@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from widgets.objects.game_overlay import QGame
 
 
-class RaycastResult(QObject):
+class RaycastResult():
     def __init__(
         self,
         result: bool = False,
@@ -79,7 +79,69 @@ class QTrajectory(QAbsolutePositionWidget):
 
         dimensions = view.property("table_dimensions_2d")
         return dimensions if isinstance(dimensions, QRectF) else QRectF()
+    def raycast_walls(
+        self,
+        white_ball_pos: np.ndarray,
+        direction: np.ndarray,
+        radius: float,
+    ) -> RaycastResult:
+        table = self.table_dimensions_2d
 
+        bounds_x = np.array([
+            table.left() + radius,
+            table.right() - radius,
+        ])
+
+        bounds_y = np.array([
+            table.top() + radius,
+            table.bottom() - radius,
+        ])
+
+        eps = 1e-8
+        candidates_t = []
+        candidates_pos = []
+
+
+        # these 2 calculations are the same idea, just with different axis
+
+        # start with horizontal walls
+        if abs(direction[1]) > eps:
+            t_y = (bounds_y - white_ball_pos[1]) / direction[1] # algebre linear: p = po + t * d => t = (p - po) / d
+            x_y = white_ball_pos[0] + direction[0] * t_y
+
+            valid_y = (t_y > 0) & (x_y >= bounds_x[0]) & (x_y <= bounds_x[1])
+
+            candidates_t.append(t_y[valid_y])
+            candidates_pos.append(
+                np.column_stack((x_y[valid_y], bounds_y[valid_y]))
+            )
+
+        # and then vertical walls
+        if abs(direction[0]) > eps:
+            t_x = (bounds_x - white_ball_pos[0]) / direction[0]
+            y_x = white_ball_pos[1] + direction[1] * t_x
+
+            valid_x = (t_x > 0) & (y_x >= bounds_y[0]) & (y_x <= bounds_y[1])
+
+            candidates_t.append(t_x[valid_x])
+            candidates_pos.append(
+                np.column_stack((bounds_x[valid_x], y_x[valid_x]))
+            )
+
+        if not candidates_t:
+            return RaycastResult()
+
+        all_t = np.concatenate(candidates_t)
+        all_pos = np.vstack(candidates_pos)
+
+        hit_index = int(np.argmin(all_t))
+
+        return RaycastResult(
+            True,
+            None,
+            all_pos[hit_index],
+            float(all_t[hit_index]),
+        )
     def raycast(self) -> RaycastResult:
         # function that returns the first intersection
         # this function can be heavy, it must therefore be optimized.
@@ -115,7 +177,8 @@ class QTrajectory(QAbsolutePositionWidget):
             perpendicular_distances_squared <= collision_radius * collision_radius
         )
         if not np.any(valid_hits):
-            return RaycastResult()
+            # if theres no valid hits with balls, we are going to check with the walls
+            return self.raycast_walls(white_ball_pos, direction, radius)
 
         contact_offsets = np.sqrt(
             np.maximum(
@@ -151,36 +214,15 @@ class QTrajectory(QAbsolutePositionWidget):
         painter.set_render_hint(QPainter.RenderHint.Antialiasing)
         painter.save()
 
-        # using the current saved raycast results
         start = QPoint(
             int(self.__white_ball.position_2d.x()),
             int(self.__white_ball.position_2d.y()),
         )
+
         position = QPoint(
             int(self.__raycast_result.position[0]),
             int(self.__raycast_result.position[1]),
         )
-        hit_ball = self.__raycast_result.ball
-        if hit_ball is None:
-            painter.restore()
-            painter.end()
-            super().paint_event(event)
-            return
-
-        target_position = np.array(
-            [
-                hit_ball.position_2d.x(),
-                hit_ball.position_2d.y(),
-            ]
-        )
-        hit_normal = target_position - self.__raycast_result.position
-        normal_length = np.linalg.norm(hit_normal)
-        if normal_length > 0:
-            hit_normal = hit_normal / normal_length
-
-        radius = self.__white_ball.radius_2d
-        contact_position = self.__raycast_result.position + hit_normal * radius
-        contact_point = QPoint(int(contact_position[0]), int(contact_position[1]))
 
         gradient = QLinearGradient(start, position)
         gradient.set_color_at(0, QColor(255, 255, 255, 0))
@@ -189,13 +231,38 @@ class QTrajectory(QAbsolutePositionWidget):
         painter.set_pen(QPen(gradient, 3))
         painter.draw_line(start, position)
 
-        painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
-        painter.set_brush(Qt.BrushStyle.NoBrush)
-        painter.draw_ellipse(position, int(radius), int(radius))
+        radius = self.__white_ball.radius_2d
+        hit_ball = self.__raycast_result.ball
 
-        painter.set_pen(Qt.PenStyle.NoPen)
-        painter.set_brush(QColor(255, 255, 255, 240))
-        painter.draw_ellipse(contact_point, 4, 4)
+        if hit_ball is not None:
+            target_position = np.array([
+                hit_ball.position_2d.x(),
+                hit_ball.position_2d.y(),
+            ])
+
+            hit_normal = target_position - self.__raycast_result.position
+            normal_length = np.linalg.norm(hit_normal)
+
+            if normal_length > 0:
+                hit_normal = hit_normal / normal_length
+
+            contact_position = self.__raycast_result.position + hit_normal * radius
+            contact_point = QPoint(int(contact_position[0]), int(contact_position[1]))
+
+            painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
+            painter.set_brush(Qt.BrushStyle.NoBrush)
+            painter.draw_ellipse(position, int(radius), int(radius))
+
+            painter.set_pen(Qt.PenStyle.NoPen)
+            painter.set_brush(QColor(255, 255, 255, 240))
+            painter.draw_ellipse(contact_point, 4, 4)
+
+        else:
+            # we hit a wall so draw a small circ;e at the contact point
+            painter.set_pen(Qt.PenStyle.NoPen)
+            painter.set_brush(QColor(255, 255, 255, 240))
+            painter.draw_ellipse(position, 4, 4)
+
         painter.restore()
         painter.end()
 

@@ -172,7 +172,7 @@ class QCue(QObject):
 
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
-        print(angle_degrees)
+ 
         self.rotation = QVector3D(0, angle_degrees, 15)
         self.__update_position()
         event.accept()
