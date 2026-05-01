@@ -49,12 +49,12 @@ class QMainPage(QPage):
 
         # designing the title widget
         self.__title_container = QWidget(self)
-        self.__title_container.object_name = "main_page_title"
         self.__title_layout = QVBoxLayout(self.__title_container)
         # adding the title image
         self.__title_label = QAspectRatioLabel(self.__title_container,":/main_logo")
+
         # assigning the parents
-        self.__title_layout.add_widget(self.__title_label,alignment=Qt.AlignmentFlag.AlignCenter)
+        self.__title_layout.add_widget(self.__title_label)
 
         # designing the buttons widget
         self.__buttons_container = QWidget(self)

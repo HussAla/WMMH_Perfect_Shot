@@ -1,70 +1,62 @@
-# this page shows the actual game 
+# this page shows the actual game
 # it only assembles each components together.
 
 # paths are relative to main.py
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtWidgets import QVBoxLayout, QWidget
-from widgets.objects.controller import QController
-from widgets.objects.game_overlay import QGameOverlay
-from engine.physics_objects import QCue
-from engine.player_profile import Profile, ProfileManager
+from engine.player_profile import ProfileManager
+from PySide6.QtCore import QMargins
+from PySide6.QtQuickWidgets import QQuickWidget
+from PySide6.QtWidgets import QVBoxLayout
 
 # widgets imports
-
-from widgets.components.game.pool_table import QPoolTable
-from widgets.components.profile_label import QProfileContainer
-from widgets.components.aspect_ratio_label import QAspectRatioWidget
+from widgets.objects.game_overlay import QGame
 from widgets.pages.abstract_page import QPage
 
 if TYPE_CHECKING:
     from main import QPageHandler
 
+
 class QGamePage(QPage):
     return_id = "main_page"
     page_id = "game_page"
 
-    def __init__(self, parent: 'QPageHandler'):
+    def __init__(self, parent: "QPageHandler"):
         super().__init__(parent)
         self.__profile_manager: ProfileManager
-    
+
     @override
     def _render_ui(self):
         # this renders only general components.
 
-        from __feature__ import snake_case, true_property # pyright: ignore
-        
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         self.__main_layout = QVBoxLayout(self)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        # GAME OVERLAY (3d)
+        self.__game_overlay = QGame(self)
+        self.__profile_container = self.__game_overlay.profile_container
+        # self.__controller = QController(self.__pool_container.pool_table)
 
-        self.__profile_container = QProfileContainer(self,None)
-        
-        # CONTROLS
-        self.__cue : QCue = QCue(self._parent)
-        self.__controller = QController(self,self.__cue)
-        self.__pool_label = QPoolTable(self, self.__controller)
-        
-    
-        
         # MAIN LAYOUT
-        self.__main_layout.add_widget(self.__profile_container)
-        self.__main_layout.add_widget(self.__pool_label)
+        self.__main_layout.add_widget(self.__game_overlay, 1)
 
-        # GAME OVERLAY (drawing)
-        self.__game_overlay = QGameOverlay(self)
-        
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass
-    
-    def init_game(self,pm: ProfileManager):
+
+    def init_game(self, pm: ProfileManager):
         self.__clear_game()
         self.__profile_manager = pm
         # TODO: update the UI's so that it matches the player's name.
 
         # creating the profile UI
         self.__profile_container.update_data(pm)
-        self.__main_layout.insert_widget(0,self.__profile_container)
+
+    @property
+    def quick_widget(self) -> QQuickWidget:
+        return self.__game_overlay.quick_widget
 
     @override
     def _handle_widgets(self):

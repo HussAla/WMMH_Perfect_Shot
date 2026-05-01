@@ -3,7 +3,8 @@
 __pycache__/
 *.py[cod]
 *$py.class
-
+codex-python-cleanup-backup/
+typings/
 # Compiled resources
 compiled_resource_rc.py
 

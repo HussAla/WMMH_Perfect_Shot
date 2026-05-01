@@ -2,7 +2,7 @@
 
 
 from typing import TYPE_CHECKING, override
-from PySide6.QtCore import Qt, Slot
+from PySide6.QtCore import QTimer, Qt, Slot
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
 # paths are relative to main.py
@@ -37,11 +37,11 @@ class QPlayerNamePage(QPage):
         # create first the profiles
         profile_manager: ProfileManager = self.create_profile_manager()
         
+        self.go_to_page_from_id("loading_page")
         game_page: QGamePage = self.get_page_from_id("game_page")
         
         game_page.init_game(profile_manager)
-        self.go_to_page_from_id("game_page")
-
+        QTimer.single_shot(1000,lambda: self.go_to_page_from_id("game_page"))
     def _render_ui(self):
         from __feature__ import snake_case, true_property # pyright: ignore
 
@@ -70,9 +70,9 @@ class QPlayerNamePage(QPage):
                        
         # handling the player names widget
         self.__player_name_container_layout.add_stretch(2)
-        self.__player_name_container_layout.add_widget(self.__player_1_label)
+        self.__player_name_container_layout.add_widget(self.__player_1_label,3)
         self.__player_name_container_layout.add_stretch(1)
-        self.__player_name_container_layout.add_widget(self.__player_2_label)
+        self.__player_name_container_layout.add_widget(self.__player_2_label,3)
         self.__player_name_container_layout.add_stretch(2)
         
         # adding player container parents

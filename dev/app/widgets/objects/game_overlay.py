@@ -1,59 +1,126 @@
-
-
 # PySide imports
-from typing import TYPE_CHECKING, override
-from PySide6.QtCore import QElapsedTimer, QEvent, QMargins, QPoint, QPointF, QSize, QSizeF, QTime, QTimer, Signal, Slot
-from PySide6.QtGui import QPaintEvent, QPainter, QPixmap, QTransform, Qt
-from typing_extensions import ReadOnly
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from typing import TYPE_CHECKING
 
-from numpy import pi, sin,cos
+from engine.physics_objects import QCamera
+from engine.player_profile import Profile
+
+# pyside 6
+from PySide6.QtCore import (
+    Property,
+    QMargins,
+    QObject,
+    Qt,
+    QUrl,
+)
+from PySide6.QtGui import QVector3D
+from PySide6.QtQuickWidgets import QQuickWidget
+from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
+from widgets.components.game.pool_table import QCentralWidget
+from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
+from widgets.components.profile_label import QProfileContainer
+from widgets.objects.ball import QBallGrabber, QBallHandler
+from widgets.objects.cue import QCue
+from widgets.objects.trajectory_handler import QTrajectory
 
-from widgets.objects.controller import QController
-from widgets.components.aspect_ratio_label import QAspectRatioLabel
-from widgets.components.absolute_position import QAbsolutePositionWidget
-from engine.player_profile import Profile
-from engine.physics_objects import QCue
 
-if TYPE_CHECKING:
-    from widgets.components.game.pool_table import QPoolTable
-
-class QGameOverlay(QAbsolutePositionWidget):
-    # the main drawing class
+class QGame(QWidget):
+    # the main 3d game
 
     def __init__(self, parent: QWidget):
-        from __feature__ import snake_case, true_property # pyright: ignore
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         super().__init__(parent)
-        self.relative_size = QSizeF(1.0,1.0) # make it take the whole screen
-        self.raise_()
-        self.raise_()
+        # creating game hierarchy
+        self.__quick_widget = None
+        self._create_game_hierarchy()
+        self.__render_ui()
 
+    def __render_ui(self):
+        print("Once the app closes, there will be tons of errors, ignore them.")
 
-        # create the objects
-        self.__cue = QCue(self)
-        
-        # TESTING
-        self.__timer = QTimer(self)
-        self.__timer.start(16)
-        self.__timer.timeout.connect(self.update_orientation)
+        self.__main_layout = QVBoxLayout(self)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__main_layout.spacing = 0
 
-        self.__cue.onOrientationChanged.connect(self.update)
-    def update_orientation(self):
-        self.__cue.set_orientation(self.__cue.orientation + 5)
+        # QUICK WIDGET
+        self.__quick_widget = QQuickWidget(self)
+        self.__quick_widget.root_context().set_context_property("backend", self)
+        self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
+        self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
+        self.__cue.root = self.__quick_widget.root_object()
+
+        # EVENT FILTERS
+        self.__quick_widget.install_event_filter(self.__cue)
+        self.__quick_widget.install_event_filter(self.__ball_grabber)
+
+        self.__quick_layout = QVBoxLayout(self.__quick_widget)
+        self.__quick_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__quick_layout.spacing = 0
+
+        self.__main_layout.add_widget(self.__quick_widget)
+
+        # CREATING THE WIDGETS
+        self.__profile_container = QProfileContainer(self, None)
+        self.__central_widget = QCentralWidget(self)
+        self.__last_widget_test = QWidget(self)
+        self.__last_widget_test.set_attribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground
+        )
+
+        self.__power_widget = self.__central_widget.power_widget
+        self.__cue.power_widget = self.power_widget
+        self.__cue.root = self.__quick_widget.root_object()
+
+        self.__trajectory_handler = QTrajectory(self)
+        self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
+        self.__trajectory_handler.raise_()
+
+        # GAME OVERLAY
+        self.__quick_layout.add_widget(self.__profile_container, 2)
+        self.__quick_layout.add_widget(self.__central_widget, 5)
+        self.__quick_layout.add_widget(self.__last_widget_test)
+
+    def _create_game_hierarchy(self):
+
+        self.__camera = QCamera(self)
+        self.__balls_handler = QBallHandler(self)
+        self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
+        self.__ball_grabber = QBallGrabber(self, self.__balls_handler.get_ball("white"))
+
+    def __update_trajectory_orientation(self, rotation: QVector3D):
+        self.__trajectory_handler.set_orientation(rotation.y())
 
     @property
+    def profile_container(self) -> QProfileContainer:
+        return self.__profile_container
+
+    @Property(QCue, constant=True)
     def cue(self) -> QCue:
-        # @read-only
         return self.__cue
 
-    @override
-    def paint_event(self, event: QPaintEvent):
-        painter = QPainter(self)
-        painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform,True)
-        # draw the cue
-        self.__cue.draw(painter)
+    @Property(QBallHandler, constant=True)
+    def balls_handler(self) -> QBallHandler:
+        return self.__balls_handler
 
-        return super().paint_event(event)
+    @Property(QCamera, constant=True)
+    def camera(self) -> QCamera:
+        return self.__camera
 
+    @property
+    def power_widget(self) -> QShootWidgetContainer:
+        return self.__power_widget
+
+    @power_widget.setter
+    def power_widget(self, value: QShootWidgetContainer):
+        self.__power_widget = value
+        self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
+
+    @property
+    def quick_widget(self) -> QQuickWidget:
+        return self.__quick_widget
+
+    @property
+    def quick_layout(self) -> QLayout:
+        return self.__quick_layout

@@ -1,0 +1,202 @@
+from typing import TYPE_CHECKING, override
+
+import numpy as np
+from PySide6.QtCore import QObject, QPoint, QRectF, QSizeF, Qt, Slot
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent, QPen
+from widgets.components.absolute_position import QAbsolutePositionWidget
+from widgets.objects.ball import QBall
+
+if TYPE_CHECKING:
+    from widgets.objects.game_overlay import QGame
+
+
+class RaycastResult(QObject):
+    def __init__(
+        self,
+        result: bool = False,
+        ball: QBall | None = None,
+        position: np.ndarray | None = None,
+        distance: float = np.inf,
+    ):
+        super().__init__()
+        self.__result = result
+        self.__ball = ball
+        self.__position = np.zeros(2) if position is None else position
+        self.__distance = distance
+
+    @property
+    def result(self) -> bool:
+        return self.__result
+
+    @property
+    def ball(self) -> QBall | None:
+        return self.__ball
+
+    @property
+    def position(self) -> np.ndarray:
+        return self.__position
+
+    @property
+    def distance(self) -> float:
+        return self.__distance
+
+
+class QTrajectory(QAbsolutePositionWidget):
+    def __init__(self, parent: "QGame"):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        super().__init__(parent)
+        self.__balls: list[QBall] = list(parent.balls_handler.get_all_balls())  # pyright: ignore
+        self.__white_ball: QBall = parent.balls_handler.get_ball("white")  # pyright: ignore
+        self.__is_visible = True
+        self.__cue_angle = 0.0
+        self.__raycast_result = RaycastResult()
+
+        self.__balls.remove(self.__white_ball)
+
+        # set the size
+        self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.relative_size = QSizeF(1.0, 1.0)
+
+    @property
+    def is_visible(self) -> bool:
+        return self.__is_visible
+
+    @is_visible.setter
+    def is_visible(self, value: bool):
+        self.__is_visible = value
+
+    @property
+    def table_dimensions_2d(self) -> QRectF:
+        parent = self.parent()
+        if parent is None or not parent.quick_widget:
+            return QRectF()
+
+        view = parent.quick_widget.root_object().find_child(QObject, "game_view_3d")
+        if view is None:
+            return QRectF()
+
+        dimensions = view.property("table_dimensions_2d")
+        return dimensions if isinstance(dimensions, QRectF) else QRectF()
+
+    def raycast(self) -> RaycastResult:
+        # function that returns the first intersection
+        # this function can be heavy, it must therefore be optimized.
+        #
+        # The idea of keeping the distances in squares was from Chat GPT 5.5;
+
+        white_ball_pos = np.array(
+            [self.__white_ball.position_2d.x(), self.__white_ball.position_2d.y()]
+        )
+        # start by converting QPointF to np array
+        positions = np.array(
+            [[ball.position_2d.x(), ball.position_2d.y()] for ball in self.__balls]
+        )
+        if positions.size == 0:
+            return RaycastResult()
+
+        radius = self.__white_ball.radius_2d
+        if radius <= 0:
+            return RaycastResult()
+
+        direction = np.array([np.cos(self.__cue_angle), np.sin(self.__cue_angle)])
+        to_balls = positions - white_ball_pos
+        projected_distances = (
+            to_balls @ direction
+        )  # projection orthogonal, la norme n'est pas necessaire puisqu'elle est normalisee
+        center_distances_squared = np.sum(to_balls * to_balls, axis=1)
+        perpendicular_distances_squared = (
+            center_distances_squared - projected_distances * projected_distances
+        )
+
+        collision_radius = radius * 2
+        valid_hits = (projected_distances > 0) & (
+            perpendicular_distances_squared <= collision_radius * collision_radius
+        )
+        if not np.any(valid_hits):
+            return RaycastResult()
+
+        contact_offsets = np.sqrt(
+            np.maximum(
+                0, collision_radius * collision_radius - perpendicular_distances_squared
+            )
+        )
+        hit_distances = projected_distances - contact_offsets
+        hit_distances = np.where(valid_hits, hit_distances, np.inf)
+        hit_index = int(np.argmin(hit_distances))
+        hit_distance = float(hit_distances[hit_index])
+        hit_position = white_ball_pos + direction * hit_distance
+
+        return RaycastResult(
+            True,
+            self.__balls[hit_index],
+            hit_position,
+            hit_distance,
+        )
+
+    @Slot(float)
+    def set_orientation(self, angle_deg: float):
+        self.__cue_angle = np.radians(180 - angle_deg)
+        self.__raycast_result = self.raycast()
+        self.update()
+
+    @override
+    def paint_event(self, event: QPaintEvent):
+        if not self.__raycast_result.result:
+            super().paint_event(event)
+            return
+
+        painter = QPainter(self)
+        painter.set_render_hint(QPainter.RenderHint.Antialiasing)
+        painter.save()
+
+        # using the current saved raycast results
+        start = QPoint(
+            int(self.__white_ball.position_2d.x()),
+            int(self.__white_ball.position_2d.y()),
+        )
+        position = QPoint(
+            int(self.__raycast_result.position[0]),
+            int(self.__raycast_result.position[1]),
+        )
+        hit_ball = self.__raycast_result.ball
+        if hit_ball is None:
+            painter.restore()
+            painter.end()
+            super().paint_event(event)
+            return
+
+        target_position = np.array(
+            [
+                hit_ball.position_2d.x(),
+                hit_ball.position_2d.y(),
+            ]
+        )
+        hit_normal = target_position - self.__raycast_result.position
+        normal_length = np.linalg.norm(hit_normal)
+        if normal_length > 0:
+            hit_normal = hit_normal / normal_length
+
+        radius = self.__white_ball.radius_2d
+        contact_position = self.__raycast_result.position + hit_normal * radius
+        contact_point = QPoint(int(contact_position[0]), int(contact_position[1]))
+
+        gradient = QLinearGradient(start, position)
+        gradient.set_color_at(0, QColor(255, 255, 255, 0))
+        gradient.set_color_at(1, QColor(255, 255, 255, 230))
+
+        painter.set_pen(QPen(gradient, 3))
+        painter.draw_line(start, position)
+
+        painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
+        painter.set_brush(Qt.BrushStyle.NoBrush)
+        painter.draw_ellipse(position, int(radius), int(radius))
+
+        painter.set_pen(Qt.PenStyle.NoPen)
+        painter.set_brush(QColor(255, 255, 255, 240))
+        painter.draw_ellipse(contact_point, 4, 4)
+        painter.restore()
+        painter.end()
+
+        super().paint_event(event)

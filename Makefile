@@ -6,6 +6,11 @@ resources: ./dev/app/resource/compiled_resource_rc.py
 	pyside6-rcc ./dev/app/resource/resource_rc.qrc \
 		-o ./dev/app/resource/compiled_resource_rc.py
 
+genpyi:
+	python -m PySide6.support.generate_pyi all \
+		--feature snake_case true_property \
+		--outpath ./typings/PySide6
+
 clean:
 	rm -rf ./dev/app/resource/compiled_resource_rc.py
 

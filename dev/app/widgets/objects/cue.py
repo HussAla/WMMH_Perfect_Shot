@@ -1,0 +1,179 @@
+from typing import TYPE_CHECKING, cast, override
+
+from numpy import arctan2, cos, degrees, radians, sign, sin
+from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
+from PySide6.QtGui import QCursor, QVector2D, QVector3D
+from PySide6.QtQuick import QQuickItem
+from widgets.components.game.shoot_widget import QShootWidgetContainer
+
+if TYPE_CHECKING:
+    from widgets.objects.ball import QBall
+    from widgets.objects.game_overlay import QGame
+
+
+def from_3d_to_2d(vec3d: QVector3D) -> QVector2D:
+    return QVector2D(vec3d.x(), vec3d.y())
+
+
+class QCue(QObject):
+    onPositionChanged: Signal = Signal(QVector3D)
+    onRotationChanged: Signal = Signal(QVector3D)
+    onCueShoot: Signal = Signal(float)
+    onVisualChanged: Signal = Signal(bool)
+
+    MAX_MARGIN = 0.3
+    Y_AXIS = 1.27255
+
+    # the 3d implementation of the cue
+    def __init__(
+        self,
+        parent: "QGame",
+        white_ball: "QBall",
+    ):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        super().__init__(parent)
+        self.__angle = 0
+        self.__delta_angle = 0.0
+        self.__rotation = QVector3D(0, 0, 0)
+        self.__is_mouse_held = False
+        self.__white_ball = white_ball
+        self.position = QVector3D(
+            white_ball.position.x(), white_ball.position.y(), white_ball.position.z()
+        )
+        self.__radius = 0.0
+        self.__is_visible = True
+        self.__root = None
+        self.__power_widget = None
+
+    @Property(bool, notify=onVisualChanged)
+    def visible(self) -> bool:
+        return self.__is_visible
+
+    @visible.setter
+    def visible(self, value: bool):
+        self.__is_visible = value
+        self.onVisualChanged.emit(value)
+
+    @property
+    def power_widget(self) -> QShootWidgetContainer:
+        return self.__power_widget
+
+    @power_widget.setter
+    def power_widget(self, value: QShootWidgetContainer) -> None:
+        self.__power_widget = value
+        self.__power_widget.onPowerChanged.connect(self.__update_position)
+        self.__power_widget.onHandleShoot.connect(self.onCueShoot)
+
+    @property
+    def root(self) -> QQuickItem | None:
+        return self.__root
+
+    @root.setter
+    def root(self, value: QQuickItem) -> None:
+        self.__root = value
+
+    @property
+    def radius(self):
+        if not self.__root:
+            return 0.0
+        if self.__radius is None or self.__radius == 0.0:
+            self.__radius = self.__root.find_child(QObject, "white").property("radius")
+        return self.__radius
+
+    @property
+    def position_2d(self) -> QPointF | None:
+        if self.__root is None:
+            return None
+
+        view_3d = self.__root.find_child(QObject, "game_view_3d")
+        if view_3d is None:
+            return None
+
+        return view_3d.property("whiteBallScreenPosition")  # pyright: ignore
+
+    @Slot()
+    def __update_position(self):
+        if not self.__power_widget:
+            return
+        angle_degrees = self.rotation.y()  # pyright: ignore
+        amplitude = self.radius + self.MAX_MARGIN * self.__power_widget.power
+        self.position = self.__white_ball.position + QVector3D(
+            cos(radians(-angle_degrees)) * amplitude,
+            0,
+            sin(radians(-angle_degrees)) * amplitude,
+        )
+
+    @property
+    def cursor_position_2d(self) -> QPointF:
+        parent = cast("QGame", self.parent())
+        return QPointF(parent.map_from_global(QCursor.pos()))
+
+    @Property(QVector3D, notify=onRotationChanged)
+    def rotation(self):  # pyright: ignore
+        return self.__rotation
+
+    @rotation.setter
+    def rotation(self, value: QVector3D):
+        self.__rotation = value
+        self.onRotationChanged.emit(value)
+
+    @Property(QVector3D, notify=onPositionChanged)
+    def position(self):  # pyright: ignore
+        return self.__position
+
+    @position.setter
+    def position(self, value: QVector3D):
+        self.__position = value
+        self.onPositionChanged.emit(value)
+
+    @override
+    def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
+        result = False
+        parent = cast("QGame", self.parent())
+        event.set_accepted(False)
+        if watched is not parent.quick_widget or not self.visible:
+            return result
+
+        event_type = event.type()
+        ball_position = self.position_2d
+        if ball_position is None:
+            return result
+
+        if event_type == QEvent.Type.MouseButtonPress:
+            self.__is_mouse_held = True
+            self.__delta_angle = 0.0
+            # deactivate camera rotation
+            self.parent().camera
+            initial_vec = QVector2D(self.cursor_position_2d - ball_position)
+            if initial_vec.length() == 0.0:
+                return result
+
+            self.__initial_direction = initial_vec
+
+        elif event_type == QEvent.Type.MouseButtonRelease:
+            if self.__is_mouse_held:
+                self.__angle += self.__delta_angle
+                self.__delta_angle = 0.0
+                self.__is_mouse_held = False
+            return result
+
+        if event_type != QEvent.Type.MouseMove or not self.__is_mouse_held:
+            return result
+        current_vec = QVector2D(self.cursor_position_2d - ball_position)
+
+        if current_vec.length() == 0.0 or self.__initial_direction.length() == 0.0:
+            return result
+
+        # take the angle
+        a1 = arctan2(self.__initial_direction.y(), self.__initial_direction.x())
+        a2 = arctan2(current_vec.y(), current_vec.x())
+        delta = a2 - a1
+
+        self.__delta_angle = cast(float, delta)
+        angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
+        print(angle_degrees)
+        self.rotation = QVector3D(0, angle_degrees, 15)
+        self.__update_position()
+        event.accept()
+        return True
