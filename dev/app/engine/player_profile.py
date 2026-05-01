@@ -14,6 +14,7 @@ class Profile:
         self._games_lost : int = 0
         self._games_won : int = 0
         self._games_played : int = 0
+        self._assigned_ball : str = ""
 
     @property
     def name(self):
@@ -23,6 +24,10 @@ class Profile:
     def money(self):
         return self._money
     
+    @money.setter
+    def money(self, amount: int):
+        self._money = amount
+    
     @property
     def games_played(self):
         return self._games_played
@@ -31,13 +36,21 @@ class Profile:
     def games_won(self):
         return self._games_won
     
+    @property
+    def assigned_ball(self) -> str:
+        return self._assigned_ball
+    
+    @assigned_ball.setter
+    def assigned_ball(self, ball_group : str) -> None:
+        self._assigned_ball = ball_group
+    
     def increment_games_won(self) -> None:
         self._games_won += 1
         self._games_played += 1
 
     def increment_games_lost(self) -> None:
         self._games_lost += 1
-        self._games_played += 1
+        self._games_played += 1    
     
     def to_dict(self) -> dict:
         profile_dict = {

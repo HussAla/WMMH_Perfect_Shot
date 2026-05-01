@@ -81,8 +81,8 @@ class Game:
         self._is_paused : bool = False
         self._profiles_manager : ProfileManager = profile_manager
         self._save_manager : SaveManager = save_manager
-        self._bet : float = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
-        self._rule_set : RuleSet = rule_set
+        self._bet : int = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
+        # self._rule_set : RuleSet = rule_set
         self._all_collisions : list[Collision] = []
         self._is_simulating : bool = False
 
