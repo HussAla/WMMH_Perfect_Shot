@@ -1,8 +1,11 @@
 import numpy as np
 from physics_objects import Ball, Cue
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pool_table import WallSegment
 
 class Collision: 
-    from pool_table import WallSegment
     def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
         self._other_object = other_object
@@ -32,7 +35,7 @@ class Collision:
 
 
     @staticmethod
-    def find_toi_ball_wall(ball: Ball, wall : WallSegment) -> float:
+    def find_toi_ball_wall(ball: Ball, wall : "WallSegment") -> float:
         n = wall.normal
         distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
         velocity_n = np.dot(ball.velocity, n)
@@ -88,7 +91,7 @@ class Collision:
 
     def handle_ball_wall(self) -> None:
         ball = self._ball
-        wall = self._other_object
+        wall : "WallSegment" = self._other_object
         n = wall.normal
         
         self._position = ball.position - (n * Ball.BALL_RADIUS)

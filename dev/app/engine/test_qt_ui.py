@@ -118,16 +118,7 @@ class PoolCanvas(QFrame):
             r = ball.BALL_RADIUS * self.scale
             
             # Base color
-            if ball.number == 0:
-                base_color = QColor("#ffffff")
-            elif ball.number == 1:
-                base_color = QColor("#f1c40f") # Yellow
-            elif ball.number == 2:
-                base_color = QColor("#e74c3c") # Red
-            elif ball.number == 3:
-                base_color = QColor("#3498db") # Blue
-            else:
-                base_color = QColor("#9b59b6") # Purple
+            base_color = QColor("white")
                 
             painter.setBrush(base_color)
             painter.setPen(QPen(QColor("#2c3e50"), 1))
@@ -223,11 +214,11 @@ class MainWindow(QMainWindow):
 
     def setup_balls(self):
         # Cue Ball (White)
-        self.cue_ball = Ball(0, np.array([0.5, 0.525]))
+        self.cue_ball = Ball(np.array([0.5, 0.525]))
         # Target Balls (At least 3 balls total requested)
-        self.target_1 = Ball(1, np.array([1.5, 0.525]))
-        self.target_2 = Ball(2, np.array([1.55, 0.49]))
-        self.target_3 = Ball(3, np.array([1.55, 0.56]))
+        self.target_1 = Ball(np.array([1.5, 0.525]))
+        self.target_2 = Ball(np.array([1.55, 0.49]))
+        self.target_3 = Ball(np.array([1.55, 0.56]))
         
         self.table._balls = [self.cue_ball, self.target_1, self.target_2, self.target_3]
 

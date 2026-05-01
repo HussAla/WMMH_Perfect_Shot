@@ -62,7 +62,7 @@ class WallSegment:
         # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
         t = np.clip(t, 0, 1)
         closest_point = self._p1 + t * segment_vector
-        distance = np.linalg.norm(point - closest_point)
+        distance = float(np.linalg.norm(point - closest_point))
         return distance
     
     def to_dict(self):
@@ -145,7 +145,7 @@ class Table:
                     ball.is_moving = False
                 elif speed < Ball.LIMIT:
                     ball.velocity = np.zeros(2)
-                    ball.is_moving = omega > STOP_W
+                    ball.is_moving = bool(omega > STOP_W)
                 else:
                     ball.is_moving = True
 

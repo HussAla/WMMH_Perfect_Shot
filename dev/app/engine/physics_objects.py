@@ -68,7 +68,7 @@ class BallStyle:
 
 
 class Ball(QObject):
-    onPositionChanged : Signal = Signal()
+    onPositionChanged : Signal = Signal(np.ndarray)
     MASS : float = 0.165
     BALL_RADIUS : float = 0.0285
     RESTITUTION_BALL : float = 0.95 # how much kinetic energy is preserved in a collision 
@@ -82,6 +82,7 @@ class Ball(QObject):
     MAX_SHOT_SPEED : float = 5.0 # m/s
 
     def __init__(self, ball_position) -> None:
+        super().__init__()
         self._position : np.ndarray = ball_position
         self._velocity : np.ndarray = np.zeros(2)
         self._angular_velocity : np.ndarray = np.zeros(3) # [wx, wy, wz] in rad/s
