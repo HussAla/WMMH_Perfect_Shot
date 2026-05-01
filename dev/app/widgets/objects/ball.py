@@ -62,7 +62,7 @@ class QBall(QObject):
         self._radius_2d = 0.0
         self._rotation = QVector3D(0, 0, 0)
         self._ball_style = ball_style
-        self._ball = Ball(position, ball_style)
+        self._ball = Ball(position)
 
     @property
     def ball_style(self) -> BallStyle:

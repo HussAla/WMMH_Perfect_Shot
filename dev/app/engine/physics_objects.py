@@ -1,7 +1,7 @@
 from enum import Enum, auto
 import numpy as np
 from PySide6.QtGui import QPixmap, QQuaternion, QVector3D
-from PySide6.QtCore import Signal, QObject
+from PySide6.QtCore import Signal, QObject, Property
 
 from shibokensupport import feature # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -26,7 +26,7 @@ class BallStyle:
     PADDING_Y: int = 23
 
 
-    def __init__(self,ball_color: BallColor,is_striped: bool,sprite_sheet: QPixmap) -> None:
+    def __init__(self,ball_color: BallColor,is_striped: bool,sprite_sheet: QPixmap = None) -> None:
         super().__init__()
         
 
