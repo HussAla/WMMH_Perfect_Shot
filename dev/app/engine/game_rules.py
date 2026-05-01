@@ -40,7 +40,7 @@ class RuleSet:
         # >>> if 4 balls (minimum) collide with wall OR one ball pocketed AND cue ball not pocketed, legal.
         # >>> if less than 4 balls hit walls or triangle not hit OR 8 ball pocketed, illegal.
         # >>> if 8 ball pocketed, player is entitled for a rerack
-        pass
+        return True
 
 
 

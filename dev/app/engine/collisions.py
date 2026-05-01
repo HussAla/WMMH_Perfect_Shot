@@ -2,9 +2,10 @@ import numpy as np
 from physics_objects import Ball, Cue
 
 class Collision: 
-    def __init__(self, ball : Ball, other_object : object, toi: float = 0.0) -> None:
+    from pool_table import WallSegment
+    def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
-        self._other_object : object = other_object
+        self._other_object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
         self._orientation : np.ndarray = np.zeros(2) # normal of trajectory, direction after impact
         self._time_of_collision : float = 0.0 # in ms (time elapsed since start of the game)
@@ -31,7 +32,7 @@ class Collision:
 
 
     @staticmethod
-    def find_toi_ball_wall(ball: Ball, wall) -> float:
+    def find_toi_ball_wall(ball: Ball, wall : WallSegment) -> float:
         n = wall.normal
         distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
         velocity_n = np.dot(ball.velocity, n)
@@ -50,7 +51,9 @@ class Collision:
 
 
     def handle_ball_ball(self) -> None:
-        b1, b2 = self._ball, self._other_object
+        b1 = self._ball
+        b2 : Ball = self._other_object
+
         n = b2.position - b1.position
         distance = np.linalg.norm(n)
         if distance < Ball.LIMIT:

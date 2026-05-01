@@ -1,5 +1,7 @@
 from enum import Enum, auto
+import numpy as np
 from PySide6.QtGui import QPixmap, QQuaternion, QVector3D
+from PySide6.QtCore import Signal, QObject
 
 from shibokensupport import feature # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -65,7 +67,8 @@ class BallStyle:
 
 
 
-class Ball:
+class Ball(QObject):
+    onPositionChanged : Signal = Signal()
     MASS : float = 0.165
     BALL_RADIUS : float = 0.0285
     RESTITUTION_BALL : float = 0.95 # how much kinetic energy is preserved in a collision 
@@ -78,8 +81,7 @@ class Ball:
     LIMIT : float = 1e-5 # small value close to 0 -> 0 slip = just rolling, no sliding / speed close to 0 = stop moving (no vibrating)
     MAX_SHOT_SPEED : float = 5.0 # m/s
 
-    def __init__(self, number, ball_position) -> None:
-        self._number: int = number 
+    def __init__(self, ball_position) -> None:
         self._position : np.ndarray = ball_position
         self._velocity : np.ndarray = np.zeros(2)
         self._angular_velocity : np.ndarray = np.zeros(3) # [wx, wy, wz] in rad/s
@@ -88,88 +90,6 @@ class Ball:
         self._is_draggable : bool = False
         self._is_moving : bool = False
         self._orientation : QQuaternion = QQuaternion()
-
-    @property
-    def number(self) -> int:
-        return (
-            self.ball_color.value
-            - 1
-            + (8 if self.__is_striped else 0)
-            - (1 if self.ball_color == BallColor.EMPTY else 0)
-        )
-
-    # read-only
-    @property
-    def slot_pixmap(self) -> QPixmap:
-        # it should return a pixmap of its corresponding slot image
-        row = self.number // 4  # the row of the sprite-sheet, from 0-3
-        column = self.number % 4  # the current column ranging from 0-3
-
-        # I know it is over complicated due to it having an asymetrical padding
-        X = (
-            column * BallStyle.SLOT_WIDTH
-            + floor(column / 2) * BallStyle.PADDING_1
-            + round(column / 3) * BallStyle.PADDING_2
-        )
-        Y = row * BallStyle.SLOT_HEIGHT + BallStyle.PADDING_Y * row
-
-        return self.__SPRITE_SHEET.copy(
-            X, Y, BallStyle.SLOT_WIDTH, BallStyle.SLOT_HEIGHT
-        )
-
-
-class QCamera(QObject):
-    onPositionChanged: Signal = Signal(QVector3D)
-    onRotationChanged: Signal = Signal(QVector3D)
-
-    def __init__(self, parent: "QGame"):
-        from __feature__ import snake_case, true_property  # pyright: ignore
-
-        super().__init__(parent)
-        # initial transforms
-        self.__position = QVector3D(0, 2.5, 0)
-        self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
-
-    @Property(QVector3D, notify=onRotationChanged)
-    def rotation(self) -> QVector3D:  # pyright: ignore
-        return self.__rotation
-
-    @rotation.setter
-    def rotation(self, value: QVector3D) -> None:
-        if self.__rotation == value:
-            return
-        self.__rotation = value
-        self.onRotationChanged.emit(value)
-
-    @Property(QVector3D, notify=onPositionChanged)
-    def position(self) -> QVector3D:  # pyright: ignore
-        return self.__position
-
-    @position.setter
-    def position(self, value: QVector3D) -> None:
-        if self.__position == value:
-            return
-
-        self.__position = value
-        self.onPositionChanged.emit(value)
-
-class Ball(QObject):
-    onPositionChanged: Signal = Signal()
-    MASS: Final[float] = 0.165
-    BALL_RADIUS: Final[float] = 0.057
-
-    def __init__(self, ball_position, ball_style: BallStyle):
-        self._position: np.ndarray = ball_position
-        self._velocity: np.ndarray = np.zeros(2)
-        self._angular_velocity: np.ndarray = np.zeros(2)
-        self._hit_offset: float = 0.0
-        self._is_pocketed: bool = False
-        self._is_draggable: bool = False
-        self._ball_style = ball_style
-
-    @property
-    def ball_color(self) -> BallColor:
-        return self._ball_style.ball_color
 
     @property
     def position(self) -> np.ndarray:
@@ -203,14 +123,6 @@ class Ball(QObject):
     @spin.setter
     def spin(self, spin : float) -> None:
         self._spin = spin
-
-    @property
-    def inertia(self) -> float:
-        self._inertia = 0.4 * self.MASS * self.BALL_RADIUS**2
-
-    @property
-    def state(self, state : np.ndarray) -> float:
-        self._state = state
     
     @property
     def is_pocketed(self) -> bool:
@@ -332,7 +244,6 @@ class Ball(QObject):
             angle = np.degrees(omega_mag * dt)
             delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
             self._orientation = delta_rot * self._orientation
-
     def _rk4_step(self, dt: float) -> None:
         state = self.get_state()
         k1 = self._derivative(state)
@@ -367,7 +278,6 @@ class Ball(QObject):
 
     def to_dict(self) -> dict:
         return {
-            "number" : self.number,
             "position" : self.position.tolist(),
             "velocity" : self.velocity.tolist(),
             "angular_velocity" : self.angular_velocity.tolist(),
@@ -380,7 +290,7 @@ class Ball(QObject):
     
     @classmethod
     def from_dict(cls, data : dict) -> 'Ball':
-        new_ball = cls(data["number"], np.array(data["position"]))
+        new_ball = cls(np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
         new_ball._hit_offset = data.get("spin", 0.0)
@@ -391,6 +301,45 @@ class Ball(QObject):
         new_ball._orientation = QQuaternion(quaternion[0], quaternion[1], quaternion[2], quaternion[3])
 
         return new_ball
+
+
+class QCamera(QObject):
+    onPositionChanged: Signal = Signal(QVector3D)
+    onRotationChanged: Signal = Signal(QVector3D)
+
+    def __init__(self, parent):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        super().__init__(parent)
+        # initial transforms
+        self.__position = QVector3D(0, 2.5, 0)
+        self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
+
+    @Property(QVector3D, notify=onRotationChanged)
+    def rotation(self) -> QVector3D:  # pyright: ignore
+        return self.__rotation
+
+    @rotation.setter
+    def rotation(self, value: QVector3D) -> None:
+        if self.__rotation == value:
+            return
+        self.__rotation = value
+        self.onRotationChanged.emit(value)
+
+    @Property(QVector3D, notify=onPositionChanged)
+    def position(self) -> QVector3D:  # pyright: ignore
+        return self.__position
+
+    @position.setter
+    def position(self, value: QVector3D) -> None:
+        if self.__position == value:
+            return
+
+        self.__position = value
+        self.onPositionChanged.emit(value)
+
+
+
 
 
 class Cue: 
