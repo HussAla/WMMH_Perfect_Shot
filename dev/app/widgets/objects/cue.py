@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, cast, override
 
+from engine.physics_objects import Cue
 from numpy import arctan2, cos, degrees, radians, sign, sin
 from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QVector2D, QVector3D
@@ -18,6 +19,7 @@ def from_3d_to_2d(vec3d: QVector3D) -> QVector2D:
 class QCue(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
+    on2dRotationChanged: Signal = Signal(float)
     onCueShoot: Signal = Signal(float)
     onVisualChanged: Signal = Signal(bool)
 
@@ -44,7 +46,14 @@ class QCue(QObject):
         self.__radius = 0.0
         self.__is_visible = True
         self.__root = None
+        self.__cue = Cue()
         self.__power_widget = None
+
+        self.on2dRotationChanged.connect(self.__cue.set_orientation)
+
+    @property
+    def cue_object(self) -> Cue:
+        return self.__cue
 
     @Property(bool, notify=onVisualChanged)
     def visible(self) -> bool:
@@ -117,6 +126,7 @@ class QCue(QObject):
     def rotation(self, value: QVector3D):
         self.__rotation = value
         self.onRotationChanged.emit(value)
+        self.on2dRotationChanged.emit(value.y())
 
     @Property(QVector3D, notify=onPositionChanged)
     def position(self):  # pyright: ignore
@@ -172,7 +182,7 @@ class QCue(QObject):
 
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
- 
+
         self.rotation = QVector3D(0, angle_degrees, 15)
         self.__update_position()
         event.accept()

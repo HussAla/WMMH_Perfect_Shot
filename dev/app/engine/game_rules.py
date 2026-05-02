@@ -1,5 +1,5 @@
-from player_profile import Profile
-from pool_table import Table, Ball
+from engine.player_profile import Profile
+from engine.pool_table import Table, Ball
 
 
 class RuleSet:

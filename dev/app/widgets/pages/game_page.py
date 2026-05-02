@@ -5,12 +5,17 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from engine.player_profile import ProfileManager
-from PySide6.QtCore import QMargins
-from PySide6.QtQuickWidgets import QQuickWidget
-from PySide6.QtWidgets import QVBoxLayout
+# game physics imports
+import numpy as np
+from engine.game import Game, SaveManager
+from engine.game_rules import RuleSet
+from engine.player_profile import Profile, ProfileManager
 
 # widgets imports
+from engine.pool_table import Table
+from PySide6.QtCore import QMargins, QTimer, Slot
+from PySide6.QtQuickWidgets import QQuickWidget
+from PySide6.QtWidgets import QVBoxLayout
 from widgets.objects.game_overlay import QGame
 from widgets.pages.abstract_page import QPage
 
@@ -23,10 +28,11 @@ class QGamePage(QPage):
     page_id = "game_page"
 
     def __init__(self, parent: "QPageHandler"):
-        super().__init__(parent)
-        self.__profile_manager: ProfileManager
+        self.__save_manager = SaveManager()
+        self.__profile_manager = ProfileManager()
 
-    @override
+        super().__init__(parent)
+
     def _render_ui(self):
         # this renders only general components.
 
@@ -38,21 +44,80 @@ class QGamePage(QPage):
         self.__game_overlay = QGame(self)
         self.__profile_container = self.__game_overlay.profile_container
         # self.__controller = QController(self.__pool_container.pool_table)
-
+        self.prepare_game(self.__game_overlay)
         # MAIN LAYOUT
         self.__main_layout.add_widget(self.__game_overlay, 1)
+
+    @Slot()
+    def update_table_size(self):
+        self.__table.set_world_bounds(
+            Table.DEFAULT_WORLD_MIN_X,
+            Table.DEFAULT_WORLD_MAX_X,
+            Table.DEFAULT_WORLD_MIN_Z,
+            Table.DEFAULT_WORLD_MAX_Z,
+        )
+
+    def prepare_game(self, game_overlay: QGame):
+        # called only once, this function prepares the game's physics
+        self.__timer = QTimer(self)
+
+        self.__table = Table()
+        self.__table.balls = [
+            ball.ball_object
+            for ball in self.__game_overlay.balls_handler.get_all_balls()
+        ]
+        self.update_table_size()
+        self.__game_overlay.onResized.connect(self.update_table_size)
+
+        print(self.profile_manager)
+        self.__rule_set: RuleSet = RuleSet(
+            [self.profile_manager.player_1, self.profile_manager.player_2], self.__table
+        )
+        self._game: Game = Game(
+            self.profile_manager,
+            self.save_manager,
+            self.__rule_set,
+            self.__table,
+            game_overlay,
+        )
+        self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
+        self.__timer.timeout.connect(lambda: self._game.update(0.016))
+        self.__timer.start(16)  # 60 fps
+
+    @Slot(float)
+    def __take_shot(self, power: float):
+        cue = self.__game_overlay.cue.cue_object
+        angle = float(np.arctan2(cue.orientation[1], cue.orientation[0]))
+        white_ball = self.__game_overlay.balls_handler.get_ball("white").ball_object
+        self._game.take_shot(white_ball, power, angle, cue.hit_offset)
 
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass
 
-    def init_game(self, pm: ProfileManager):
-        self.__clear_game()
-        self.__profile_manager = pm
-        # TODO: update the UI's so that it matches the player's name.
+    @property
+    def profile_manager(self) -> ProfileManager:
+        return self.__profile_manager
 
-        # creating the profile UI
-        self.__profile_container.update_data(pm)
+    @property
+    def save_manager(self) -> SaveManager:
+        return self.__save_manager
+
+    def init_game(self, player_1: Profile, player_2: Profile):
+        # called each time a new game starts
+        self.__clear_game()
+        # TODO: update the UI's so that it matches the player's name.
+        # add the current players into the profile manager
+        self.__profile_manager.player_1 = player_1
+        self.__profile_manager.player_2 = player_2
+
+        # TODO: verify if the name is already taken
+
+        self.__profile_manager.add_profile(player_1)
+        self.__profile_manager.add_profile(player_2)
+
+        # updating the profile container with the new data
+        self.__profile_container.update_data(self.__profile_manager)
 
     @property
     def quick_widget(self) -> QQuickWidget:
@@ -61,3 +126,6 @@ class QGamePage(QPage):
     @override
     def _handle_widgets(self):
         pass
+
+    def update_physics(self):
+        self._game.update(0.016)

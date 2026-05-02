@@ -1,5 +1,5 @@
 # PySide imports
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from engine.physics_objects import QCamera
 from engine.player_profile import Profile
@@ -11,6 +11,7 @@ from PySide6.QtCore import (
     QObject,
     Qt,
     QUrl,
+    Signal,
 )
 from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
@@ -20,6 +21,7 @@ from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
 from widgets.components.profile_label import QProfileContainer
+from widgets.components.spin_ball import QSpinBall
 from widgets.objects.ball import QBallGrabber, QBallHandler
 from widgets.objects.cue import QCue
 from widgets.objects.trajectory_handler import QTrajectory
@@ -27,6 +29,7 @@ from widgets.objects.trajectory_handler import QTrajectory
 
 class QGame(QWidget):
     # the main 3d game
+    onResized: Signal = Signal()
 
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -82,6 +85,11 @@ class QGame(QWidget):
         self.__quick_layout.add_widget(self.__central_widget, 5)
         self.__quick_layout.add_widget(self.__last_widget_test)
 
+        # connecting slots
+        self.spin_ball.onCursorPositionChanged.connect(
+            self.__cue.cue_object.set_spin_position
+        )
+
     def _create_game_hierarchy(self):
 
         self.__camera = QCamera(self)
@@ -91,6 +99,14 @@ class QGame(QWidget):
 
     def __update_trajectory_orientation(self, rotation: QVector3D):
         self.__trajectory_handler.set_orientation(rotation.y())
+
+    @property
+    def trajectory(self) -> QTrajectory:
+        return self.__trajectory_handler
+
+    @property
+    def spin_ball(self) -> QSpinBall:
+        return self.__central_widget.spin
 
     @property
     def profile_container(self) -> QProfileContainer:
@@ -118,9 +134,14 @@ class QGame(QWidget):
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
 
     @property
-    def quick_widget(self) -> QQuickWidget:
+    def quick_widget(self) -> QQuickWidget | None:
         return self.__quick_widget
 
     @property
     def quick_layout(self) -> QLayout:
         return self.__quick_layout
+
+    @override
+    def resize_event(self, event):
+        super().resize_event(event)
+        self.onResized.emit()

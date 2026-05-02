@@ -1,9 +1,9 @@
 import numpy as np
-from physics_objects import Ball, Cue
+from engine.physics_objects import Ball, Cue
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from pool_table import WallSegment
+    from engine.pool_table import WallSegment
 
 class Collision: 
     def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
@@ -46,7 +46,7 @@ class Collision:
 
 
     def handle_collision(self) -> None:
-        from pool_table import WallSegment
+        from engine.pool_table import WallSegment
         if isinstance(self._other_object, Ball): # Ball-Ball
             self.handle_ball_ball()
         elif isinstance(self._other_object, WallSegment): # Ball-Wall

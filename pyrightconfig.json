@@ -1,5 +1,9 @@
 {
   "include": ["dev/app"],
+  "exclude": [
+    "**/__pycache__",
+    "dev/app/resource/compiled_resource_rc.py"
+  ],
   "stubPath": "typings",
   "executionEnvironments": [
     {

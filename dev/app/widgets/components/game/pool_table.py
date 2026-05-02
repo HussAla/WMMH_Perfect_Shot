@@ -31,3 +31,7 @@ class QCentralWidget(QWidget):
     @property
     def power_widget(self):
         return self.__shoot_widget
+    
+    @property
+    def spin(self) -> QSpinBall:
+        return self.__spin_ball.spin_ball

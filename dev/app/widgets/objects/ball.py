@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, cast, override
 
 from engine.physics_objects import Ball, BallColor, BallStyle
-from numpy import clip
+from numpy import array, clip, ndarray
 from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QQuaternion, QVector3D
 from widgets.objects.cue import QCue
@@ -54,6 +54,7 @@ class QBall(QObject):
     onPosition2DChanged: Signal = Signal(QPointF)
     onRadius2DChanged: Signal = Signal(float)
     onRotationChanged: Signal = Signal(QVector3D)
+    Y_AXIS: float = 0.795254
 
     def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
         super().__init__(parent)
@@ -62,7 +63,14 @@ class QBall(QObject):
         self._radius_2d = 0.0
         self._rotation = QVector3D(0, 0, 0)
         self._ball_style = ball_style
-        self._ball = Ball(position)
+        self._ball = Ball(array([position.x(), position.z()]))
+
+        self._ball.onPositionChanged.connect(self.set_position)
+        self._ball.onOrientationChanged.connect(self.set_orientation)
+
+    @property
+    def ball_object(self) -> Ball:
+        return self._ball
 
     @property
     def ball_style(self) -> BallStyle:
@@ -109,6 +117,14 @@ class QBall(QObject):
         self._rotation = value
         self.onRotationChanged.emit(value)
 
+    @Slot(object)
+    def set_position(self, position: ndarray):
+        self.position = QVector3D(float(position[0]), self.Y_AXIS, float(position[1]))
+
+    @Slot(QVector3D)
+    def set_orientation(self, orientation: QVector3D):
+        self.rotation = orientation  # pyright: ignore
+
 
 class QBallHandler(QObject):
     # a class that handles all the balls together
@@ -128,10 +144,18 @@ class QBallHandler(QObject):
 
     @Slot(str, result=QBall)
     def get_ball(self, object_name: str) -> QBall:
+        # this is a qml slot, you can still use it in python
         return self.__balls[object_name]
 
-    def get_all_balls(self):
-        return self.__balls.values()
+    def get_all_balls(self) -> list[QBall]:
+        # returns a list of QBall of all balls with the white one in index = 0
+        balls = list(self.__balls.values())
+        white_ball = self.get_ball("white")
+
+        balls.remove(white_ball)
+        balls.insert(0, white_ball)
+
+        return balls
 
 
 class QBallGrabber(QObject):
@@ -176,6 +200,9 @@ class QBallGrabber(QObject):
                 clip(dedicated_position.x(), -self.MAX_X, self.MAX_X),
                 self.__ball.position.y(),
                 clip(dedicated_position.z(), -self.MAX_Y, self.MAX_Y),
+            )
+            self.__ball.ball_object.position = array(
+                [self.__ball.position.x(), self.__ball.position.z()]
             )
             return True
         return False
