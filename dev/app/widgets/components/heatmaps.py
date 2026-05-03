@@ -1,6 +1,7 @@
 import sys
 import random
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from typing import override
 
 from PySide6.QtCore import Qt, QMargins
@@ -16,11 +17,11 @@ class QCollisionHeatmap(QWidget):
         from __feature__ import snake_case, true_property # pyright: ignore
         
         self.__raw_data: list[dict] = []
-        self.__grid_w = 12
-        self.__grid_h = 6
+        self.__grid_w = 120
+        self.__grid_h = 60
         
         self.__render_ui()
-        self.__init_dummy_data()
+        self.__init_dynamic_data()
 
     def __render_ui(self):
         from __feature__ import snake_case, true_property # pyright: ignore
@@ -33,7 +34,7 @@ class QCollisionHeatmap(QWidget):
 
         self.__controls_layout = QVBoxLayout()
         
-        self.__time_label = QLabel("time lapse", self)
+        self.__time_label = QLabel("Time Lapse (ms)", self)
         self.__time_label.style_sheet = "color: white; font-weight: bold;"
         
         self.__time_slider = QSlider(Qt.Orientation.Horizontal, self)
@@ -68,11 +69,10 @@ class QCollisionHeatmap(QWidget):
         self.__show_walls.stateChanged.connect(self.__on_filters_changed)
 
     def set_data(self, data: list[dict]):
-        from __feature__ import snake_case, true_property # pyright: ignore
         self.__raw_data = data
         self.__update_display()
 
-    def __on_filters_changed(self, *args):
+    def __on_filters_changed(self):
         from __feature__ import snake_case, true_property # pyright: ignore
         self.__time_val_display.text = f"{self.__time_slider.value} ms"
         self.__update_display()
@@ -101,144 +101,96 @@ class QCollisionHeatmap(QWidget):
             y, x, bins=[self.__grid_h, self.__grid_w], range=[[0.0, 1.0], [0.0, 1.0]]
         )
 
+        matrix = gaussian_filter(matrix, sigma=2.5)
+
         pixmap = self.__matrix_to_pixmap(matrix)
         self.__view.update_pixmap(pixmap)
 
     def __get_color(self, intensity: float) -> QColor:
-        if intensity == 0:
+        if intensity < 0.01:
             return QColor(0, 0, 0, 0)
             
-        a = int(120 + 135 * intensity) 
+        alpha = int(100 + 155 * intensity) 
         
-        if intensity < 0.10: 
-            t = intensity / 0.10
-            r = int(65 * (1 - t))               
-            g = int(105 + 150 * t)              
-            b = int(225 + 30 * t)               
+        if intensity < 0.2: # Bleu vers Vert
+            t = intensity / 0.2
+            r, g, b = 0, int(255 * t), 255
+        elif intensity < 0.5: # Vert vers Jaune
+            t = (intensity - 0.2) / 0.3
+            r, g, b = int(255 * t), 255, int(255 * (1 - t))
+        else: # Jaune vers Rouge
+            t = (intensity - 0.5) / 0.5
+            r, g, b = 255, int(255 * (1 - t)), 0
             
-        elif intensity < 0.35: 
-            t = (intensity - 0.10) / 0.25
-            r = int(255 * t)
-            g = 255
-            b = int(255 * (1 - t))
-            
-        else: 
-            t = (intensity - 0.35) / 0.65
-            r = 255
-            g = int(255 * (1 - t))
-            b = 0
-            
-        return QColor(max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), a)
-            
-        return QColor(r, g, b, a)
+        return QColor(r, g, b, alpha)
 
     def __matrix_to_pixmap(self, matrix: np.ndarray) -> QPixmap:
-        
         from __feature__ import snake_case, true_property # pyright: ignore
-        img = QImage(self.__grid_w, self.__grid_h, QImage.Format.Format_ARGB32)
+        h, w = matrix.shape
+        img = QImage(w, h, QImage.Format.Format_ARGB32)
         img.fill(Qt.GlobalColor.transparent)
         
         max_val = matrix.max()
         if max_val == 0: return QPixmap.from_image(img)
 
-        for row in range(self.__grid_h):
-            for col in range(self.__grid_w):
+        for row in range(h):
+            for col in range(w):
                 val = matrix[row, col]
                 if val > 0:
-                    intensity = np.sqrt(val / max_val)
-                    
+                    intensity = val / max_val
                     color = self.__get_color(intensity)
                     img.set_pixel_color(col, row, color)
         
         return QPixmap.from_image(img)
 
-    def __init_dummy_data(self):
-        """
-        Données 100% hardcodées simulant la réception d'un JSON du moteur de jeu.
-        """
-        test_data = [
-            # --- 1. LA CASSE (0 à 300ms) : Forte concentration autour de X=0.75, Y=0.5 ---
-            {"other_object": "Ball", "position": [0.75, 0.50], "time_of_collision": 10},
-            {"other_object": "Ball", "position": [0.76, 0.52], "time_of_collision": 45},
-            {"other_object": "Ball", "position": [0.74, 0.48], "time_of_collision": 55},
-            {"other_object": "Ball", "position": [0.77, 0.55], "time_of_collision": 80},
-            {"other_object": "Ball", "position": [0.73, 0.45], "time_of_collision": 95},
-            {"other_object": "Ball", "position": [0.78, 0.51], "time_of_collision": 110},
-            {"other_object": "Ball", "position": [0.72, 0.49], "time_of_collision": 125},
-            {"other_object": "Ball", "position": [0.75, 0.58], "time_of_collision": 150},
-            {"other_object": "Ball", "position": [0.79, 0.42], "time_of_collision": 180},
-            {"other_object": "Ball", "position": [0.71, 0.56], "time_of_collision": 210},
-            {"other_object": "Ball", "position": [0.80, 0.53], "time_of_collision": 240},
-            {"other_object": "Ball", "position": [0.70, 0.47], "time_of_collision": 270},
-            {"other_object": "Ball", "position": [0.76, 0.49], "time_of_collision": 285},
-            {"other_object": "Ball", "position": [0.74, 0.51], "time_of_collision": 295},
-
-            # --- 2. LES POCHES (500 à 5000ms) : Collisions dans les 6 trous ---
-            # Poche Haut-Gauche
-            {"other_object": "WallSegment", "position": [0.02, 0.03], "time_of_collision": 600},
-            {"other_object": "Ball", "position": [0.03, 0.05], "time_of_collision": 610},
-            {"other_object": "WallSegment", "position": [0.01, 0.04], "time_of_collision": 1200},
-            # Poche Haut-Milieu
-            {"other_object": "WallSegment", "position": [0.49, 0.02], "time_of_collision": 1500},
-            {"other_object": "WallSegment", "position": [0.51, 0.01], "time_of_collision": 2300},
-            {"other_object": "Ball", "position": [0.50, 0.03], "time_of_collision": 2350},
-            # Poche Haut-Droite
-            {"other_object": "WallSegment", "position": [0.98, 0.05], "time_of_collision": 800},
-            {"other_object": "Ball", "position": [0.97, 0.03], "time_of_collision": 3100},
-            {"other_object": "WallSegment", "position": [0.99, 0.04], "time_of_collision": 3150},
-            # Poche Bas-Gauche
-            {"other_object": "WallSegment", "position": [0.02, 0.97], "time_of_collision": 950},
-            {"other_object": "Ball", "position": [0.03, 0.95], "time_of_collision": 1800},
-            {"other_object": "WallSegment", "position": [0.01, 0.96], "time_of_collision": 4200},
-            # Poche Bas-Milieu
-            {"other_object": "WallSegment", "position": [0.49, 0.98], "time_of_collision": 2100},
-            {"other_object": "Ball", "position": [0.51, 0.99], "time_of_collision": 2150},
-            {"other_object": "WallSegment", "position": [0.50, 0.97], "time_of_collision": 3600},
-            # Poche Bas-Droite
-            {"other_object": "WallSegment", "position": [0.98, 0.95], "time_of_collision": 1400},
-            {"other_object": "WallSegment", "position": [0.97, 0.97], "time_of_collision": 2700},
-            {"other_object": "Ball", "position": [0.99, 0.96], "time_of_collision": 4800},
-
-            # --- 3. LES BANDES : Rebonds sur les bords ---
-            # Bandes Hautes (Y proche de 0)
-            {"other_object": "WallSegment", "position": [0.25, 0.01], "time_of_collision": 750},
-            {"other_object": "WallSegment", "position": [0.75, 0.02], "time_of_collision": 1100},
-            {"other_object": "WallSegment", "position": [0.35, 0.01], "time_of_collision": 2400},
-            {"other_object": "WallSegment", "position": [0.85, 0.01], "time_of_collision": 3300},
-            # Bandes Basses (Y proche de 1)
-            {"other_object": "WallSegment", "position": [0.20, 0.99], "time_of_collision": 1300},
-            {"other_object": "WallSegment", "position": [0.65, 0.98], "time_of_collision": 1900},
-            {"other_object": "WallSegment", "position": [0.40, 0.99], "time_of_collision": 2800},
-            {"other_object": "WallSegment", "position": [0.80, 0.99], "time_of_collision": 4100},
-            # Bandes Gauche (X proche de 0)
-            {"other_object": "WallSegment", "position": [0.01, 0.30], "time_of_collision": 1600},
-            {"other_object": "WallSegment", "position": [0.02, 0.70], "time_of_collision": 2900},
-            {"other_object": "WallSegment", "position": [0.01, 0.50], "time_of_collision": 4500},
-            # Bandes Droite (X proche de 1)
-            {"other_object": "WallSegment", "position": [0.99, 0.25], "time_of_collision": 850},
-            {"other_object": "WallSegment", "position": [0.98, 0.80], "time_of_collision": 2200},
-            {"other_object": "WallSegment", "position": [0.99, 0.45], "time_of_collision": 3700},
-
-            # --- 4. LE JEU GÉNÉRAL : Collisions éparpillées sur la table ---
-            {"other_object": "Ball", "position": [0.30, 0.40], "time_of_collision": 1000},
-            {"other_object": "Ball", "position": [0.60, 0.70], "time_of_collision": 1750},
-            {"other_object": "Ball", "position": [0.20, 0.80], "time_of_collision": 2050},
-            {"other_object": "Ball", "position": [0.40, 0.20], "time_of_collision": 2600},
-            {"other_object": "Ball", "position": [0.80, 0.30], "time_of_collision": 3200},
-            {"other_object": "Ball", "position": [0.15, 0.50], "time_of_collision": 3900},
-            {"other_object": "Ball", "position": [0.65, 0.85], "time_of_collision": 4400},
-            {"other_object": "Ball", "position": [0.55, 0.45], "time_of_collision": 4900},
-        ]
+    def __init_dynamic_data(self):
+        """Génère des collisions suivant une logique de jeu de billard réelle."""
+        data = []
         
-        # Envoi des données au widget
-        self.set_data(test_data)
+        # 1. LA CASSE (Triangle) : Concentration autour de (0.75, 0.5)
+        for _ in range(random.randint(15, 25)):
+            data.append({
+                "other_object": "Ball",
+                "position": [random.normalvariate(0.75, 0.04), random.normalvariate(0.5, 0.08)],
+                "time_of_collision": random.randint(0, 100)
+            })
+
+        # 2. LES BANDES (WallSegments) : Uniquement sur les bords
+        for _ in range(random.randint(40, 50)):
+            side = random.choice(['top', 'bottom', 'left', 'right'])
+            if side == 'top':    pos = [random.random(), random.uniform(0.0, 0.02)]
+            elif side == 'bottom': pos = [random.random(), random.uniform(0.98, 1.0)]
+            elif side == 'left':   pos = [random.uniform(0.0, 0.02), random.random()]
+            else:                  pos = [random.uniform(0.98, 1.0), random.random()]
+            
+            data.append({
+                "other_object": "WallSegment",
+                "position": pos,
+                "time_of_collision": random.randint(100, 4000)
+            })
+
+        # 3. LES POCHES : Zones de haute densité aux 6 entrées
+        pockets = [[0,0], [0.5,0], [1,0], [0,1], [0.5,1], [1,1]]
+        for _ in range(random.randint(30, 45)):
+            p = random.choice(pockets)
+            data.append({
+                "other_object": random.choice(["Ball", "WallSegment"]),
+                "position": [p[0] + random.uniform(-0.03, 0.03), p[1] + random.uniform(-0.03, 0.03)],
+                "time_of_collision": random.randint(500, 5000)
+            })
+
+        # Nettoyage (clamp) pour rester dans les bornes [0, 1]
+        for d in data:
+            d["position"] = [max(0, min(1, x)) for x in d["position"]]
+            
+            self.set_data(data)
 
 class QHeatmapView(QWidget):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         from __feature__ import snake_case, true_property # pyright: ignore
         self.__pixmap: QPixmap | None = None
-        self.minimum_height = 300
+        self.minimum_height = 400
 
     def update_pixmap(self, pixmap: QPixmap | None):
         self.__pixmap = pixmap
@@ -249,7 +201,7 @@ class QHeatmapView(QWidget):
         from __feature__ import snake_case, true_property # pyright: ignore
         painter = QPainter(self)
         
-        painter.fill_rect(self.rect, QColor("#0d3b0d"))
+        painter.fill_rect(self.rect, QColor("#0a2e0a"))
 
         if self.__pixmap:
             painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -257,15 +209,13 @@ class QHeatmapView(QWidget):
         
         painter.end()
 
-
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    
     win = QMainWindow()
-    win.setWindowTitle("Analyse des Collisions - Billard")
-    win.setStyleSheet("background-color: #121212;")
+    win.setWindowTitle("Heatmap Dynamique - Billard")
+    win.resize(900, 600)
+    win.style_sheet = "background-color: #121212;"
     heatmap = QCollisionHeatmap()
     win.set_central_widget(heatmap)
-    
     win.show()
     sys.exit(app.exec())
