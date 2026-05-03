@@ -1,7 +1,7 @@
 # this file handles the player naming
 
 
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 # paths are relative to main.py
 # it is therefore normal your intelisense flag it as error
@@ -15,6 +15,7 @@ from widgets.components.absolute_position import (
 )
 from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.components.create_btn import QCreateButton
+from widgets.components.error_widget import ErrorMessage, QErrorWidget
 from widgets.components.input_label import QInputLabel
 from widgets.components.page_title import QPageTitle
 from widgets.components.return_btn import QReturnBtn
@@ -32,7 +33,6 @@ class QVersusLabel(QAspectRatioLabel):
 
     def __init__(self, parent: QWidget):
         super().__init__(parent, ":/versus")
-
         self.__container = QAbsolutePositionWidget(self)
         self.__container_layout = QVBoxLayout(self.__container)
         self.__container_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
@@ -50,6 +50,23 @@ class QVersusLabel(QAspectRatioLabel):
     def update_overlay(self):
         self.__container.reference_size = self.pixmap.size()
         self.__container.absolute_position = self.pixmap_position
+
+    @property
+    def money(self) -> str | bool:
+        # we could have used regex to handle the money parsing, but this is a school project so we don't need to be that concise
+        text = self.__mise_label.text
+        dollar_sign_index = text.find("$")
+        if dollar_sign_index == -1:
+            return False
+        return text[0:dollar_sign_index]
+
+    def validate_bet(self) -> bool:
+        money = self.money
+
+        if money is False:
+            # money can be a number here, thats why we don't directly return it.
+            return False
+        return True
 
     @override
     def resize_event(self, event: QResizeEvent):
@@ -78,6 +95,21 @@ class QPlayerNamePage(QPage):
     def create_game(self):
         # this slot handles the game creation.
 
+        # first verify the inputs
+        if (
+            not self.__player_1_label.validate_name()
+            or not self.__player_2_label.validate_name()
+        ):
+            self.__error_widget.pop_up(ErrorMessage.INVALID_NAME)
+            return
+        #
+
+        # for the bets
+
+        if not self.__versus_label.validate_bet():
+            self.__error_widget.pop_up(ErrorMessage.INVALID_BET)
+            return
+
         self.go_to_page_from_id("loading_page")
 
         game_page: QGamePage = self.get_page_from_id("game_page")
@@ -92,7 +124,13 @@ class QPlayerNamePage(QPage):
     def _render_ui(self):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
-        self.__main_layout = QVBoxLayout(self)
+        # creating an overlay
+        self.__page_layout = QVBoxLayout(self)
+        self.__page_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright:ignore
+        self.__overlay = QWidget(self)
+        self.__page_layout.add_widget(self.__overlay)
+
+        self.__main_layout = QVBoxLayout(self.__overlay)
 
         # title
 
@@ -139,3 +177,11 @@ class QPlayerNamePage(QPage):
 
         # remove the margins
         self.set_contents_margins(0, 0, 0, 0)
+
+        # adding the error widget lastly
+        self.__error_widget = QErrorWidget(self.__overlay)
+
+    @property
+    def bet(self) -> str:
+        # the game won't start until the bet is a valid amount, we can therefore cast it without any problem
+        return cast(str, self.__versus_label.money)

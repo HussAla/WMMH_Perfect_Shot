@@ -29,5 +29,7 @@
     <file alias="power_bg">../assets/shoot_power.png</file>	
     <file alias="timer_bg">../assets/timer.png</file>	
     <file alias="versus">../assets/versus.png</file>	
+    <file alias="ok_btn">../assets/ok.png</file>	
+    <file alias="attention">../assets/attention.png</file>	
 </qresource>
 </RCC>

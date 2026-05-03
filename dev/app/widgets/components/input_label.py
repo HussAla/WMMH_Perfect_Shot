@@ -1,6 +1,6 @@
 from typing import override
 
-from PySide6.QtCore import QMargins, QMarginsF, QPoint, QPointF, QSizeF, Qt
+from PySide6.QtCore import QMargins, QMarginsF, QPoint, QPointF, QSizeF, Qt, QTimer
 from PySide6.QtGui import QFont, QResizeEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -45,13 +45,18 @@ class QCustomInput(QAspectRatioLabel):
         self.__container.relative_position = self.RELATIVE_POSITION
         self.__container_layout.add_widget(self.__input)
         self.update_overlay()
+        QTimer.single_shot(0, self.update_overlay)
 
     @property
     def profile_name(self) -> str:
         return self.__input.text
 
     def update_overlay(self):
-        self.__container.reference_size = self.pixmap.size()
+        pixmap = self.pixmap
+        if pixmap is None or pixmap.is_null():
+            return
+
+        self.__container.reference_size = pixmap.size()
         font = self.__input.font
         font.set_pixel_size(24)
         self.__input.font = font
