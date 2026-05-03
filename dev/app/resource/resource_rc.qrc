@@ -6,6 +6,8 @@
     <file alias="return_bg">../assets/bottom_panel.png</file>
     <file alias="charger_title">../assets/charger_title.png</file>
     <file alias="charger_btn">../assets/charger_btn.png</file>
+    <file alias="load_btn">../assets/load_btn.png</file>
+    <file alias="load_bg">../assets/load_bg.png</file>
     <file alias="newgame_btn">../assets/newgame_btn.png</file>
     <file alias="reglage_btn">../assets/reglage_btn.png</file>
     <file alias="nouvelle_partie_title">../assets/nouvelle_partie_label.png</file>
@@ -31,5 +33,6 @@
     <file alias="versus">../assets/versus.png</file>	
     <file alias="ok_btn">../assets/ok.png</file>	
     <file alias="attention">../assets/attention.png</file>	
+    <file alias="cinzel_font">../assets/Cinzel.ttf</file>	
 </qresource>
 </RCC>

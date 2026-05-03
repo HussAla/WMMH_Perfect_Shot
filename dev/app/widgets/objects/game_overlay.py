@@ -2,7 +2,7 @@
 from typing import TYPE_CHECKING, override
 
 from engine.physics_objects import QCamera
-from engine.player_profile import Profile
+from engine.managers.profile_manager import Profile
 
 # pyside 6
 from PySide6.QtCore import (

@@ -10,7 +10,7 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
 from engine.physics_objects import Ball, Cue
-from engine.settings_manager import SettingsManager
+from engine.managers.settings_manager import SettingsManager
 
 
 class Pocket:

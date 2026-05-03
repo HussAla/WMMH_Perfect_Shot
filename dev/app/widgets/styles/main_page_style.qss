@@ -52,3 +52,26 @@ QWidget[class="debug"]{
 #spin_ball_overlay {
 	background-color: rgba(0,0,0,.5);
 }
+
+#scrolling_frame {
+	background: transparent;
+}
+
+QLabel[class="user_name"] {
+
+	font-family: "Cinzel";
+	color: white;
+	font-size: 20px;
+}
+
+QLabel[class="date"] {
+
+	font-family: "Cinzel";
+	color: qlineargradient(
+	    x1: 0, y1: 0,
+	    x2: 1, y2: 0,
+	    stop: 0 white,
+	    stop: 0.5 gold
+	);
+	font-size: 20px;
+}

@@ -58,7 +58,7 @@ class QCustomInput(QAspectRatioLabel):
 
         self.__container.reference_size = pixmap.size()
         font = self.__input.font
-        font.set_pixel_size(24)
+        font.set_pixel_size(12)
         self.__input.font = font
         self.__container.absolute_position = QPoint(0, 0)
 

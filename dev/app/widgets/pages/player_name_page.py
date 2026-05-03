@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, cast, override
 
 # paths are relative to main.py
 # it is therefore normal your intelisense flag it as error
-from engine.player_profile import Profile, ProfileManager
+from engine.managers.profile_manager import Profile, ProfileManager
 from PySide6.QtCore import QMargins, QPointF, QSizeF, Qt, QTimer, Slot
 from PySide6.QtGui import QFont, QResizeEvent
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
@@ -131,6 +131,7 @@ class QPlayerNamePage(QPage):
         self.__page_layout.add_widget(self.__overlay)
 
         self.__main_layout = QVBoxLayout(self.__overlay)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 
         # title
 

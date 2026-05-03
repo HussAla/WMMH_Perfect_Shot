@@ -1,4 +1,4 @@
-from engine.player_profile import Profile
+from engine.managers.profile_manager import Profile
 from engine.pool_table import Table, Ball
 
 

@@ -7,9 +7,10 @@ from typing import TYPE_CHECKING, override
 
 # game physics imports
 import numpy as np
-from engine.game import Game, SaveManager
+from engine.game import Game
 from engine.game_rules import RuleSet
-from engine.player_profile import Profile, ProfileManager
+from engine.managers.profile_manager import Profile, ProfileManager
+from engine.managers.save_manager import SaveManager
 
 # widgets imports
 from engine.pool_table import Table
@@ -69,7 +70,6 @@ class QGamePage(QPage):
         self.update_table_size()
         self.__game_overlay.onResized.connect(self.update_table_size)
 
-        print(self.profile_manager)
         self.__rule_set: RuleSet = RuleSet(
             [self.profile_manager.player_1, self.profile_manager.player_2], self.__table
         )

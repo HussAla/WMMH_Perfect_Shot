@@ -1,4 +1,4 @@
-import json
+from __future__ import annotations
 
 import numpy as np
 from PySide6.QtCore import QDateTime
@@ -9,63 +9,11 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
 from engine.game_rules import RuleSet
+from engine.managers.profile_manager import Profile, ProfileManager
+from engine.managers.save_manager import GameExistsError, GameNotFoundError, SaveManager
 from engine.physics_objects import Ball, Cue
-from engine.player_profile import Profile, ProfileManager
 from engine.pool_table import Table
 from widgets.objects.game_overlay import QGame
-
-
-class GameExistsError(Exception):
-    def __init__(self, name: str):
-        self.name = name
-        super().__init__(f"Une partie avec le nom {name} existe déjà")
-
-
-class GameNotFoundError(Exception):
-    def __init__(self, name: str):
-        self.name = name
-        super().__init__(f"Aucune partie avec le nom {name} n'a été trouvée")
-
-
-class SaveManager:
-    def __init__(self) -> None:
-        self._saved_games: dict[str, Game] = {}
-
-    @property
-    def saved_games(self) -> dict[str, Game]:
-        return self._saved_games
-
-    @saved_games.setter
-    def saved_games(self, saved_games: dict[str, Game]) -> None:
-        self._saved_games = saved_games
-
-    def load_games(self) -> None:
-        try:
-            with open("dev/app/engine/saved_games.json", "r") as file:
-                data = json.load(file)
-                self._saved_games = {name: Game.from_dict(data[name]) for name in data}
-        except FileNotFoundError:
-            self._saved_games = {}
-
-    def save_game(self, name: str, game: Game) -> None:
-        if name in self.saved_games:
-            raise GameExistsError(name)
-        self._saved_games[name] = game
-
-    def save_games(self) -> None:
-        with open("dev/app/engine/saved_games.json", "w") as write_file:
-            json.dump(
-                {name: game.to_dict() for name, game in self.saved_games.items()},
-                write_file,
-            )
-
-    def get_game(self, name: str) -> Game:
-        if name not in self.saved_games:
-            raise GameNotFoundError(name)
-        return self.saved_games[name]
-
-    def delete_game(self, name: str) -> None:
-        del self.saved_games[name]
 
 
 class Game:
