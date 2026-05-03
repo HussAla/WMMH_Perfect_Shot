@@ -7,7 +7,6 @@ if TYPE_CHECKING:
 
 class Collision: 
     def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
-    def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
         self._other_object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens

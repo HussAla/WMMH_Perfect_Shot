@@ -18,6 +18,8 @@ class MaxBetExceededError(Exception):
 class RuleSet: # WPA Rules for 8-Ball Pool
     def __init__(self, players : list[Profile], table : Table, qgame : QGame, bet_amount : int):
         self._players : list[Profile] = players
+        self._player1 : Profile = players[0]
+        self._player2 : Profile = players[1]
         self._table : Table = table
         self._current_turn : int = 0
         self._current_turn_player : Profile = self.players[np.random.randint(0, 2)]
@@ -34,6 +36,14 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     @property
     def players(self) -> list[Profile]:
         return self._players
+
+    @property
+    def player1(self) -> Profile:
+        return self._player1
+
+    @property
+    def player2(self) -> Profile:
+        return self._player2
 
     @property
     def table(self) -> Table:
