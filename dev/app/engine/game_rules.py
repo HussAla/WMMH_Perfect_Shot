@@ -27,8 +27,8 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         self._qgame : QGame = qgame
         self._all_balls = self.qgame.__balls_handler.get_all_balls()
         self._object_balls : list[QBall] = [b for b in self._all_balls if not b.ball_style.ball_color == BallColor.EMPTY and not b.ball_style.ball_color == BallColor.BLACK]
-        self._cue_ball : QBall = [b for b in self._all_balls if b.ball_style == "white"][0]
-        self._8_ball : QBall = [b for b in self._all_balls if b.ball_style == "black"][0]
+        self._cue_ball : QBall = next(b for b in self._all_balls if b.ball_style == "white")
+        self._8_ball : QBall = next(b for b in self._all_balls if b.ball_style == "black")
         self._legal_break_happened : bool = False
         self._bet_amount : int = bet_amount
         self.place_bet(self._bet_amount)

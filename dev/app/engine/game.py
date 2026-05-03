@@ -12,7 +12,7 @@ from pool_table import Table
 from collisions import Collision
 from game_rules import RuleSet
 from physics_objects import Ball, Cue
-from physics_objects import Ball, Cue
+from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
 
     
 
@@ -86,6 +86,8 @@ class Game:
         self._rule_set : RuleSet = rule_set
         self._all_collisions : list[Collision] = []
         self._is_simulating : bool = False
+        self._collisions_this_turn : list[Collision] = []
+        self._balls_pocketed_before_strike : list[QBall] = []
 
     @property
     def players(self):
@@ -110,6 +112,24 @@ class Game:
     @property
     def elapsed_game_time(self):
         return self._elapsed_game_time
+    
+    def link_qballs(self, qballs : list[QBall]) -> None:
+        self._qballs = qballs
+
+    def reset_cue_ball(self) -> None:
+        cue_qball = next(q for q in self._qballs if q.ball_style.ball_color == BallColor.EMPTY)
+        if cue_qball:
+            phy_ball = cue_qball._ball
+
+            phy_ball._is_pocketed = False
+            phy_ball._is_moving = False
+            phy_ball.is_draggable = True
+
+            phy_ball.velocity = np.zeros(2)
+            phy_ball.angular_velocity = np.zeros(3)
+            start_pos_3D = BALL_START_POSITIONS["white"]
+            phy_ball.position = np.array([start_pos_3D.x(), start_pos_3D.z()])
+            
     
     def start(self) -> None: # break stage
         self._elapsed_game_time = 0
@@ -145,6 +165,9 @@ class Game:
     def take_shot(self, cue_ball : Ball, power : float, angle : float, hit_offset : np.ndarray) -> None:
         if self._is_simulating:
             return
+        
+        self._collisions_this_turn.clear()
+        self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset
@@ -159,6 +182,7 @@ class Game:
         new_collisions = self.table.update(dt)
         if new_collisions:
             self._all_collisions.extend(new_collisions)
+            self._collisions_this_turn.extend(new_collisions)
 
         if self._table.all_balls_stopped():
             self._is_simulating = False
@@ -172,7 +196,19 @@ class Game:
             #     self._current_turn_time = 0.0
 
     def process_turn(self) -> None:
-        # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
+        currently_pocketed = [b for b in self.table._balls if b.is_pocketed]
+        physics_balls_pocketed_this_turn = [b for b in currently_pocketed if b not in self._balls_pocketed_before_strike]
+        qballs_pocketed_this_turn = []
+        for phy_ball in physics_balls_pocketed_this_turn:
+            for qball in self._qballs:
+                if qball._ball == phy_ball:
+                    qballs_pocketed_this_turn.append(qball)
+                    break
+
+        self._rule_set.advance_turn(self._collisions_this_turn, qballs_pocketed_this_turn)
+        if self._rule_set.check_scratch(self._collisions_this_turn):
+            self.reset_cue_ball()
+
         self._current_turn += 1
         self._elapsed_turn_time = 0
 
