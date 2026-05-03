@@ -1,11 +1,10 @@
-# Wassim, with the help of Chat GPT 5.4;
-# I asked about how event_filter works and an exemple.
+# i needed absolute position widgets for placing text in images
 
 
 from typing import override
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, QSizeF, Qt
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QSlider, QVBoxLayout, QWidget
 
 
 class QAbsolutePositionWidget(QWidget):
@@ -22,6 +21,7 @@ class QAbsolutePositionWidget(QWidget):
         # self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground,True)
         # self.style_sheet = "background: red;"
         self._anchor_point = QPointF(0.0, 0.0)
+        self.set_attribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         parent.install_event_filter(self)
         self.update_geometry()
@@ -78,6 +78,7 @@ class QAbsolutePositionWidget(QWidget):
     @reference_size.setter
     def reference_size(self, size: QSize):
         self._reference_size = size
+        self.update_geometry()
 
     def update_geometry(self) -> None:
         parent = self.parent_widget()
@@ -116,6 +117,81 @@ class QAbsolutePositionWidget(QWidget):
         if watched is self.parent_widget() and event.type() == QEvent.Type.Resize:
             self.update_geometry()
         return super().event_filter(watched, event)
+
+
+# for debugging purposes:
+class QAbsolutePositionTuner(QWidget):
+    def __init__(self, target: QAbsolutePositionWidget):
+        super().__init__(target)
+
+        self.relative_size = QSizeF(0.2, 0.1)
+        self.relative_position = QPointF(0, 0)
+
+        self.target = target
+
+        layout = QVBoxLayout(self)
+
+        self.output = QLabel(self)
+
+        self.x_slider = self.__make_slider(
+            "x", self.target.relative_position.x(), layout
+        )
+        self.y_slider = self.__make_slider(
+            "y", self.target.relative_position.y(), layout
+        )
+        self.w_slider = self.__make_slider(
+            "w", self.target.relative_size.width(), layout
+        )
+        self.h_slider = self.__make_slider(
+            "h", self.target.relative_size.height(), layout
+        )
+
+        layout.add_widget(self.output)
+
+        self.__refresh_output()
+
+    def __make_slider(self, name: str, value: float, layout: QVBoxLayout) -> QSlider:
+        label = QLabel(self)
+        slider = QSlider(Qt.Orientation.Horizontal, self)
+
+        slider.minimum = 0
+        slider.maximum = 1000
+        slider.value = int(value * 1000)
+
+        def update(v: int):
+            number = v / 1000
+            label.text = f"{name}: {number:.3f}"
+
+            pos = self.target.relative_position
+            size = self.target.relative_size
+
+            if name == "x":
+                self.target.relative_position = QPointF(number, pos.y())
+            elif name == "y":
+                self.target.relative_position = QPointF(pos.x(), number)
+            elif name == "w":
+                self.target.relative_size = QSizeF(number, size.height())
+            elif name == "h":
+                self.target.relative_size = QSizeF(size.width(), number)
+
+            self.__refresh_output()
+
+        slider.valueChanged.connect(update)
+        update(slider.value)
+
+        layout.add_widget(label)
+        layout.add_widget(slider)
+
+        return slider
+
+    def __refresh_output(self):
+        pos = self.target.relative_position
+        size = self.target.relative_size
+
+        self.output.text = (
+            f"RELATIVE_POSITION = QPointF({pos.x():.3f}, {pos.y():.3f})\n"
+            f"RELATIVE_SIZE = QSizeF({size.width():.3f}, {size.height():.3f})"
+        )
 
 
 if __name__ == "__main__":

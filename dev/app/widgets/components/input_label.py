@@ -1,61 +1,108 @@
-from PySide6.QtCore import QMargins, QMarginsF, Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
+from typing import override
 
+from PySide6.QtCore import QMargins, QMarginsF, QPoint, QPointF, QSizeF, Qt
+from PySide6.QtGui import QFont, QResizeEvent
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+from widgets.components.absolute_position import (
+    QAbsolutePositionTuner,
+    QAbsolutePositionWidget,
+)
 from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRatioWidget
 
-MAX_NAME_SIZE = 10 # the maximum supported name length (in characters)
+MAX_NAME_SIZE = 10  # the maximum supported name length (in characters)
+
+
+class QCustomInput(QAspectRatioLabel):
+    # valeur obtenus par essai erreur
+    RELATIVE_SIZE = QSizeF(0.709, 0.45)
+    RELATIVE_POSITION = QPointF(0.16, 0.241)
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent, ":/input_bg")
+        self.alignment = Qt.AlignmentFlag.AlignTop
+        self.__container = QAbsolutePositionWidget(self)
+        self.__container_layout = QVBoxLayout(self.__container)
+        self.__container_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__container_layout.spacing = 0
+
+        self.__input = QLineEdit(self.__container)
+        self.__input.font = QFont("Cinzel", weight=3)
+        self.__input.frame = False
+        self.__input.size_policy = QSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding,
+        )  # pyright: ignore
+        self.__input.text = "Votre nom içi"
+
+        self.__container.relative_size = self.RELATIVE_SIZE
+        self.__container.relative_position = self.RELATIVE_POSITION
+        self.__container_layout.add_widget(self.__input)
+        self.update_overlay()
+
+    @property
+    def profile_name(self) -> str:
+        return self.__input.text
+
+    def update_overlay(self):
+        self.__container.reference_size = self.pixmap.size()
+        font = self.__input.font
+        font.set_pixel_size(24)
+        self.__input.font = font
+        self.__container.absolute_position = QPoint(0, 0)
+
+    @override
+    def resize_event(self, event: QResizeEvent):
+        super().resize_event(event)
+        self.update_overlay()
+
 
 class QInputLabel(QWidget):
-    def __init__(self,parent,image_url : str, placeholder: str):
-        from __feature__ import snake_case, true_property # pyright: ignore
+    def __init__(self, parent, image_url: str, placeholder: str):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         super().__init__(parent)
-        
+
         # private properties
         self.__image_url = image_url
-        self.__placeholder_text = placeholder
         # rendering the ui
         self.__render_ui()
 
     def __render_ui(self):
-        self.contents_margins = QMargins(0,0,0,0) # pyright: ignore
+        self.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__main_layout = QVBoxLayout(self)
+        self.__main_layout.spacing = 0
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright:ignore
         # debug
         # the tag near it
-        self.__label_container = QAspectRatioLabel(self,self.__image_url)
-
+        self.__label_container = QAspectRatioLabel(self, self.__image_url)
+        self.__label_container.alignment = (
+            Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter
+        )
         # i didn't use qss so that i could keep the aspect ratio of the image.
         # the parent of the input will be a normal widget
 
-        self.__input_container = QWidget(self)
-        self.__input_container_layout = QVBoxLayout(self.__input_container)       
-        self.__input_bg = QAspectRatioLabel(self.__input_container,":/input_bg")
-        self.__input_container_layout.add_widget(self.__input_bg)
-        self.__input_container_layout.contents_margins = QMargins(0,0,0,0)        # pyright: ignore
-        
-        # now for the qline edit
-        self.__input_bg_layout = QHBoxLayout(self.__input_bg)
-        self.__line_edit = QLineEdit(self.__placeholder_text,self.__input_bg)
-        self.__line_edit.frame = False
-        self.__line_edit.object_name = "line_edit_bg"
-        self.__input_bg_layout.add_widget(self.__line_edit)
-        self.__input_bg_layout.contents_margins = QMargins(50,0,50,0)        # pyright: ignore
-        self.__line_edit.placeholder_text = self.__placeholder_text
-        self.__line_edit.max_length = MAX_NAME_SIZE
-
+        self.__input = QCustomInput(self)
         # finally adding the widgets
-        self.__main_layout.add_widget(self.__label_container,1)
-        self.__main_layout.add_widget(self.__input_container,1)
+        self.__main_layout.add_widget(self.__label_container, 1)
+        self.__main_layout.add_widget(self.__input, 1)
 
     def validate_name(self) -> bool:
         # a method that validates if the input matches the name constraint
         # we won't need regex for now since we are only accepting alpha characters (Aa-Zz)
-        return self.__line_edit.text.isalpha()
+        return self.__input.profile_name.isalpha()
 
     @property
     def profile_name(self) -> str:
-        return self.__line_edit.text
+        return self.__input.profile_name
 
-    def _suggest_profile_names(self,profile_pattern: str) -> list[str]:
+    def _suggest_profile_names(self, profile_pattern: str) -> list[str]:
         pass
 
     def _update_suggestions(self):

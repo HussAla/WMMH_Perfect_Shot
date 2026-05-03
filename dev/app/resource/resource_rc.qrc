@@ -28,5 +28,6 @@
     <file alias="main_qml">../qt-quick/main.qml</file>
     <file alias="power_bg">../assets/shoot_power.png</file>	
     <file alias="timer_bg">../assets/timer.png</file>	
+    <file alias="versus">../assets/versus.png</file>	
 </qresource>
 </RCC>
