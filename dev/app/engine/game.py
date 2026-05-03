@@ -81,7 +81,7 @@ class Game:
         self._is_paused : bool = False
         self._profiles_manager : ProfileManager = profile_manager
         self._save_manager : SaveManager = save_manager
-        self._bet : float = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
+        self._bet : int = 0 # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
         self._rule_set : RuleSet = rule_set
         self._all_collisions : list[Collision] = []
         self._is_simulating : bool = False
@@ -112,6 +112,7 @@ class Game:
     
     def start(self) -> None: # break stage
         self._elapsed_game_time = 0
+        # self._bet = self._rule_set.place_bet(amount) IN UI??
         # reset all positions (balls in triangle and cue ball behind service line (percentage position (same as for table polygon))),
         # set players, table, etc.
 

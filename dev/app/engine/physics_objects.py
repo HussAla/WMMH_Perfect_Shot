@@ -85,7 +85,7 @@ class Ball(QObject):
     MU_SLIDING : float = 0.2 # friction coeff between ball and cloth when sliding
     MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
     GRAVITY : float = 9.82 # for normal force (N = m*g)
-    LIMIT : float = 1e-5 # small value close to 0 -> 0 slip = just rolling, no sliding / speed close to 0 = stop moving (no vibrating)
+    LIMIT : float = 1e-5 # small value close to 0
     MAX_SHOT_SPEED : float = 5.0 # m/s
 
     def __init__(self, ball_position) -> None:
