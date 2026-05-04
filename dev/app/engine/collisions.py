@@ -54,9 +54,8 @@ class Collision:
 
 
     def handle_ball_ball(self) -> None:
-        b1 = self._ball
-        b2 : Ball = self._other_object
-
+        b1= self._ball
+        b2: Ball = self._other_object
         n = b2.position - b1.position
         distance = np.linalg.norm(n)
         if distance < Ball.LIMIT:
