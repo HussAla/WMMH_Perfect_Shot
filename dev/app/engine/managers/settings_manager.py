@@ -1,8 +1,7 @@
 from configparser import ConfigParser
 
-from PySide6.QtCore import Slot
-
 from engine.paths import SETTINGS_FILE
+from PySide6.QtCore import Slot
 
 
 class SettingsManager:
@@ -11,6 +10,7 @@ class SettingsManager:
         self._show_trajectory: bool = True
         self._mouse_sensitivity: float = 1.0
         self._tablet_dead_zone: float = 1.0
+        self._tablet_sensitivity: float = 1.0
         self._config: ConfigParser = ConfigParser()
 
         self.load_all()
@@ -29,6 +29,11 @@ class SettingsManager:
     def set_mouse_sensitivity(self, value: float) -> None:
         self._mouse_sensitivity = value
         self.save("mouse_sensitivity", self._mouse_sensitivity)
+
+    @Slot(float)
+    def set_tablet_sensitivity(self, value: float) -> None:
+        self._tablet_sensitivity = value
+        self.save("tablet_sensitivity", self._tablet_sensitivity)
 
     @Slot(float)
     def set_tablet_dead_zone(self, value: float) -> None:

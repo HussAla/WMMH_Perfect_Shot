@@ -1,0 +1,119 @@
+from typing import TYPE_CHECKING, override
+
+from PySide6.QtCore import QSize, Signal, Slot
+from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+
+if TYPE_CHECKING:
+    from widgets.components.settings_page.settings_section import QSettingsSection
+
+
+class QSwitchWidget(QWidget):
+    onValueChanged: Signal = Signal(bool)
+
+    def __init__(self, parent: "QSettingsSection", text: str):
+        from __feature__ import snake_case, true_property
+
+        super().__init__(parent)
+
+        self.__text = text
+
+        self.__render_ui()
+
+    def __render_ui(self):
+
+        self.__main_layout = QHBoxLayout(self)
+
+        self.__buddy = QLabel(self)
+        self.__buddy.set_property("class", "settings_buddy")  # pyright: ignore
+
+        self.__switch = QSwitch(self)
+
+        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(self.__buddy)
+        self.__main_layout.add_widget(self.__switch)
+        self.__main_layout.add_stretch(1)
+
+        self.set_text(self.__text)
+
+    @property
+    def switch(self) -> "QSwitch":
+        return self.__switch
+
+    @Slot(str)
+    def set_text(self, value: str):
+        self.text = value
+
+    @property
+    def text(self) -> str:
+        return self.__text
+
+    @text.setter
+    def text(self, value: str):
+        self.__buddy.text = value
+        self.__text = value
+
+
+class QSwitch(QWidget):
+    def __init__(self, parent: QSwitchWidget):
+        super().__init__(parent)
+
+        self.__checked = False
+
+        self.__off = QPixmap()
+        self.__off_original = QPixmap(":/off")
+
+        self.__on = QPixmap()
+        self.__on_original = QPixmap(":/on")
+
+    @override
+    def size_hint(self, /) -> PySide6.QtCore.QSize:
+        if not self.__on.is_null():
+            return self.__on.size()
+        return QSize(340, 120)
+
+    @override
+    def resize_event(self, event: QResizeEvent):
+
+        self.__on = self.__on_original.scaled(
+            self.size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )  # pyright: ignore
+
+        self.__off = self.__off_original.scaled(
+            self.size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )  # pyright: ignore
+
+    @override
+    def paint_event(self, event: QPaintEvent):
+
+        painter = QPainter(self)
+
+        pixmap = self.__on if self.__checked else self.__off
+
+        painter.translate(self.width // 2, self.height // 2)
+        painter.translate(-pixmap.width() // 2, -pixmap.height() // 2)
+
+        painter.draw_pixmap(0, 0, pixmap)
+
+    @override
+    def mouse_press_event(self, event: QMouseEvent):
+
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            # change state
+            self.checked = not self.checked
+            event.accept()
+            return
+        event.ignore()
+
+    @property
+    def checked(self) -> bool:
+        return self.__checked
+
+    @checked.setter
+    def checked(self, value: bool):
+        self.__checked = value
+        self.update()
