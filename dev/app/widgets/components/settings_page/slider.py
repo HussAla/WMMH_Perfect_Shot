@@ -4,13 +4,16 @@ from typing import TYPE_CHECKING, override
 from numpy import clip
 from PySide6.QtCore import QPoint, QRect, QSize, Signal, Slot
 from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSlider, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from widgets.components.settings_page.switch import QSwitchWidget
 
 if TYPE_CHECKING:
     from widgets.components.settings_page.settings_section import QSettingsSection
 
 
 class QCustomSliderWidget(QWidget):
+    ROW_HEIGHT = 74
+
     def __init__(self, parent: "QSettingsSection", text: str):
         from __feature__ import snake_case, true_property
 
@@ -29,6 +32,8 @@ class QCustomSliderWidget(QWidget):
 
         self.__slider = QCustomSlider(self)
 
+        self.set_fixed_height(self.ROW_HEIGHT)
+
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__buddy)
         self.__main_layout.add_widget(self.__slider)
@@ -36,7 +41,7 @@ class QCustomSliderWidget(QWidget):
 
         self.set_text(self.__text)
 
-        self.__slider.onValueChanged.connect(self.set_text)
+        self.__slider.onValueChanged.connect(lambda: self.set_text(self.__text))
 
     @Slot(str)
     def set_text(self, value: str):
@@ -48,8 +53,15 @@ class QCustomSliderWidget(QWidget):
 
     @text.setter
     def text(self, value: str):
+        value = f"{value} [{(self.__slider.value * 100):.2f} %]"
         self.__buddy.text = value
-        self.__text = value
+
+    def link(self, switch: QSwitchWidget):
+        switch.onValueChanged.connect(self.set_visible2)
+
+    @Slot(bool)
+    def set_visible2(self, value: bool):
+        self.enabled = not value
 
 
 class QCustomSlider(QWidget):
@@ -62,6 +74,7 @@ class QCustomSlider(QWidget):
         super().__init__(parent)
 
         self.__value = 0
+        self.__is_grabbing = False
 
         self.__original_bg = QPixmap(":/slider_bg")
         self.__original_handle = QPixmap(":/slider_handle")
@@ -192,4 +205,5 @@ class QCustomSlider(QWidget):
     @value.setter
     def value(self, value: float):
         self.__value = value
+        self.onValueChanged.emit(value)
         self.update()

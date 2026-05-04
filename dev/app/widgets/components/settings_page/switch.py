@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 class QSwitchWidget(QWidget):
-    onValueChanged: Signal = Signal(bool)
+    ROW_HEIGHT = 74
 
     def __init__(self, parent: "QSettingsSection", text: str):
         from __feature__ import snake_case, true_property
@@ -29,12 +29,15 @@ class QSwitchWidget(QWidget):
 
         self.__switch = QSwitch(self)
 
+        self.set_fixed_height(self.ROW_HEIGHT)
+
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__buddy)
         self.__main_layout.add_widget(self.__switch)
         self.__main_layout.add_stretch(1)
 
         self.set_text(self.__text)
+        self.onValueChanged = self.__switch.onValueChanged
 
     @property
     def switch(self) -> "QSwitch":
@@ -55,6 +58,8 @@ class QSwitchWidget(QWidget):
 
 
 class QSwitch(QWidget):
+    onValueChanged: Signal = Signal(bool)
+
     def __init__(self, parent: QSwitchWidget):
         super().__init__(parent)
 
@@ -66,11 +71,15 @@ class QSwitch(QWidget):
         self.__on = QPixmap()
         self.__on_original = QPixmap(":/on")
 
+        self.minimum_width = 120
+        self.minimum_height = 44
+        self.maximum_height = 50
+
     @override
-    def size_hint(self, /) -> PySide6.QtCore.QSize:
+    def size_hint(self, /) -> QSize:  # pyright: ignore
         if not self.__on.is_null():
             return self.__on.size()
-        return QSize(340, 120)
+        return QSize(120, 44)
 
     @override
     def resize_event(self, event: QResizeEvent):
@@ -116,4 +125,5 @@ class QSwitch(QWidget):
     @checked.setter
     def checked(self, value: bool):
         self.__checked = value
+        self.onValueChanged.emit(value)
         self.update()

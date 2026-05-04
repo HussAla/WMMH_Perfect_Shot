@@ -20,7 +20,7 @@ class QSettingsSection(QWidget):
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 
         self.__title_label = QAspectRatioLabel(self, self.__title_url)
-        self.__title_label.maximum_height = 50
+        self.__title_label.set_fixed_height(60)
 
         self.__main_layout.add_widget(self.__title_label)
 

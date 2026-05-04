@@ -6,7 +6,7 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.components.input_label import QInputLabel
 from widgets.components.page_title import QPageTitle
 from widgets.components.return_btn import QReturnBtn
@@ -22,6 +22,9 @@ if TYPE_CHECKING:
 class QSettingsPage(QPage):
     return_id = "main_page"
     page_id = "settings_page"
+    TITLE_HEIGHT = 110
+    SECTION_HEIGHT = 250
+    CONTROLS_SECTION_HEIGHT = 330
 
     def __init__(self, parent: "QPageHandler"):
         super().__init__(parent)
@@ -34,26 +37,55 @@ class QSettingsPage(QPage):
 
         # adding the page title first
         self.__page_title = QPageTitle(self, ":/settings_title")
+        self.__page_title.set_fixed_height(self.TITLE_HEIGHT)
+
+        self.__container = QWidget(self)
+        self.__container_layout = QHBoxLayout(self.__container)
 
         # adding the audio section
 
         self.__audio_section = QSettingsSection(self, ":/audio_title")
-        self.__volume = QCustomSliderWidget(
-            self.__audio_section, "Volume principal [:.1f]"
-        )
-        self.__test = QSwitchWidget(self.__audio_section, "Hello World! :")
+        self.__audio_section.set_fixed_height(self.SECTION_HEIGHT)
+        self.__sound_enabled = QSwitchWidget(self.__audio_section, "Son active")
+        self.__volume = QCustomSliderWidget(self.__audio_section, "Volume")
+
+        self.__audio_section.main_layout.add_widget(self.__sound_enabled)
         self.__audio_section.main_layout.add_widget(self.__volume)
-        self.__audio_section.main_layout.add_widget(self.__test)
+
+        self.__volume.link(self.__sound_enabled)
+
+        # adding the controles section
+
+        self.__controls_section = QSettingsSection(self, ":/controls_title")
+        self.__controls_section.set_fixed_height(self.CONTROLS_SECTION_HEIGHT)
+        self.__mouse_sensitivity = QCustomSliderWidget(
+            self.__controls_section, "Sensibilite souris"
+        )
+        self.__tablet_sensitivity = QCustomSliderWidget(
+            self.__controls_section, "Sensibilite tablette"
+        )
+        self.__tablet_enabled = QSwitchWidget(
+            self.__controls_section, "Tablette active"
+        )
+
+        self.__tablet_sensitivity.link(self.__tablet_enabled)
+
+        self.__controls_section.main_layout.add_widget(self.__mouse_sensitivity)
+        self.__controls_section.main_layout.add_widget(self.__tablet_sensitivity)
+        self.__controls_section.main_layout.add_widget(self.__tablet_enabled)
 
         # adding the return component
         self.__return_comp = QReturnBtn(self, self._parent)
 
         # finally adding to the layout
+        self.__container_layout.add_stretch(2)
+        self.__container_layout.add_widget(self.__audio_section)
+        self.__container_layout.add_stretch(1)
+        self.__container_layout.add_widget(self.__controls_section)
+        self.__container_layout.add_stretch(2)
 
         self.__main_layout.add_widget(self.__page_title)
-        self.__main_layout.add_stretch(1)
-        self.__main_layout.add_widget(self.__audio_section)
-        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(self.__container)
         self.__main_layout.add_widget(self.__return_comp)
 
     @override

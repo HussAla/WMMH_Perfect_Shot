@@ -39,5 +39,6 @@
     <file alias="slider_bg">../assets/slider_bg.png</file>	
     <file alias="off">../assets/off.png</file>	
     <file alias="on">../assets/on.png</file>	
+    <file alias="controls_title">../assets/controles.png</file>	
 </qresource>
 </RCC>
