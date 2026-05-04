@@ -1,7 +1,7 @@
 import sys
 import random
 import numpy as np
-from scipy.ndimage import gaussian_filter, zoom
+from cv2 import resize, GaussianBlur, normalize, INTER_LINEAR, NORM_MINMAX
 from typing import override
 
 from PySide6.QtCore import Qt, QMargins
@@ -107,9 +107,9 @@ class QCollisionHeatmap(QWidget):
         matrix, _, _ = np.histogram2d(
             y, x, bins=[self.__grid_h, self.__grid_w], range=[[0.0, 1.0], [0.0, 1.0]]
         )
-
-        matrix = gaussian_filter(matrix, sigma=2.5)
-        matrix = zoom(matrix, zoom=3.0, order=3)
+        matrix = matrix.astype(np.float32)
+        matrix = GaussianBlur(matrix, (0,0), 2)
+        matrix = resize(matrix, None, fx=2.5, fy=2.5, interpolation=INTER_LINEAR)
 
         pixmap = self.__matrix_to_pixmap(matrix)
         self.__view.update_pixmap(pixmap)
@@ -138,8 +138,8 @@ class QCollisionHeatmap(QWidget):
         img = QImage(w, h, QImage.Format.Format_ARGB32)
         img.fill(Qt.GlobalColor.transparent)
         
-        max_val = matrix.max()
-        if max_val == 0: return QPixmap.from_image(img)
+        matrix = normalize(matrix, None, 0, 1.0, NORM_MINMAX)
+        max_val = 1.0
 
         for row in range(h):
             for col in range(w):
