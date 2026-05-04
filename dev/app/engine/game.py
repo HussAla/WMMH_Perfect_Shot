@@ -123,7 +123,6 @@ class Game:
 
     def start(self) -> None:  # break stage
         self._elapsed_game_time = 0
-        # self._bet = self._rule_set.place_bet(amount) IN UI??
         # reset all positions (balls in triangle and cue ball behind service line (percentage position (same as for table polygon))),
         # set players, table, etc.
 

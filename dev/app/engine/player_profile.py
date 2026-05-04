@@ -7,17 +7,17 @@ from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
-from widgets.objects.ball import QBall
 
 class Profile:
-    def __init__(self, name : str) -> None:
-        self._name : str = name
-        self._money : int = 1500
-        self._creation_time : str = QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss")
-        self._games_lost : int = 0
-        self._games_won : int = 0
-        self._games_played : int = 0
-        self._assigned_ball : list[QBall] = []
+    def __init__(self, name: str) -> None:
+        self._name: str = name
+        self._money: int = 1500
+        self._creation_time: str = QDateTime.current_date_time().to_string(
+            "dd-MM-yyyy HH:mm:ss"
+        )
+        self._games_lost: int = 0
+        self._games_won: int = 0
+        self._games_played: int = 0
 
     @property
     def name(self):
@@ -26,11 +26,7 @@ class Profile:
     @property
     def money(self):
         return self._money
-    
-    @money.setter
-    def money(self, amount: int):
-        self._money = amount
-    
+
     @property
     def games_played(self):
         return self._games_played
@@ -38,23 +34,15 @@ class Profile:
     @property
     def games_won(self):
         return self._games_won
-    
-    @property
-    def assigned_balls(self):
-        return self._assigned_ball
-    
-    @assigned_balls.setter
-    def assigned_balls(self, ball_group) -> None:
-        self._assigned_ball = ball_group
-    
+
     def increment_games_won(self) -> None:
         self._games_won += 1
         self._games_played += 1
 
     def increment_games_lost(self) -> None:
         self._games_lost += 1
-        self._games_played += 1    
-    
+        self._games_played += 1
+
     def to_dict(self) -> dict:
         profile_dict = {
             "name": self.name,

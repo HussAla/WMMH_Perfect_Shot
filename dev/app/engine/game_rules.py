@@ -1,209 +1,83 @@
-from player_profile import Profile
-from pool_table import Table, Ball, WallSegment
-from widgets.objects.game_overlay import QGame
-from widgets.objects.ball import QBall
-from PySide6.QtCore import Slot
-import numpy as np
-from physics_objects import BallStyle, BallColor
-from PySide6.QtCore import QObject
-from PySide6.QtGui import QVector3D
-from collisions import Collision
+from engine.player_profile import Profile
+from engine.pool_table import Table, Ball
 
 
-class MaxBetExceededError(Exception):
-    def __init__(self, max_value : int):
-        super().__init__(f"La mise ne peut exceder {max_value} $")
-
-
-class RuleSet: # WPA Rules for 8-Ball Pool
-    def __init__(self, players : list[Profile], table : Table, qgame : QGame, bet_amount : int):
+class RuleSet:
+    def __init__(self, players : list[Profile], table : Table):
         self._players : list[Profile] = players
-        self._player1 : Profile = players[0]
-        self._player2 : Profile = players[1]
         self._table : Table = table
         self._current_turn : int = 0
-        self._current_turn_player : Profile = self.players[np.random.randint(0, 2)]
         self._winner_index : int = -1
-        self._qgame : QGame = qgame
-        self._all_balls = self.qgame.__balls_handler.get_all_balls()
-        self._object_balls : list[QBall] = [b for b in self._all_balls if not b.ball_style.ball_color == BallColor.EMPTY and not b.ball_style.ball_color == BallColor.BLACK]
-        self._cue_ball : QBall = [b for b in self._all_balls if b.ball_style == "white"][0]
-        self._8_ball : QBall = [b for b in self._all_balls if b.ball_style == "black"][0]
-        self._legal_break_happened : bool = False
-        self._bet_amount : int = bet_amount
-        self.place_bet(self._bet_amount)
-        
+        self._ball_assigned : dict = {}
+
     @property
     def players(self) -> list[Profile]:
         return self._players
-
-    @property
-    def player1(self) -> Profile:
-        return self._player1
-
-    @property
-    def player2(self) -> Profile:
-        return self._player2
 
     @property
     def table(self) -> Table:
         return self._table
 
     @property
-    def current_turn_player(self) -> Profile:
-        return self._current_turn_player
-
-    @property
-    def other_player(self) -> Profile:
-        return self.players[((self.players.index(self.current_turn_player) + 1) % 2)]
+    def current_turn(self) -> int:
+        return self._current_turn
 
     @property
     def winner_index(self) -> int:
         return self._winner_index
 
     @property
-    def qgame(self) -> QGame:
-        return self._qgame
-
-    @Slot() # Signal in UI
-    def place_bet(self, bet_amount : int) -> int: 
-        player1 = self.players[0]
-        player2 = self.players[1]
-        max_bet_amount = min(player1.money, player2.money)
-        if bet_amount > max_bet_amount:
-            raise MaxBetExceededError(max_bet_amount)
-        else:
-            placed_bet = max(1, min(bet_amount, max_bet_amount))
-            player1.money -= placed_bet
-            player2.money -= placed_bet
-            return placed_bet
+    def ball_assigned(self) -> dict:
+        return self._ball_assigned
 
 
-    def is_legal_break(self, collisions_this_turn : list[Collision]) -> bool:
-        if any(bp._ball.is_pocketed for bp in self._object_balls) :
-            self._legal_break_happened = True
-            return True
-        
-        balls_collided_with_wall = []
-        for c in collisions_this_turn:
-            if isinstance(c._other_object, WallSegment):
-                balls_collided_with_wall.append(c._ball)
-        if len(balls_collided_with_wall) >= 4:
-            self._legal_break_happened = True
-            return True
-        
-        if self._8_ball._ball.is_pocketed:
-            self.handle_loss()
-            return False
-        
-        self.check_scratch(collisions_this_turn)
-        return False
+    def place_bet(self, players : list[Profile], bet_amounts : list[int]):
+        pass
 
 
-    def is_open_table(self):
-        return self._legal_break_happened and len(self.players[0].assigned_balls) == 0 and len(self.players[1].assigned_balls) == 0
+    def is_legal_break(self, table : Table) -> bool:
+        # if sum(x >= 4 for x in table)
+        # >>> if 4 balls (minimum) collide with wall OR one ball pocketed AND cue ball not pocketed, legal.
+        # >>> if less than 4 balls hit walls or triangle not hit OR 8 ball pocketed, illegal.
+        # >>> if 8 ball pocketed, player is entitled for a rerack
+        return True
 
 
-    def assign_balls(self, pocketed_ball : QBall):
-        stripes = [b for b in self._object_balls if b.ball_style.is_striped]
-        solids = [b for b in self._object_balls if not b.ball_style.is_striped]
 
-        if self.is_open_table():
-            if pocketed_ball.ball_style.is_striped:
-                self.current_turn_player.assigned_balls = stripes
-                self.other_player.assigned_balls = solids
-            elif pocketed_ball.ball_style.is_striped == False and not pocketed_ball.ball_style.ball_color == BallColor.BLACK: 
-                self.current_turn_player.assigned_balls = solids
-                self.other_player.assigned_balls = stripes
-
-                
-
-    def check_scratch(self, collisions_this_turn : list[Collision]):
-        if self._cue_ball._ball._is_pocketed:
-            return True
-        
-        if not collisions_this_turn:
-            return True
-            
-        if collisions_this_turn[0]._other_object not in self._all_balls:
-            return True
-            
-        return False
-        
+    def assign_balls(self, player_index : int, pocketed_ball : Ball):
+        pass
 
 
-    def check_foul(self, collisions_this_turn : list[Collision]):
-        if not collisions_this_turn:
-            return True
-        
-        if self.check_scratch(collisions_this_turn):
-            return True
-        
-        if self.is_open_table():
-            if collisions_this_turn[0]._other_object == self._8_ball:
-                return True
-            return False
-        
-        current_turn_assigned_balls = self.current_turn_player.assigned_balls
-        if collisions_this_turn[0]._other_object not in current_turn_assigned_balls:
-            return True
-        elif collisions_this_turn[0]._other_object in current_turn_assigned_balls:
-            if not any(b._ball.is_pocketed for b in current_turn_assigned_balls):
-                balls_collided_with_wall = []
-                for c in collisions_this_turn:
-                    if isinstance(c._other_object, WallSegment):
-                        balls_collided_with_wall.append(c._ball)
-                if len(balls_collided_with_wall) < 1:
-                    return True
+    def check_foul(self):
+        pass
 
-        return False
-    
 
     def handle_foul(self):
-        self._cue_ball._ball.is_draggable = True            
-        self._current_turn_player = self.players[(self.players.index(self.current_turn_player) + 1) % 2]
+        pass
+    
+
+    def advance_turn(self):
+        self._current_turn += 1
+    
+
+    def is_legal_shot(self):
+        pass
 
 
-    def handle_win(self, collisions_this_turn : list[Collision]):
-        assigned_pocketed = all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
-        if self._8_ball._ball._is_pocketed:
-            if assigned_pocketed and not self.check_foul(collisions_this_turn):
-                self.current_turn_player.money += 2 * self._bet_amount
-                self._winner_index = self.players.index(self.current_turn_player)
-            elif not assigned_pocketed:
-                self.handle_loss()
-            elif self.check_foul(collisions_this_turn):
-                self.handle_foul()
-            elif assigned_pocketed and self.check_scratch(collisions_this_turn):
-                self.handle_loss()
-        
-        elif assigned_pocketed and not self._8_ball._ball.is_pocketed and self.check_scratch(collisions_this_turn):
-            self.handle_loss()
-
+    def check_loss(self):
+        pass
 
     def handle_loss(self):
-        self.other_player.money += 2 * self._bet_amount
-        self._winner_index = self.players.index(self.other_player)
+        pass
+    
+
+    def check_win(self):
+        pass
+    
+
+    def handle_win(self):
+        pass
         
-        
 
-    def advance_turn(self, collisions_this_turn : list[Collision], balls_pocketed_this_turn : list):
-        if self._current_turn == 0:
-            if not self.is_legal_break(collisions_this_turn):
-                self.handle_foul()
-
-        elif self.is_open_table() and balls_pocketed_this_turn:
-            self.assign_balls(balls_pocketed_this_turn[0])
-
-        if self.is_open_table():
-            legally_pocketed = len(balls_pocketed_this_turn) > 0
-        else:
-            legally_pocketed = any(b in self.current_turn_player.assigned_balls for b in balls_pocketed_this_turn)
-
-        if self.check_foul(collisions_this_turn):
-            self.handle_foul()
-        elif not legally_pocketed:
-            self._current_turn_player = self.other_player
-
-        self.handle_win(collisions_this_turn)
-        self._current_turn += 1
+    # def get_winner(self):
+    #     pass
