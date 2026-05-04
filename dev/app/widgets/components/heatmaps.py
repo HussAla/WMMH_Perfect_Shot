@@ -1,7 +1,7 @@
 import sys
 import random
 import numpy as np
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, zoom
 from typing import override
 
 from PySide6.QtCore import Qt, QMargins
@@ -34,7 +34,7 @@ class QCollisionHeatmap(QWidget):
 
         self.__controls_layout = QVBoxLayout()
         
-        self.__time_label = QLabel("Time Lapse (ms)", self)
+        self.__time_label = QLabel("Time Lapse", self)
         self.__time_label.style_sheet = "color: white; font-weight: bold;"
         
         self.__time_slider = QSlider(Qt.Orientation.Horizontal, self)
@@ -48,13 +48,17 @@ class QCollisionHeatmap(QWidget):
         self.__check_layout = QHBoxLayout()
         self.__show_balls = QCheckBox("Billes", self)
         self.__show_walls = QCheckBox("Murs", self)
+        self.__show_pockets = QCheckBox("Poches", self)
         self.__show_balls.checked = True
         self.__show_walls.checked = True
+        self.__show_pockets.checked = True
         self.__show_balls.style_sheet = "color: white;"
         self.__show_walls.style_sheet = "color: white;"
+        self.__show_pockets.style_sheet = "color: white;"
         
         self.__check_layout.add_widget(self.__show_balls)
         self.__check_layout.add_widget(self.__show_walls)
+        self.__check_layout.add_widget(self.__show_pockets)
         self.__check_layout.add_stretch()
 
         self.__controls_layout.add_widget(self.__time_label)
@@ -67,6 +71,7 @@ class QCollisionHeatmap(QWidget):
         self.__time_slider.valueChanged.connect(self.__on_filters_changed)
         self.__show_balls.stateChanged.connect(self.__on_filters_changed)
         self.__show_walls.stateChanged.connect(self.__on_filters_changed)
+        self.__show_pockets.stateChanged.connect(self.__on_filters_changed)
 
     def set_data(self, data: list[dict]):
         self.__raw_data = data
@@ -82,12 +87,14 @@ class QCollisionHeatmap(QWidget):
         limit = self.__time_slider.value
         balls_on = self.__show_balls.checked
         walls_on = self.__show_walls.checked
+        pockets_on = self.__show_pockets.checked
         
         filtered = [
             d for d in self.__raw_data 
             if d["time_of_collision"] <= limit and 
             ((d["other_object"] == "Ball" and balls_on) or 
-             (d["other_object"] == "WallSegment" and walls_on))
+             (d["other_object"] == "WallSegment" and walls_on) or
+             (d["other_object"] == "Pocket" and pockets_on))
         ]
 
         if not filtered:
@@ -102,6 +109,7 @@ class QCollisionHeatmap(QWidget):
         )
 
         matrix = gaussian_filter(matrix, sigma=2.5)
+        matrix = zoom(matrix, zoom=3.0, order=3)
 
         pixmap = self.__matrix_to_pixmap(matrix)
         self.__view.update_pixmap(pixmap)
@@ -112,13 +120,13 @@ class QCollisionHeatmap(QWidget):
             
         alpha = int(100 + 155 * intensity) 
         
-        if intensity < 0.2: # Bleu vers Vert
+        if intensity < 0.2: 
             t = intensity / 0.2
             r, g, b = 0, int(255 * t), 255
-        elif intensity < 0.5: # Vert vers Jaune
+        elif intensity < 0.5: 
             t = (intensity - 0.2) / 0.3
             r, g, b = int(255 * t), 255, int(255 * (1 - t))
-        else: # Jaune vers Rouge
+        else: 
             t = (intensity - 0.5) / 0.5
             r, g, b = 255, int(255 * (1 - t)), 0
             
@@ -144,46 +152,44 @@ class QCollisionHeatmap(QWidget):
         return QPixmap.from_image(img)
 
     def __init_dynamic_data(self):
-        """Génère des collisions suivant une logique de jeu de billard réelle."""
         data = []
         
-        # 1. LA CASSE (Triangle) : Concentration autour de (0.75, 0.5)
-        for _ in range(random.randint(15, 25)):
+        # 1. Balle-Balle (Casse)
+        for _ in range(30):
             data.append({
                 "other_object": "Ball",
-                "position": [random.normalvariate(0.75, 0.04), random.normalvariate(0.5, 0.08)],
-                "time_of_collision": random.randint(0, 100)
+                "position": [random.normalvariate(0.75, 0.05), random.normalvariate(0.5, 0.1)],
+                "time_of_collision": random.randint(0, 200)
             })
 
-        # 2. LES BANDES (WallSegments) : Uniquement sur les bords
-        for _ in range(random.randint(40, 50)):
+        # 2. Balle-Mur (Bandes)
+        for _ in range(60):
             side = random.choice(['top', 'bottom', 'left', 'right'])
-            if side == 'top':    pos = [random.random(), random.uniform(0.0, 0.02)]
-            elif side == 'bottom': pos = [random.random(), random.uniform(0.98, 1.0)]
-            elif side == 'left':   pos = [random.uniform(0.0, 0.02), random.random()]
-            else:                  pos = [random.uniform(0.98, 1.0), random.random()]
-            
+            if side == 'top':    pos = [random.random(), 0.0]
+            elif side == 'bottom': pos = [random.random(), 1.0]
+            elif side == 'left':   pos = [0.0, random.random()]
+            else:                  pos = [1.0, random.random()]
             data.append({
                 "other_object": "WallSegment",
                 "position": pos,
-                "time_of_collision": random.randint(100, 4000)
+                "time_of_collision": random.randint(100, 5000)
             })
 
-        # 3. LES POCHES : Zones de haute densité aux 6 entrées
+        # 3. Balle-Poche (6 points clés)
         pockets = [[0,0], [0.5,0], [1,0], [0,1], [0.5,1], [1,1]]
-        for _ in range(random.randint(30, 45)):
+        for _ in range(50):
             p = random.choice(pockets)
+            # On simule une petite dispersion autour de l'entrée de la poche
             data.append({
-                "other_object": random.choice(["Ball", "WallSegment"]),
-                "position": [p[0] + random.uniform(-0.03, 0.03), p[1] + random.uniform(-0.03, 0.03)],
+                "other_object": "Pocket", # Identifiant corrigé
+                "position": [p[0] + random.uniform(-0.02, 0.02), p[1] + random.uniform(-0.02, 0.02)],
                 "time_of_collision": random.randint(500, 5000)
             })
 
-        # Nettoyage (clamp) pour rester dans les bornes [0, 1]
         for d in data:
             d["position"] = [max(0, min(1, x)) for x in d["position"]]
             
-            self.set_data(data)
+        self.set_data(data)
 
 class QHeatmapView(QWidget):
     def __init__(self, parent: QWidget | None = None):
