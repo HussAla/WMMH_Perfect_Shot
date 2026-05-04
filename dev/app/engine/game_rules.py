@@ -27,8 +27,8 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         self._qgame : QGame = qgame
         self._all_balls = self.qgame.__balls_handler.get_all_balls()
         self._object_balls : list[QBall] = [b for b in self._all_balls if not b.ball_style.ball_color == BallColor.EMPTY and not b.ball_style.ball_color == BallColor.BLACK]
-        self._cue_ball : QBall = next(b for b in self._all_balls if b.ball_style == "white")
-        self._8_ball : QBall = next(b for b in self._all_balls if b.ball_style == "black")
+        self._cue_ball : QBall = next(b for b in self._all_balls if b.ball_style.ball_color == BallColor.EMPTY)
+        self._8_ball : QBall = next(b for b in self._all_balls if b.ball_style.ball_color == BallColor.BLACK)
         self._legal_break_happened : bool = False
         self._bet_amount : int = bet_amount
         self.place_bet(self._bet_amount)
@@ -168,7 +168,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         assigned_pocketed = all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
         if self._8_ball._ball._is_pocketed:
             if assigned_pocketed and not self.check_foul(collisions_this_turn):
-                self.current_turn_player.money += 2 * self._bet_amount
+                self.current_turn_player.money += 2 * self.place_bet(self._bet_amount)
                 self._winner_index = self.players.index(self.current_turn_player)
             elif not assigned_pocketed:
                 self.handle_loss()
@@ -182,7 +182,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
 
     def handle_loss(self):
-        self.other_player.money += 2 * self._bet_amount
+        self.other_player.money += 2 * self.place_bet(self._bet_amount)
         self._winner_index = self.players.index(self.other_player)
         
         
