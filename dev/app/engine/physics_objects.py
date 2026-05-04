@@ -5,6 +5,8 @@ from numpy import cos, floor, pi, sin
 from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
 from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
+from shibokensupport import feature  # type: ignore[import-not-found]
+
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 

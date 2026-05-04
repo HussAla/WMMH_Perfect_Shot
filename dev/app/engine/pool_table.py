@@ -28,7 +28,7 @@ class Pocket:
         return pocket_dict
 
     @classmethod
-    def from_dict(cls, data: dict) -> Pocket:
+    def from_dict(cls, data: dict) -> "Pocket":
         return cls(np.array(data["pocket_pos"]))
 
 
@@ -176,12 +176,7 @@ class Table:
                 if ball.is_pocketed or not ball.is_moving:
                     continue
 
-                force, torque = ball.compute_friction(ball.velocity, ball.angular_velocity)
-                ball.position += ball.velocity * step_dt
-                ball.velocity += (force / Ball.MASS) * step_dt
-                ball.angular_velocity += (torque / Ball.INERTIA) * step_dt
-
-                ball._rotate(step_dt)
+                ball.apply_friction(step_dt)
 
                 if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
                     ball.velocity = np.zeros(2)
@@ -216,7 +211,7 @@ class Table:
         return table_dict
 
     @classmethod
-    def from_dict(cls, data: dict) -> Table:
+    def from_dict(cls, data: dict) -> "Table":
         new_table = cls.__new__(cls)
         new_table._width = data["width"]
         new_table._height = data["height"]

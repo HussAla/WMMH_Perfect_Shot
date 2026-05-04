@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import numpy as np
 from PySide6.QtCore import QDateTime
 from shibokensupport import feature  # type: ignore[import-not-found]
@@ -7,11 +8,12 @@ from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
-from player_profile import Profile, ProfileManager
-from pool_table import Table
-from collisions import Collision
-from game_rules import RuleSet
-from physics_objects import Ball, Cue
+from engine.player_profile import Profile, ProfileManager
+from engine.pool_table import Table
+from engine.collisions import Collision
+from engine.game_rules import RuleSet
+from widgets.objects.game_overlay import QGame
+from engine.physics_objects import Ball, Cue
 from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
 
     

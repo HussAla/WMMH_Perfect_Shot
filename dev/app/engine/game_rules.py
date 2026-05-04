@@ -1,13 +1,13 @@
-from player_profile import Profile
-from pool_table import Table, Ball, WallSegment
+from engine.player_profile import Profile
+from engine.pool_table import Table, Ball, WallSegment
 from widgets.objects.game_overlay import QGame
 from widgets.objects.ball import QBall
 from PySide6.QtCore import Slot
 import numpy as np
-from physics_objects import BallStyle, BallColor
+from engine.physics_objects import BallStyle, BallColor
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QVector3D
-from collisions import Collision
+from engine.collisions import Collision
 
 
 class MaxBetExceededError(Exception):
@@ -16,22 +16,21 @@ class MaxBetExceededError(Exception):
 
 
 class RuleSet: # WPA Rules for 8-Ball Pool
-    def __init__(self, players : list[Profile], table : Table, qgame : QGame, bet_amount : int):
-        self._players : list[Profile] = players
-        self._player1 : Profile = players[0]
-        self._player2 : Profile = players[1]
+    def __init__(self, table : Table, qgame : QGame):
+        self._player1 : Profile = None
+        self._player2 : Profile = None
+        self._players : list[Profile] = [self._player1, self._player2]
         self._table : Table = table
         self._current_turn : int = 0
         self._current_turn_player : Profile = self.players[np.random.randint(0, 2)]
         self._winner_index : int = -1
         self._qgame : QGame = qgame
-        self._all_balls = self.qgame.__balls_handler.get_all_balls()
+        self._all_balls = self._qgame.balls_handler.get_all_balls()
         self._object_balls : list[QBall] = [b for b in self._all_balls if not b.ball_style.ball_color == BallColor.EMPTY and not b.ball_style.ball_color == BallColor.BLACK]
         self._cue_ball : QBall = next(b for b in self._all_balls if b.ball_style.ball_color == BallColor.EMPTY)
         self._8_ball : QBall = next(b for b in self._all_balls if b.ball_style.ball_color == BallColor.BLACK)
         self._legal_break_happened : bool = False
-        self._bet_amount : int = bet_amount
-        self.place_bet(self._bet_amount)
+        self._bet_amount : int = 1
         
     @property
     def players(self) -> list[Profile]:
@@ -41,9 +40,17 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     def player1(self) -> Profile:
         return self._player1
 
+    @player1.setter
+    def player1(self, value : Profile):
+        self._player1 = value
+        
     @property
     def player2(self) -> Profile:
         return self._player2
+    
+    @player2.setter
+    def player2(self, value : Profile):
+        self._player2 = value    
 
     @property
     def table(self) -> Table:
@@ -67,17 +74,18 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
     @Slot() # Signal in UI
     def place_bet(self, bet_amount : int) -> int: 
-        player1 = self.players[0]
-        player2 = self.players[1]
-        max_bet_amount = min(player1.money, player2.money)
+        max_bet_amount = min(self.player1.money, self.player2.money)
         if bet_amount > max_bet_amount:
             raise MaxBetExceededError(max_bet_amount)
         else:
             placed_bet = max(1, min(bet_amount, max_bet_amount))
-            player1.money -= placed_bet
-            player2.money -= placed_bet
+            self.player1._money -= placed_bet
+            self.player2._money -= placed_bet
             return placed_bet
 
+    @Slot() 
+    def on_game_started(self):
+        self.place_bet(self._bet_amount)
 
     def is_legal_break(self, collisions_this_turn : list[Collision]) -> bool:
         if any(bp._ball.is_pocketed for bp in self._object_balls) :
