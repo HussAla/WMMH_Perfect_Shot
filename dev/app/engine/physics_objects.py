@@ -7,6 +7,7 @@ from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
 from shibokensupport import feature  # type: ignore[import-not-found]
 
+from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
@@ -387,8 +388,9 @@ class Cue(QObject):
             2
         )  # from spin setter (ball with red dot)
 
-    def strike(self, ball: Ball):
-        speed = self.power * Ball.MAX_SHOT_SPEED
+    def strike(self, ball: Ball, sensitivity : float = 1.0):
+        ajusted_power = sensitivity * self.power
+        speed = ajusted_power * Ball.MAX_SHOT_SPEED
         target_velocity = self.orientation * speed
         ball.velocity = target_velocity
         impulse_mag = self.power * Ball.MASS
