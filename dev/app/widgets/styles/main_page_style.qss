@@ -74,4 +74,11 @@ QLabel[class="date"] {
 	    stop: 0.5 gold
 	);
 	font-size: 20px;
+
+}
+
+QLabel[class="settings_buddy"] {
+	font-family: "Cinzel";
+	color: white;
+	font-size: 15px;
 }

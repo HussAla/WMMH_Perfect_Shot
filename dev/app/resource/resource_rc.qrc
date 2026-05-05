@@ -34,5 +34,11 @@
     <file alias="ok_btn">../assets/ok.png</file>	
     <file alias="attention">../assets/attention.png</file>	
     <file alias="cinzel_font">../assets/Cinzel.ttf</file>	
+    <file alias="audio_title">../assets/audio_title.png</file>	
+    <file alias="slider_handle">../assets/slider_handle.png</file>	
+    <file alias="slider_bg">../assets/slider_bg.png</file>	
+    <file alias="off">../assets/off.png</file>	
+    <file alias="on">../assets/on.png</file>	
+    <file alias="controls_title">../assets/controles.png</file>	
 </qresource>
 </RCC>
