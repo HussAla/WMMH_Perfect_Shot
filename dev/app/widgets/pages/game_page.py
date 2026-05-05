@@ -71,8 +71,8 @@ class QGamePage(QPage):
         self.__game_overlay.onResized.connect(self.update_table_size)
 
         self.__rule_set: RuleSet = RuleSet(
-            [self.profile_manager.player_1, self.profile_manager.player_2], self.__table
-        )
+            [self.profile_manager.player_1, self.profile_manager.player_2], self.__table,
+            )
         self._game: Game = Game(
             self.profile_manager,
             self.save_manager,

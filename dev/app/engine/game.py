@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 from PySide6.QtCore import QDateTime
+import json
 from shibokensupport import feature  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -12,7 +13,9 @@ from pool_table import Table
 from collisions import Collision
 from game_rules import RuleSet
 from physics_objects import Ball, Cue
+from managers.settings_manager import SettingsManager
 from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
+from widgets.objects.game_overlay import QGame
 
     
 
@@ -77,6 +80,7 @@ class Game:
         rule_set: RuleSet,
         table: Table,
         game_overlay: QGame,
+        settings_manager : SettingsManager
     ) -> None:
         self._players: list[Profile] = (
             profile_manager.profiles
@@ -99,6 +103,7 @@ class Game:
         self._is_simulating: bool = False
         self._collisions_this_turn : list[Collision] = []
         self._balls_pocketed_before_strike : list[QBall] = []
+        self._settings_manager : SettingsManager = settings_manager
 
     @property
     def players(self):
