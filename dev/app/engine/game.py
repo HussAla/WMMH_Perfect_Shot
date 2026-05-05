@@ -13,6 +13,7 @@ from engine.player_profile import Profile, ProfileManager
 from engine.pool_table import Table
 from engine.collisions import Collision
 from engine.game_rules import RuleSet
+from engine.managers.settings_manager import SettingsManager
 from widgets.objects.game_overlay import QGame
 from engine.physics_objects import Ball, Cue
 from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
@@ -183,8 +184,8 @@ class Game:
     def take_shot(
         self, cue_ball: Ball, power: float, angle: float, hit_offset: np.ndarray
     ) -> None:
-        if self._is_simulating:
-            return
+        # if self._is_simulating:
+        #     return
         
         self._collisions_this_turn.clear()
         self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
@@ -194,6 +195,7 @@ class Game:
 
         self._cue.strike(cue_ball)
         self._is_simulating = True
+        print("bfhkrevevf")
 
     def update(self, dt) -> None:
         if not self._is_simulating:

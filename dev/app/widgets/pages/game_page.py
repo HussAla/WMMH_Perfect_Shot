@@ -11,6 +11,7 @@ from engine.game import Game
 from engine.game_rules import RuleSet
 from engine.managers.profile_manager import Profile, ProfileManager
 from engine.managers.save_manager import SaveManager
+from engine.managers.settings_manager import SettingsManager
 
 # widgets imports
 from engine.pool_table import Table
@@ -74,12 +75,15 @@ class QGamePage(QPage):
             self.__table, self.__game_overlay
         )
 
+        self.__settings_manager : SettingsManager = SettingsManager()
+
         self._game: Game = Game(
             self.profile_manager,
             self.save_manager,
             self.__rule_set,
             self.__table,
             game_overlay,
+            self.__settings_manager
         )
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
         self.__timer.timeout.connect(lambda: self._game.update(0.016))
