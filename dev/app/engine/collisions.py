@@ -54,9 +54,8 @@ class Collision:
 
 
     def handle_ball_ball(self) -> None:
-        b1 = self._ball
-        b2 : Ball = self._other_object
-
+        b1= self._ball
+        b2: Ball = self._other_object
         n = b2.position - b1.position
         distance = np.linalg.norm(n)
         if distance < Ball.LIMIT:
@@ -126,7 +125,7 @@ class Collision:
         return new_collision
     
     @classmethod
-    def from_dict(cls, data : dict) -> Collision:
+    def from_dict(cls, data : dict) -> "Collision":
         return cls._create_heatmap_data(
             data["other_object"],
             np.array(data["position"]),

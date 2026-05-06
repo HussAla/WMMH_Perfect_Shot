@@ -1,19 +1,77 @@
 from __future__ import annotations
 
+import json
 import numpy as np
 from PySide6.QtCore import QDateTime
+import json
 from shibokensupport import feature  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
+from engine.player_profile import Profile, ProfileManager
+from engine.pool_table import Table
 from engine.collisions import Collision
 from engine.game_rules import RuleSet
-from engine.managers.profile_manager import Profile, ProfileManager
-from engine.managers.save_manager import GameExistsError, GameNotFoundError, SaveManager
-from engine.physics_objects import Ball, Cue
-from engine.pool_table import Table
+from engine.managers.settings_manager import SettingsManager
 from widgets.objects.game_overlay import QGame
+from engine.physics_objects import Ball, Cue
+from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
+from widgets.objects.game_overlay import QGame
+
+    
+
+class GameExistsError(Exception):
+    def __init__(self, name : str):
+        self.name = name
+        super().__init__(f"Une partie avec le nom {name} existe déjà")
+
+
+class GameNotFoundError(Exception):
+    def __init__(self, name : str):
+        self.name = name
+        super().__init__(f"Aucune partie avec le nom {name} n'a été trouvée")
+
+
+
+class SaveManager:
+    def __init__(self) -> None:
+        self._saved_games : dict[str, Game] = {}
+
+    @property
+    def saved_games(self) -> dict[str, Game]:
+        return self._saved_games
+
+    @saved_games.setter
+    def saved_games(self, saved_games : dict[str, Game]) -> None:
+        self._saved_games = saved_games
+
+    def load_games(self) -> None:
+        try:
+            with open("dev/app/engine/saved_games.json", "r") as file:
+                data = json.load(file)
+                self._saved_games = {name : Game.from_dict(data[name]) for name in data}
+        except FileNotFoundError:
+            self._saved_games = {}
+
+    def save_game(self, name : str, game : Game) -> None:
+        if name in self.saved_games:
+            raise GameExistsError(name)
+        self._saved_games[name] = game
+
+    def save_games(self) -> None:
+        with open("dev/app/engine/saved_games.json", "w") as write_file:
+            json.dump({name : game.to_dict() for name, game in self.saved_games.items()}, write_file)
+
+    def get_game(self, name : str) -> Game:
+        if name not in self.saved_games:
+            raise GameNotFoundError(name)
+        return self.saved_games[name]
+    
+    def delete_game(self, name : str) -> None:
+        del self.saved_games[name]
+    
+
 
 
 class Game:
@@ -24,6 +82,7 @@ class Game:
         rule_set: RuleSet,
         table: Table,
         game_overlay: QGame,
+        settings_manager : SettingsManager
     ) -> None:
         self._players: list[Profile] = (
             profile_manager.profiles
@@ -40,10 +99,13 @@ class Game:
         self._is_paused: bool = False
         self._profiles_manager: ProfileManager = profile_manager
         self._save_manager: SaveManager = save_manager
-        self._bet: float = 0  # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
+        self._bet: int = 0  # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
         self._rule_set: RuleSet = rule_set
         self._all_collisions: list[Collision] = []
         self._is_simulating: bool = False
+        self._collisions_this_turn : list[Collision] = []
+        self._balls_pocketed_before_strike : list[QBall] = []
+        self._settings_manager : SettingsManager = settings_manager
 
     @property
     def players(self):
@@ -69,8 +131,27 @@ class Game:
     def elapsed_game_time(self):
         return self._elapsed_game_time
 
+    def link_qballs(self, qballs : list[QBall]) -> None:
+        self._qballs = qballs
+
+    def reset_cue_ball(self) -> None:
+        cue_qball = next(q for q in self._qballs if q.ball_style.ball_color == BallColor.EMPTY)
+        if cue_qball:
+            phy_ball = cue_qball._ball
+
+            phy_ball._is_pocketed = False
+            phy_ball._is_moving = False
+            phy_ball.is_draggable = True
+
+            phy_ball.velocity = np.zeros(2)
+            phy_ball.angular_velocity = np.zeros(3)
+            start_pos_3D = BALL_START_POSITIONS["white"]
+            phy_ball.position = np.array([start_pos_3D.x(), start_pos_3D.z()])
+            
+    
     def start(self) -> None:  # break stage
         self._elapsed_game_time = 0
+        # self._bet = self._rule_set.place_bet(amount) IN UI??
         # reset all positions (balls in triangle and cue ball behind service line (percentage position (same as for table polygon))),
         # set players, table, etc.
 
@@ -103,14 +184,18 @@ class Game:
     def take_shot(
         self, cue_ball: Ball, power: float, angle: float, hit_offset: np.ndarray
     ) -> None:
-        if self._is_simulating:
-            return
+        # if self._is_simulating:
+        #     return
+        
+        self._collisions_this_turn.clear()
+        self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset
 
         self._cue.strike(cue_ball)
         self._is_simulating = True
+        print("bfhkrevevf")
 
     def update(self, dt_seconds: float) -> None:
         if not self._is_simulating:
@@ -119,6 +204,7 @@ class Game:
         new_collisions = self.table.update(dt_seconds)
         if new_collisions:
             self._all_collisions.extend(new_collisions)
+            self._collisions_this_turn.extend(new_collisions)
 
         if self._table.all_balls_stopped():
             self._is_simulating = False
@@ -132,7 +218,19 @@ class Game:
             #     self._current_turn_time = 0.0
 
     def process_turn(self) -> None:
-        # RuleSet - rules of the game : fouls, wins, turns, defeats, etc.
+        currently_pocketed = [b for b in self.table._balls if b.is_pocketed]
+        physics_balls_pocketed_this_turn = [b for b in currently_pocketed if b not in self._balls_pocketed_before_strike]
+        qballs_pocketed_this_turn = []
+        for phy_ball in physics_balls_pocketed_this_turn:
+            for qball in self._qballs:
+                if qball._ball == phy_ball:
+                    qballs_pocketed_this_turn.append(qball)
+                    break
+
+        self._rule_set.advance_turn(self._collisions_this_turn, qballs_pocketed_this_turn)
+        if self._rule_set.check_scratch(self._collisions_this_turn):
+            self.reset_cue_ball()
+
         self._current_turn += 1
         self._elapsed_turn_time = 0
 

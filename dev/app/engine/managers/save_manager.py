@@ -81,10 +81,10 @@ class GameStats:
         elapsed_game_time: int = 0,
     ) -> None:
         self.__name = name
-        self.__start_time = start_time or QDateTime.currentSecsSinceEpoch()
+        self.__start_time = start_time or QDateTime.current_secs_since_epoch()
         self.__player_1_stats = player_1_stats
         self.__player_2_stats = player_2_stats
-        self.__time_of_save = time_of_save or QDateTime.currentDateTime().toString(
+        self.__time_of_save = time_of_save or QDateTime.current_date_time().to_string(
             "dd-MM-yyyy HH:mm:ss"
         )
         self.__elapsed_game_time = elapsed_game_time
@@ -151,7 +151,7 @@ class GameStats:
             str(data["name"]),
             PlayerStats.from_dict(data["player_1_stats"]),
             PlayerStats.from_dict(data["player_2_stats"]),
-            int(data.get("start_time", QDateTime.currentSecsSinceEpoch())),
+            int(data.get("start_time", QDateTime.current_secs_since_epoch())),
             data.get("time_of_save"),
             int(data.get("elapsed_game_time", 0)),
         )

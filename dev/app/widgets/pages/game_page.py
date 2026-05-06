@@ -11,6 +11,7 @@ from engine.game import Game
 from engine.game_rules import RuleSet
 from engine.managers.profile_manager import Profile, ProfileManager
 from engine.managers.save_manager import SaveManager
+from engine.managers.settings_manager import SettingsManager
 
 # widgets imports
 from engine.pool_table import Table
@@ -73,14 +74,18 @@ class QGamePage(QPage):
         self.__game_overlay.onResized.connect(self.update_table_size)
 
         self.__rule_set: RuleSet = RuleSet(
-            [self.profile_manager.player_1, self.profile_manager.player_2], self.__table
+            self.__table, self.__game_overlay
         )
+
+        self.__settings_manager : SettingsManager = SettingsManager()
+
         self._game: Game = Game(
             self.profile_manager,
             self.save_manager,
             self.__rule_set,
             self.__table,
             game_overlay,
+            self.__settings_manager
         )
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
         self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
@@ -112,7 +117,11 @@ class QGamePage(QPage):
         # add the current players into the profile manager
         self.__profile_manager.player_1 = player_1
         self.__profile_manager.player_2 = player_2
-
+        self.__rule_set.player1 = player_1
+        self.__rule_set.player2 = player_2
+        
+        self.__rule_set.on_game_started()
+        
         # TODO: verify if the name is already taken
 
         self.__profile_manager.add_profile(player_1)
