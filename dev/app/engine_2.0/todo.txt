@@ -1,6 +1,0 @@
-Ajuster le ralentissement des balles pour qu'ils arrêtent de bouger
-(Le problème peut être dans le calcul des forces (support/game_objects) ou dans le ui test généré par l'ia)
-
-Problème de detection avec les murs parfois
-
-# explication des calculs dans le fichier modelisation_science.md

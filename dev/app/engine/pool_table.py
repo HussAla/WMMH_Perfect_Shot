@@ -10,7 +10,7 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
 from engine.physics_objects import Ball, Cue
-from engine.settings_manager import SettingsManager
+from engine.managers.settings_manager import SettingsManager
 
 
 class Pocket:
@@ -28,7 +28,7 @@ class Pocket:
         return pocket_dict
 
     @classmethod
-    def from_dict(cls, data: dict) -> Pocket:
+    def from_dict(cls, data: dict) -> "Pocket":
         return cls(np.array(data["pocket_pos"]))
 
 
@@ -178,14 +178,7 @@ class Table:
 
                 ball.apply_friction(step_dt)
 
-                # Stop thresholds - 0.001 m/s is visually imperceptible
-                STOP_V = 0.001
-                STOP_W = STOP_V / Ball.BALL_RADIUS
-
-                speed = np.linalg.norm(ball.velocity)
-                omega = np.linalg.norm(ball.angular_velocity)
-
-                if speed < STOP_V and omega < STOP_W:
+                if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False
@@ -223,7 +216,7 @@ class Table:
         return table_dict
 
     @classmethod
-    def from_dict(cls, data: dict) -> Table:
+    def from_dict(cls, data: dict) -> "Table":
         new_table = cls.__new__(cls)
         new_table._width = data["width"]
         new_table._height = data["height"]

@@ -5,7 +5,7 @@
 from PySide6.QtCore import QMargins
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from engine.player_profile import Profile
+from engine.managers.profile_manager import Profile
 
 
 class QProfileWidget(QWidget):
@@ -32,6 +32,5 @@ class QProfileContainer(QWidget):
 
     def __render_ui(self):
         pass
-
 
 

@@ -1,0 +1,209 @@
+# custom slider
+from typing import TYPE_CHECKING, override
+
+from numpy import clip
+from PySide6.QtCore import QPoint, QRect, QSize, Signal, Slot
+from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from widgets.components.settings_page.switch import QSwitchWidget
+
+if TYPE_CHECKING:
+    from widgets.components.settings_page.settings_section import QSettingsSection
+
+
+class QCustomSliderWidget(QWidget):
+    ROW_HEIGHT = 74
+
+    def __init__(self, parent: "QSettingsSection", text: str):
+        from __feature__ import snake_case, true_property
+
+        super().__init__(parent)
+
+        self.__text = text
+
+        self.__render_ui()
+
+    def __render_ui(self):
+
+        self.__main_layout = QHBoxLayout(self)
+
+        self.__buddy = QLabel(self)
+        self.__buddy.set_property("class", "settings_buddy")  # pyright: ignore
+
+        self.__slider = QCustomSlider(self)
+
+        self.set_fixed_height(self.ROW_HEIGHT)
+
+        self.__main_layout.add_stretch(1)
+        self.__main_layout.add_widget(self.__buddy)
+        self.__main_layout.add_widget(self.__slider)
+        self.__main_layout.add_stretch(1)
+
+        self.set_text(self.__text)
+
+        self.__slider.onValueChanged.connect(lambda: self.set_text(self.__text))
+
+    @Slot(str)
+    def set_text(self, value: str):
+        self.text = value
+
+    @property
+    def text(self) -> str:
+        return self.__text
+
+    @text.setter
+    def text(self, value: str):
+        value = f"{value} [{(self.__slider.value * 100):.2f} %]"
+        self.__buddy.text = value
+
+    def link(self, switch: QSwitchWidget):
+        switch.onValueChanged.connect(self.set_visible2)
+
+    @Slot(bool)
+    def set_visible2(self, value: bool):
+        self.enabled = not value
+
+
+class QCustomSlider(QWidget):
+    onValueChanged: Signal = Signal(float)
+
+    START_POSITION: float = 0.1
+    END_POSITION: float = 0.9
+
+    def __init__(self, parent: QCustomSliderWidget):
+        super().__init__(parent)
+
+        self.__value = 0
+        self.__is_grabbing = False
+
+        self.__original_bg = QPixmap(":/slider_bg")
+        self.__original_handle = QPixmap(":/slider_handle")
+        self.__bg = QPixmap()
+        self.__handle: QPixmap = QPixmap()
+
+        self.__handle_rect: QRect = QRect()
+
+        self.minimum_width = 260
+        self.minimum_height = 48
+
+        self.update()
+
+    @override
+    def size_hint(self, /) -> QSize:  # pyright: ignore
+        return QSize(360, 56)
+
+    @override
+    def resize_event(self, event: QResizeEvent, /) -> None:
+        super().resize_event(event)
+
+        self.__bg = self.__original_bg.scaled(
+            self.size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        handle_size = QSize(self.__bg.height(), self.__bg.height())
+        self.__handle = self.__original_handle.scaled(
+            handle_size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+
+    @override
+    def paint_event(self, event: QPaintEvent):
+        super().paint_event(event)
+
+        painter = QPainter(self)
+        # first draw the background
+
+        painter.save()
+
+        painter.translate(self.width / 2, self.height / 2)
+        painter.translate(-self.__bg.width() / 2, -self.__bg.height() / 2)
+
+        painter.draw_pixmap(0, 0, self.__bg)  # pyright: ignore
+
+        painter.restore()
+
+        # then the handle
+
+        painter.save()
+
+        middle = QPoint(self.width // 2, self.height // 2)
+
+        start_point = (
+            middle
+            - QPoint(self.__bg.width() // 2, 0)
+            + QPoint(self.__handle.width() // 2, 0)
+        )
+        end_point = (
+            middle
+            + QPoint(self.__bg.width() // 2, 0)
+            - QPoint(self.__handle.width() // 2, 0)
+        )
+        current_x = start_point.x() + int(
+            (end_point.x() - start_point.x()) * self.__value
+        )
+        current_pos = QPoint(current_x, middle.y())
+
+        self.__handle_rect = QRect(
+            current_pos
+            - QPoint(self.__handle.width() // 2, self.__handle.height() // 2),
+            self.__handle.size(),
+        )
+
+        painter.translate(current_pos)
+        painter.translate(-self.__handle.width() / 2, -self.__handle.height() / 2)
+
+        painter.draw_pixmap(0, 0, self.__handle)
+
+        painter.restore()
+
+    @override
+    def mouse_press_event(self, event: QMouseEvent, /) -> None:
+
+        if self.__handle_rect.contains(event.pos()) and (
+            event.buttons() & Qt.MouseButton.LeftButton
+        ):
+            self.__is_grabbing = True
+            self.grab_mouse()
+            event.accept()
+            return
+
+        event.ignore()
+
+    @override
+    def mouse_release_event(self, event: QMouseEvent):
+
+        if self.__is_grabbing:
+            self.__is_grabbing = False
+            self.release_mouse()
+            event.accept()
+            return
+
+        event.ignore()
+
+    @override
+    def mouse_move_event(self, event: QMouseEvent):
+        # this event gets fired by default only when the a mouse button is pressed
+        if event.buttons() & Qt.MouseButton.LeftButton and self.__is_grabbing:
+            minimum = self.__handle.width() // 2
+            maximum = self.__bg.width() - minimum
+
+            x = event.pos().x()
+            new_value = (x - minimum) / maximum
+            new_value = clip(new_value, 0, 1)
+
+            self.value = new_value
+            event.accept()
+            return
+        event.ignore()
+
+    @property
+    def value(self) -> float:
+        return self.__value
+
+    @value.setter
+    def value(self, value: float):
+        self.__value = value
+        self.onValueChanged.emit(value)
+        self.update()

@@ -7,6 +7,7 @@ codex-python-cleanup-backup/
 typings/
 # Compiled resources
 compiled_resource_rc.py
+compiled_resource_rc.pyi
 
 
 # C extensions

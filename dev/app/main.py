@@ -2,6 +2,7 @@
 # by going through the other files you might notice that __feature__ is inside the __init__ method
 # that is because packages in python don't have the same context, for exemple the
 # pyside6 imports
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -42,7 +43,7 @@ from widgets.pages.settings_page import QSettingsPage
 
 STYLES = "./dev/app/widgets/styles/main_page_style.qss"
 
-WINDOW_HEIGHT = 600
+WINDOW_HEIGHT = 800
 WINDOW_WIDTH = 1200
 from __feature__ import snake_case, true_property  # pyright: ignore
 
@@ -76,6 +77,8 @@ class QPageHandler(QStackedWidget):
         self.__registered_pages[page.page_id] = page
 
     def __render_ui(self):
+
+        QFontDatabase.add_application_font(":/cinzel_font")
 
         # creating the pages
 

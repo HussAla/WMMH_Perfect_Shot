@@ -1,0 +1,171 @@
+{
+  "partie_test_1": {
+    "players": [
+      {
+        "name": "Wassim",
+        "money": 1500,
+        "games_played": 3,
+        "games_won": 2,
+        "games_lost": 1,
+        "creation_time": "01-05-2026 18:30:00"
+      },
+      {
+        "name": "Mickael",
+        "money": 1250,
+        "games_played": 3,
+        "games_won": 1,
+        "games_lost": 2,
+        "creation_time": "01-05-2026 18:31:00"
+      }
+    ],
+    "table": {
+      "width": 2.2257,
+      "height": 1.1741,
+      "balls": [
+        {
+          "position": [-0.6, 0.0],
+          "velocity": [0.0, 0.0],
+          "angular_velocity": [0.0, 0.0, 0.0],
+          "spin": 0.0,
+          "is_pocketed": false,
+          "is_draggable": true,
+          "is_moving": false,
+          "orientation": [1.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "position": [0.35, 0.0],
+          "velocity": [0.0, 0.0],
+          "angular_velocity": [0.0, 0.0, 0.0],
+          "spin": 0.0,
+          "is_pocketed": false,
+          "is_draggable": false,
+          "is_moving": false,
+          "orientation": [1.0, 0.0, 0.0, 0.0]
+        }
+      ],
+      "pockets": [
+        {"pocket_pos": [-1.1102, -0.5855]},
+        {"pocket_pos": [0.0, -0.5855]},
+        {"pocket_pos": [1.1155, -0.5855]},
+        {"pocket_pos": [-1.1102, 0.5886]},
+        {"pocket_pos": [0.0, 0.5886]},
+        {"pocket_pos": [1.1155, 0.5886]}
+      ],
+      "wall_segments": [
+        {"p1": [-1.1102, -0.5855], "p2": [1.1155, -0.5855]},
+        {"p1": [1.1155, -0.5855], "p2": [1.1155, 0.5886]},
+        {"p1": [1.1155, 0.5886], "p2": [-1.1102, 0.5886]},
+        {"p1": [-1.1102, 0.5886], "p2": [-1.1102, -0.5855]}
+      ],
+      "elapsed_ms": 42000
+    },
+    "current_turn": 4,
+    "all_collisions": [
+      {
+        "other_object": "WallSegment",
+        "position": [0.72, -0.54],
+        "time_of_collision": 12800
+      }
+    ],
+    "is_finished": false,
+    "time_of_save": "03-05-2026 15:45:00",
+    "elapsed_game_time": 42000,
+    "is_simulating": false,
+    "is_paused": true,
+    "elapsed_turn_time": 8,
+    "turn_time_limit": 60,
+    "bet": 100.0,
+    "cue": {
+      "power": 0.0,
+      "orientation": [1.0, 0.0],
+      "hit_offset": [0.0, 0.0]
+    }
+  },
+  "partie_test_2": {
+    "players": [
+      {
+        "name": "Kenichi",
+        "money": 1750,
+        "games_played": 5,
+        "games_won": 4,
+        "games_lost": 1,
+        "creation_time": "02-05-2026 19:00:00"
+      },
+      {
+        "name": "Hussein",
+        "money": 900,
+        "games_played": 5,
+        "games_won": 1,
+        "games_lost": 4,
+        "creation_time": "02-05-2026 19:01:00"
+      }
+    ],
+    "table": {
+      "width": 2.2257,
+      "height": 1.1741,
+      "balls": [
+        {
+          "position": [-0.55, 0.1],
+          "velocity": [0.0, 0.0],
+          "angular_velocity": [0.0, 0.0, 0.0],
+          "spin": 0.0,
+          "is_pocketed": false,
+          "is_draggable": true,
+          "is_moving": false,
+          "orientation": [1.0, 0.0, 0.0, 0.0]
+        },
+        {
+          "position": [0.45, -0.12],
+          "velocity": [0.0, 0.0],
+          "angular_velocity": [0.0, 0.0, 0.0],
+          "spin": 0.0,
+          "is_pocketed": true,
+          "is_draggable": false,
+          "is_moving": false,
+          "orientation": [1.0, 0.0, 0.0, 0.0]
+        }
+      ],
+      "pockets": [
+        {"pocket_pos": [-1.1102, -0.5855]},
+        {"pocket_pos": [0.0, -0.5855]},
+        {"pocket_pos": [1.1155, -0.5855]},
+        {"pocket_pos": [-1.1102, 0.5886]},
+        {"pocket_pos": [0.0, 0.5886]},
+        {"pocket_pos": [1.1155, 0.5886]}
+      ],
+      "wall_segments": [
+        {"p1": [-1.1102, -0.5855], "p2": [1.1155, -0.5855]},
+        {"p1": [1.1155, -0.5855], "p2": [1.1155, 0.5886]},
+        {"p1": [1.1155, 0.5886], "p2": [-1.1102, 0.5886]},
+        {"p1": [-1.1102, 0.5886], "p2": [-1.1102, -0.5855]}
+      ],
+      "elapsed_ms": 96000
+    },
+    "current_turn": 9,
+    "all_collisions": [
+      {
+        "other_object": "Ball",
+        "position": [0.18, -0.05],
+        "time_of_collision": 31300
+      },
+      {
+        "other_object": "WallSegment",
+        "position": [-0.98, 0.42],
+        "time_of_collision": 58700
+      }
+    ],
+    "is_finished": false,
+    "time_of_save": "03-05-2026 16:05:00",
+    "elapsed_game_time": 96000,
+    "is_simulating": false,
+    "is_paused": true,
+    "elapsed_turn_time": 14,
+    "turn_time_limit": 60,
+    "bet": 250.0,
+    "cue": {
+      "power": 0.35,
+      "orientation": [0.7071, 0.7071],
+      "hit_offset": [0.0, 0.2]
+    }
+  }
+}

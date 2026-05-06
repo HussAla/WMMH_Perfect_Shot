@@ -11,7 +11,7 @@ from typing import cast, override
 
 # engine imports
 from engine.physics_objects import Ball, BallColor, BallStyle
-from engine.player_profile import Profile, ProfileManager
+from engine.managers.profile_manager import Profile, ProfileManager
 
 # pyside6 imports
 from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, QSizeF, QTimer, Slot

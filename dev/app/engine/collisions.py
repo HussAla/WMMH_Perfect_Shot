@@ -126,7 +126,7 @@ class Collision:
         return new_collision
     
     @classmethod
-    def from_dict(cls, data : dict) -> Collision:
+    def from_dict(cls, data : dict) -> "Collision":
         return cls._create_heatmap_data(
             data["other_object"],
             np.array(data["position"]),
