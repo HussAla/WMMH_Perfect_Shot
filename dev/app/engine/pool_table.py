@@ -182,9 +182,9 @@ class Table:
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False
-                elif speed < Ball.LIMIT:
+                elif np.linalg.norm(ball.velocity) < Ball.LIMIT:
                     ball.velocity = np.zeros(2)
-                    ball.is_moving = bool(omega > STOP_W)
+                    ball.is_moving = bool(np.linalg.norm(ball.angular_velocity) > Ball.LIMIT)
                 else:
                     ball.is_moving = True
 
