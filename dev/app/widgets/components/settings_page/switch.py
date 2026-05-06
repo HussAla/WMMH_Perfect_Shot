@@ -60,10 +60,10 @@ class QSwitchWidget(QWidget):
 class QSwitch(QWidget):
     onValueChanged: Signal = Signal(bool)
 
-    def __init__(self, parent: QSwitchWidget):
+    def __init__(self, parent: QSwitchWidget, default_value: bool = True):
         super().__init__(parent)
 
-        self.__checked = False
+        self.__checked = default_value
 
         self.__off = QPixmap()
         self.__off_original = QPixmap(":/off")

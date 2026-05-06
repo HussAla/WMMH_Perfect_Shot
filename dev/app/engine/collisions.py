@@ -12,7 +12,7 @@ class Collision:
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
         self._orientation : np.ndarray = np.zeros(2) # normal of trajectory, direction after impact
         self._time_of_collision : float = 0.0 # in ms (time elapsed since start of the game)
-        self._toi : float = toi # Time of impact (0 to 1) from start to end of time step (dt)
+        self._toi : float = toi # Time of impact in seconds from the start of the current step
 
 
     @staticmethod

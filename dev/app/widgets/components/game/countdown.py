@@ -53,7 +53,7 @@ class QCountdown(QWidget):
         self.__remaining_time = self.MAX_TIME
         self.__timer.timeout.connect(self.update_timer)
         self.start_count()
-
+        self.onTimerEnd.connect(self.start_count)
         self.__render_ui()
 
     def __render_ui(self):
