@@ -2,7 +2,8 @@
 # by going through the other files you might notice that __feature__ is inside the __init__ method
 # that is because packages in python don't have the same context, for exemple the
 # pyside6 imports
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -94,9 +95,23 @@ class QPageHandler(QStackedWidget):
         [self.__register_page(page) for page in created_pages]
 
 
+class QMainAppWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.__full_screen_shortcut = QShortcut(QKeySequence("F11"), self)
+        self.__full_screen_shortcut.context = Qt.ShortcutContext.ApplicationShortcut
+        self.__full_screen_shortcut.activated.connect(self.toggle_full_screen)
+
+    def toggle_full_screen(self):
+        if self.full_screen:
+            self.show_normal()
+        else:
+            self.show_full_screen()
+
+
 def main():
     app = QApplication(sys.argv)
-    window = QMainWindow()
+    window = QMainAppWindow()
 
     # setting the window dimensions
     window.minimum_height = WINDOW_HEIGHT

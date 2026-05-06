@@ -6,13 +6,22 @@ from PySide6.QtCore import (
     QMargins,
     QPoint,
     QPointF,
+    QRectF,
     QSize,
     QSizeF,
     QTimer,
     Signal,
     Slot,
 )
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
+from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPixmap,
+    QResizeEvent,
+    Qt,
+)
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
@@ -22,7 +31,7 @@ class QCountdown(QWidget):
     onTimerEnd: Signal = Signal()
 
     # geometry
-    RELATIVE_POS = QPointF(0.16, 0.545)
+    RELATIVE_POS = QPointF(0.16, 0.53)
     RELATIVE_SIZE = QSizeF(0.51, 0.12)
 
     MAX_TIME = 30  # max time allowed per turn in seconds (hardcoded)
@@ -33,8 +42,10 @@ class QCountdown(QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
-        self.__original_pm = QPixmap(":/timer_bg")
-        self.__pixmap = QPixmap()
+        self.__original_empty = QPixmap(":/empty_timer")
+        self.__original_full = QPixmap(":/full_timer")
+        self.__empty_pm = QPixmap()
+        self.__full_pm = QPixmap()
         self.__ammount = betting_amount
 
         # handling the timer
@@ -42,7 +53,7 @@ class QCountdown(QWidget):
         self.__remaining_time = self.MAX_TIME
         self.__timer.timeout.connect(self.update_timer)
         self.start_count()
-
+        self.onTimerEnd.connect(self.start_count)
         self.__render_ui()
 
     def __render_ui(self):
@@ -110,58 +121,58 @@ class QCountdown(QWidget):
     def resize_event(self, event: QResizeEvent):
         super().resize_event(event)
 
-        # reset the original pixmap so that it fits the new widget's dimensions
-        pixmap_diameter = max(1, int(self.radius * 2 * (1 - self.INNER_CIRCLE_MAX)))
-        self.__pixmap = self.__original_pm.scaled(
-            QSize(pixmap_diameter, pixmap_diameter),
+        # the empty image
+        self.__empty_pm = self.__original_empty.scaled(
+            self.size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+
+        # the full image
+        self.__full_pm = self.__original_full.scaled(
+            self.size,
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
 
         pixmap_position = QPoint(
-            int((self.width - self.__pixmap.width()) / 2),
-            int((self.height - self.__pixmap.height()) / 2),
+            int((self.width - self.__empty_pm.width()) / 2),
+            int((self.height - self.__empty_pm.height()) / 2),
         )
-        self.__text_container.reference_size = self.__pixmap.size()
+        self.__text_container.reference_size = self.__empty_pm.size()
         self.__text_container.absolute_position = pixmap_position
 
     @override
-    def paint_event(self, event: QPaintEvent, /) -> None:
-        from __feature__ import snake_case, true_property  # pyright: ignore
+    def paint_event(self, event: QPaintEvent):
 
         painter = QPainter(self)
-        painter.set_render_hint(QPainter.RenderHint.Antialiasing)
         painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform)
 
-        # first draw the ellipse
-        painter.save()
+        # draw the empty image
+        pixmap_position = QPoint(
+            int((self.width - self.__empty_pm.width()) / 2),
+            int((self.height - self.__empty_pm.height()) / 2),
+        )
+        pixmap_rect = self.__empty_pm.rect().translated(pixmap_position)
 
-        painter.set_pen(Qt.PenStyle.NoPen)
-        painter.set_brush(
-            QColor.from_hsv(
-                int(max(0, self.GREEN_VALUE * self.__remaining_time / self.MAX_TIME)),
-                130,
-                186,
-            )
+        painter.draw_pixmap(pixmap_position, self.__empty_pm)
+
+        # since they have the same dimensions we won't have to translate again !!
+
+        center = QPointF(pixmap_rect.center())
+
+        # refer to Qt Docs
+        path = QPainterPath()
+        path.move_to(center)
+        path.arc_to(
+            QRectF(pixmap_rect), 90, -360 * (1 - self.__remaining_time / self.MAX_TIME)
         )
 
-        center = QPoint(int(self.width / 2), int(self.height / 2))
-        inner_radius = self.radius * self.INNER_CIRCLE_MAX
-        r1 = self.radius - inner_radius
-        current_radius = r1 + inner_radius * self.__remaining_time / self.MAX_TIME
-        painter.draw_ellipse(center, current_radius, current_radius)
-
-        painter.restore()
-
-        # then the pixmap
-        if not self.__pixmap.is_null():
-            painter.translate(center)
-            painter.translate(-self.__pixmap.width() / 2, -self.__pixmap.height() / 2)
-            painter.draw_pixmap(0, 0, self.__pixmap)
+        path.close_subpath()
+        painter.set_clip_path(path)
+        painter.draw_pixmap(pixmap_position, self.__full_pm)
 
         painter.end()
-
-        return super().paint_event(event)
 
 
 if __name__ == "__main__":

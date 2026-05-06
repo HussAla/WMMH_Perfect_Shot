@@ -94,8 +94,8 @@ class Game:
         self._elapsed_game_time: int = (
             0  # in ms (time elapsed since the start of the game)
         )
-        self._turn_time_limit: int = 0  # max time to pass per turn
-        self._elapsed_turn_time: int = 0  # time elapsed since start of turn
+        self._turn_time_limit: float = 0.0  # max time to pass per turn, in seconds
+        self._elapsed_turn_time: float = 0.0  # time elapsed since start of turn, in seconds
         self._is_paused: bool = False
         self._profiles_manager: ProfileManager = profile_manager
         self._save_manager: SaveManager = save_manager
@@ -196,11 +196,11 @@ class Game:
         self._is_simulating = True
         print("bfhkrevevf")
 
-    def update(self, dt) -> None:
+    def update(self, dt_seconds: float) -> None:
         if not self._is_simulating:
             return
 
-        new_collisions = self.table.update(dt)
+        new_collisions = self.table.update(dt_seconds)
         if new_collisions:
             self._all_collisions.extend(new_collisions)
             self._collisions_this_turn.extend(new_collisions)
@@ -210,8 +210,8 @@ class Game:
             self.process_turn()
 
         if not self._is_paused:
-            self._elapsed_game_time += dt
-            self._elapsed_turn_time += dt / 1000
+            self._elapsed_game_time += round(dt_seconds * 1000)
+            self._elapsed_turn_time += dt_seconds
             # if self._current_turn_time >= self._turn_time_limit:
             #     self._rule_set # .advance_turn or something similar
             #     self._current_turn_time = 0.0
@@ -270,12 +270,15 @@ class Game:
             Collision.from_dict(c) for c in data["all_collisions"]
         ]
         new_game._is_finished = data["is_finished"]
-        new_game._elapsed_game_time = data["elapsed_game_time"]
+        elapsed_game_time = data["elapsed_game_time"]
+        if isinstance(elapsed_game_time, float) and not elapsed_game_time.is_integer():
+            elapsed_game_time = round(elapsed_game_time * 1000)
+        new_game._elapsed_game_time = int(elapsed_game_time)
         new_game._is_simulating = data["is_simulating"]
         new_game._cue = Cue.from_dict(data["cue"])
         new_game._is_paused = data["is_paused"]
-        new_game._elapsed_turn_time = data["elapsed_turn_time"]
-        new_game._turn_time_limit = data["turn_time_limit"]
+        new_game._elapsed_turn_time = float(data["elapsed_turn_time"])
+        new_game._turn_time_limit = float(data["turn_time_limit"])
         new_game._bet = data["bet"]
 
         return new_game

@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 class QGamePage(QPage):
     return_id = "main_page"
     page_id = "game_page"
+    FRAME_INTERVAL_MS = 16
+    FRAME_DT_SECONDS = FRAME_INTERVAL_MS / 1000
 
     def __init__(self, parent: "QPageHandler"):
         self.__save_manager = SaveManager()
@@ -86,8 +88,8 @@ class QGamePage(QPage):
             self.__settings_manager
         )
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
-        self.__timer.timeout.connect(lambda: self._game.update(0.016))
-        self.__timer.start(16)  # 60 fps
+        self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
+        self.__timer.start(self.FRAME_INTERVAL_MS)  # 60 fps
 
     @Slot(float)
     def __take_shot(self, power: float):
@@ -137,4 +139,4 @@ class QGamePage(QPage):
         pass
 
     def update_physics(self):
-        self._game.update(0.016)
+        self._game.update(self.FRAME_DT_SECONDS)

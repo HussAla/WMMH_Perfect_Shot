@@ -14,10 +14,27 @@ if TYPE_CHECKING:
 class QCustomSliderWidget(QWidget):
     ROW_HEIGHT = 74
 
-    def __init__(self, parent: "QSettingsSection", text: str):
+    def __init__(
+        self,
+        parent: "QSettingsSection",
+        text: str,
+        default_value: int = 0,
+        is_percentage: bool = True,
+        minimum: int = 0,
+        maximum: int = 1,
+        step: int = 0,
+    ):
+
         from __feature__ import snake_case, true_property
 
         super().__init__(parent)
+
+        # properties
+        self.__min = minimum
+        self.__max = maximum
+        self.__is_percentage = is_percentage
+        self.__step = step
+        self.__default_value = default_value
 
         self.__text = text
 
@@ -29,8 +46,16 @@ class QCustomSliderWidget(QWidget):
 
         self.__buddy = QLabel(self)
         self.__buddy.set_property("class", "settings_buddy")  # pyright: ignore
-
-        self.__slider = QCustomSlider(self)
+        self.__slider = QCustomSlider(
+            self, self.__is_percentage, self.__min, self.__max, self.__step
+        )
+        # set the default value
+        self.__slider.value = (
+            self.__default_value / 100
+            if self.__is_percentage
+            else (abs(self.__min) + self.__default_value)
+            / (abs(self.__min) + abs(self.__max))
+        )  # needed conversion
 
         self.set_fixed_height(self.ROW_HEIGHT)
 
@@ -53,15 +78,24 @@ class QCustomSliderWidget(QWidget):
 
     @text.setter
     def text(self, value: str):
-        value = f"{value} [{(self.__slider.value * 100):.2f} %]"
+        if self.__slider.is_percentage:
+            value = f"{value} [{(self.__slider.value * 100):.2f} %]"
+        else:
+            # this is not a percentage
+            distance = self.__max - self.__min
+            print(distance)
+            value = f"{value} [{round(self.__min + distance * self.__slider.value)}]"
+
         self.__buddy.text = value
 
     def link(self, switch: QSwitchWidget):
-        switch.onValueChanged.connect(self.set_visible2)
+        switch.onValueChanged.connect(self.on_switched)
 
     @Slot(bool)
-    def set_visible2(self, value: bool):
-        self.enabled = not value
+    def on_switched(self, value: bool):
+        # executes each time a linked switch toggles
+        self.enabled = value
+        self.__slider.value *= value
 
 
 class QCustomSlider(QWidget):
@@ -70,11 +104,24 @@ class QCustomSlider(QWidget):
     START_POSITION: float = 0.1
     END_POSITION: float = 0.9
 
-    def __init__(self, parent: QCustomSliderWidget):
+    def __init__(
+        self,
+        parent: QCustomSliderWidget,
+        is_percentage: bool = True,
+        minimum: int = 0,
+        maximum: int = 1,
+        step: int = 0,
+    ):
+        # if you want to show a percentage, the other arguments are useless
         super().__init__(parent)
 
         self.__value = 0
         self.__is_grabbing = False
+
+        self.__min = minimum
+        self.__max = maximum
+        self.__is_percentage = is_percentage
+        self.__step = step
 
         self.__original_bg = QPixmap(":/slider_bg")
         self.__original_handle = QPixmap(":/slider_handle")
@@ -193,6 +240,12 @@ class QCustomSlider(QWidget):
             new_value = (x - minimum) / maximum
             new_value = clip(new_value, 0, 1)
 
+            if not self.__is_percentage:
+                # snap to the nearest step
+                step = 1 / self.__step
+                n_step = round(new_value / step)
+                new_value = n_step * step
+
             self.value = new_value
             event.accept()
             return
@@ -207,3 +260,15 @@ class QCustomSlider(QWidget):
         self.__value = value
         self.onValueChanged.emit(value)
         self.update()
+
+    @property
+    def is_percentage(self) -> bool:
+        return self.__is_percentage
+
+    @property
+    def minimum(self) -> int:
+        return self.__min
+
+    @property
+    def maximum(self) -> int:
+        return self.__max

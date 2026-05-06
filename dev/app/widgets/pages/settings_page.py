@@ -6,6 +6,7 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
+from PySide6.QtCore import QMargins
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.components.input_label import QInputLabel
 from widgets.components.page_title import QPageTitle
@@ -19,12 +20,55 @@ if TYPE_CHECKING:
     from main import QPageHandler
 
 
+class QControlsSection(QSettingsSection):
+    CONTROLS_SECTION_HEIGHT = 330
+
+    def __init__(self, parent: "QSettingsPage"):
+        super().__init__(parent, ":/controls_title")
+
+        self.__render_ui()
+
+    @override
+    def __render_ui(self):
+
+        self.set_fixed_height(self.CONTROLS_SECTION_HEIGHT)
+        self.__mouse_sensitivity = QCustomSliderWidget(self, "Sensibilite souris")
+        self.__tablet_sensitivity = QCustomSliderWidget(
+            self, "Sensibilite tablette", 2, False, 1, 5, 4
+        )
+        self.__tablet_enabled = QSwitchWidget(self, "Tablette active")
+
+        self.__tablet_sensitivity.link(self.__tablet_enabled)
+
+        self.main_layout.add_widget(self.__mouse_sensitivity)
+        self.main_layout.add_widget(self.__tablet_sensitivity)
+        self.main_layout.add_widget(self.__tablet_enabled)
+
+
+class QAudioSection(QSettingsSection):
+    SECTION_HEIGHT = 250
+
+    def __init__(self, parent: "QSettingsPage"):
+        super().__init__(parent, ":/audio_title")
+
+        self.__render_ui()
+
+    @override
+    def __render_ui(self):
+        self.set_fixed_height(self.SECTION_HEIGHT)
+        self.__sound_enabled = QSwitchWidget(self, "Son active")
+        self.__volume = QCustomSliderWidget(self, "Volume")
+
+        self.main_layout.add_widget(self.__sound_enabled)
+        self.main_layout.add_widget(self.__volume)
+
+        self.__volume.link(self.__sound_enabled)
+
+
 class QSettingsPage(QPage):
     return_id = "main_page"
     page_id = "settings_page"
     TITLE_HEIGHT = 110
-    SECTION_HEIGHT = 250
-    CONTROLS_SECTION_HEIGHT = 330
 
     def __init__(self, parent: "QPageHandler"):
         super().__init__(parent)
@@ -40,39 +84,14 @@ class QSettingsPage(QPage):
         self.__page_title.set_fixed_height(self.TITLE_HEIGHT)
 
         self.__container = QWidget(self)
-        self.__container_layout = QHBoxLayout(self.__container)
+        self.__container_layout = QVBoxLayout(self.__container)
+        self.__container_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 
         # adding the audio section
-
-        self.__audio_section = QSettingsSection(self, ":/audio_title")
-        self.__audio_section.set_fixed_height(self.SECTION_HEIGHT)
-        self.__sound_enabled = QSwitchWidget(self.__audio_section, "Son active")
-        self.__volume = QCustomSliderWidget(self.__audio_section, "Volume")
-
-        self.__audio_section.main_layout.add_widget(self.__sound_enabled)
-        self.__audio_section.main_layout.add_widget(self.__volume)
-
-        self.__volume.link(self.__sound_enabled)
+        self.__audio_section = QAudioSection(self)
 
         # adding the controles section
-
-        self.__controls_section = QSettingsSection(self, ":/controls_title")
-        self.__controls_section.set_fixed_height(self.CONTROLS_SECTION_HEIGHT)
-        self.__mouse_sensitivity = QCustomSliderWidget(
-            self.__controls_section, "Sensibilite souris"
-        )
-        self.__tablet_sensitivity = QCustomSliderWidget(
-            self.__controls_section, "Sensibilite tablette"
-        )
-        self.__tablet_enabled = QSwitchWidget(
-            self.__controls_section, "Tablette active"
-        )
-
-        self.__tablet_sensitivity.link(self.__tablet_enabled)
-
-        self.__controls_section.main_layout.add_widget(self.__mouse_sensitivity)
-        self.__controls_section.main_layout.add_widget(self.__tablet_sensitivity)
-        self.__controls_section.main_layout.add_widget(self.__tablet_enabled)
+        self.__controls_section = QControlsSection(self)
 
         # adding the return component
         self.__return_comp = QReturnBtn(self, self._parent)
