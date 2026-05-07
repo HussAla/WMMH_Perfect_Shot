@@ -8,12 +8,18 @@ from engine.paths import SETTINGS_FILE
 class SettingsManager:
     def __init__(self) -> None:
         self._sound_enabled: bool = True
+        self._master_volume : float =  0.5
         self._show_trajectory: bool = True
         self._mouse_sensitivity: float = 1.0
         self._tablet_dead_zone: float = 1.0
         self._config: ConfigParser = ConfigParser()
 
         self.load_all()
+
+
+    @property
+    def sound_enabled(self) -> bool:
+        return self._sound_enabled
 
     @Slot(bool)
     def set_sound_enabled(self, boolean: bool) -> None:
@@ -34,6 +40,11 @@ class SettingsManager:
     def set_tablet_dead_zone(self, value: float) -> None:
         self._tablet_dead_zone = value
         self.save("tablet_dead_zone", self._tablet_dead_zone)
+
+    @Slot(float)
+    def set_master_volume(self, value : float) -> None:
+        self._master_volume = value
+        self.save("master_volume", self._master_volume)
 
     def save(self, key: str, value: bool | float) -> None:
         self._read_config()
@@ -56,6 +67,9 @@ class SettingsManager:
         )
         self._tablet_dead_zone = self._config.getfloat(
             "Settings", "tablet_dead_zone", fallback=1.0
+        )
+        self._master_volume = self._config.getfloat(
+            "Settings", "master_volume", fallback=0.5
         )
 
     def _read_config(self) -> None:
