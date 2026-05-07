@@ -42,5 +42,6 @@
     <file alias="controls_title">../assets/controles.png</file>
     <file alias="full_timer">../assets/full_timer.png</file>	
     <file alias="empty_timer">../assets/empty_timer.png</file>	
+    <file alias="settings_btn">../assets/settings_btn.png</file>	
 </qresource>
 </RCC>

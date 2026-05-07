@@ -114,7 +114,7 @@ class QBall(QObject):
 
     @rotation.setter
     def rotation(self, value: QVector3D) -> None:
-        self._rotation = value
+        self._rotation = QVector3D(value.x(), -value.z(), value.y())
         self.onRotationChanged.emit(value)
 
     @Slot(object)

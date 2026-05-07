@@ -1,8 +1,8 @@
 # PySide imports
 from typing import TYPE_CHECKING, override
 
-from engine.physics_objects import QCamera
 from engine.managers.profile_manager import Profile
+from engine.physics_objects import QCamera
 
 # pyside 6
 from PySide6.QtCore import (
@@ -17,6 +17,7 @@ from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from widgets.components.game.pool_table import QCentralWidget
+from widgets.components.game.settings import QSettingsBtn
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
@@ -71,7 +72,6 @@ class QGame(QWidget):
         self.__last_widget_test.set_attribute(
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
-
         self.__power_widget = self.__central_widget.power_widget
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
@@ -84,6 +84,9 @@ class QGame(QWidget):
         self.__quick_layout.add_widget(self.__profile_container, 2)
         self.__quick_layout.add_widget(self.__central_widget, 5)
         self.__quick_layout.add_widget(self.__last_widget_test)
+
+        # SETTINGS WIDGET (must be the last one so it wont overlap)
+        self.__settings_btn = QSettingsBtn(self.__quick_widget)
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(

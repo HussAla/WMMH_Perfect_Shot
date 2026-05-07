@@ -80,6 +80,8 @@ class GameStats:
         time_of_save: str | None = None,
         elapsed_game_time: int = 0,
     ) -> None:
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         self.__name = name
         self.__start_time = start_time or QDateTime.current_secs_since_epoch()
         self.__player_1_stats = player_1_stats
@@ -159,6 +161,8 @@ class GameStats:
 
 class SaveManager:
     def __init__(self):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         self.__save_file = Path("./dev/app/engine/data/saved_games.json")
         self.__saved_games: dict[str, Game] = {}
         self.__raw_games: dict[str, dict[str, Any]] = {}
