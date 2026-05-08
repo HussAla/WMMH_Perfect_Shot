@@ -7,6 +7,7 @@ from PySide6.QtCore import Slot
 class SettingsManager:
     def __init__(self) -> None:
         self._sound_enabled: bool = True
+        self._master_volume: float = 0.5
         self._show_trajectory: bool = True
         self._show_fouls: bool = True
         self._show_fps: bool = False
@@ -25,6 +26,10 @@ class SettingsManager:
         self._config: ConfigParser = ConfigParser()
 
         self.load_all()
+
+    @property
+    def sound_enabled(self) -> bool:
+        return self._sound_enabled
 
     @Slot(bool)
     def set_sound_enabled(self, boolean: bool) -> None:
@@ -106,6 +111,11 @@ class SettingsManager:
         self._prediction_length = value
         self.save("prediction_length", self._prediction_length)
 
+    @Slot(float)
+    def set_master_volume(self, value: float) -> None:
+        self._master_volume = value
+        self.save("master_volume", self._master_volume)
+
     def save(self, key: str, value: bool | float) -> None:
         self._read_config()
         self._config["Settings"][key] = str(value)
@@ -163,6 +173,9 @@ class SettingsManager:
         )
         self._prediction_length = self._config.getfloat(
             "Settings", "prediction_length", fallback=100.0
+        )
+        self._master_volume = self._config.getfloat(
+            "Settings", "master_volume", fallback=0.5
         )
 
     def _read_config(self) -> None:
