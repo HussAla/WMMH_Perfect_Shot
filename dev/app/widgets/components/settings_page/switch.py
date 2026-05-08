@@ -29,8 +29,6 @@ class QSwitchWidget(QWidget):
 
         self.__switch = QSwitch(self)
 
-        self.set_fixed_height(self.ROW_HEIGHT)
-
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__buddy)
         self.__main_layout.add_widget(self.__switch)
@@ -70,10 +68,6 @@ class QSwitch(QWidget):
 
         self.__on = QPixmap()
         self.__on_original = QPixmap(":/on")
-
-        self.minimum_width = 120
-        self.minimum_height = 44
-        self.maximum_height = 50
 
     @override
     def size_hint(self, /) -> QSize:  # pyright: ignore

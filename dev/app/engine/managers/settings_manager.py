@@ -8,9 +8,20 @@ class SettingsManager:
     def __init__(self) -> None:
         self._sound_enabled: bool = True
         self._show_trajectory: bool = True
+        self._show_fouls: bool = True
+        self._show_fps: bool = False
         self._mouse_sensitivity: float = 1.0
+        self._tablet_enabled: bool = True
+        self._tablet_invert_direction: bool = False
+        self._tablet_motion_smoothing: float = 0.0
         self._tablet_dead_zone: float = 1.0
         self._tablet_sensitivity: float = 1.0
+        self._spin_enabled: bool = True
+        self._cloth_friction: float = 20.0
+        self._ball_restitution: float = 95.0
+        self._wall_restitution: float = 85.0
+        self._max_shot_power: float = 5.0
+        self._prediction_length: float = 100.0
         self._config: ConfigParser = ConfigParser()
 
         self.load_all()
@@ -25,10 +36,35 @@ class SettingsManager:
         self._show_trajectory = boolean
         self.save("show_trajectory", self._show_trajectory)
 
+    @Slot(bool)
+    def set_show_fouls(self, boolean: bool) -> None:
+        self._show_fouls = boolean
+        self.save("show_fouls", self._show_fouls)
+
+    @Slot(bool)
+    def set_show_fps(self, boolean: bool) -> None:
+        self._show_fps = boolean
+        self.save("show_fps", self._show_fps)
+
     @Slot(float)
     def set_mouse_sensitivity(self, value: float) -> None:
         self._mouse_sensitivity = value
         self.save("mouse_sensitivity", self._mouse_sensitivity)
+
+    @Slot(bool)
+    def set_tablet_enabled(self, boolean: bool) -> None:
+        self._tablet_enabled = boolean
+        self.save("tablet_enabled", self._tablet_enabled)
+
+    @Slot(bool)
+    def set_tablet_invert_direction(self, boolean: bool) -> None:
+        self._tablet_invert_direction = boolean
+        self.save("tablet_invert_direction", self._tablet_invert_direction)
+
+    @Slot(float)
+    def set_tablet_motion_smoothing(self, value: float) -> None:
+        self._tablet_motion_smoothing = value
+        self.save("tablet_motion_smoothing", self._tablet_motion_smoothing)
 
     @Slot(float)
     def set_tablet_sensitivity(self, value: float) -> None:
@@ -39,6 +75,36 @@ class SettingsManager:
     def set_tablet_dead_zone(self, value: float) -> None:
         self._tablet_dead_zone = value
         self.save("tablet_dead_zone", self._tablet_dead_zone)
+
+    @Slot(bool)
+    def set_spin_enabled(self, boolean: bool) -> None:
+        self._spin_enabled = boolean
+        self.save("spin_enabled", self._spin_enabled)
+
+    @Slot(float)
+    def set_cloth_friction(self, value: float) -> None:
+        self._cloth_friction = value
+        self.save("cloth_friction", self._cloth_friction)
+
+    @Slot(float)
+    def set_ball_restitution(self, value: float) -> None:
+        self._ball_restitution = value
+        self.save("ball_restitution", self._ball_restitution)
+
+    @Slot(float)
+    def set_wall_restitution(self, value: float) -> None:
+        self._wall_restitution = value
+        self.save("wall_restitution", self._wall_restitution)
+
+    @Slot(float)
+    def set_max_shot_power(self, value: float) -> None:
+        self._max_shot_power = value
+        self.save("max_shot_power", self._max_shot_power)
+
+    @Slot(float)
+    def set_prediction_length(self, value: float) -> None:
+        self._prediction_length = value
+        self.save("prediction_length", self._prediction_length)
 
     def save(self, key: str, value: bool | float) -> None:
         self._read_config()
@@ -56,11 +122,47 @@ class SettingsManager:
         self._show_trajectory = self._config.getboolean(
             "Settings", "show_trajectory", fallback=True
         )
+        self._show_fouls = self._config.getboolean(
+            "Settings", "show_fouls", fallback=True
+        )
+        self._show_fps = self._config.getboolean(
+            "Settings", "show_fps", fallback=False
+        )
         self._mouse_sensitivity = self._config.getfloat(
             "Settings", "mouse_sensitivity", fallback=self._legacy_sensitivity()
         )
+        self._tablet_enabled = self._config.getboolean(
+            "Settings", "tablet_enabled", fallback=True
+        )
+        self._tablet_invert_direction = self._config.getboolean(
+            "Settings", "tablet_invert_direction", fallback=False
+        )
+        self._tablet_motion_smoothing = self._config.getfloat(
+            "Settings", "tablet_motion_smoothing", fallback=0.0
+        )
         self._tablet_dead_zone = self._config.getfloat(
             "Settings", "tablet_dead_zone", fallback=1.0
+        )
+        self._tablet_sensitivity = self._config.getfloat(
+            "Settings", "tablet_sensitivity", fallback=1.0
+        )
+        self._spin_enabled = self._config.getboolean(
+            "Settings", "spin_enabled", fallback=True
+        )
+        self._cloth_friction = self._config.getfloat(
+            "Settings", "cloth_friction", fallback=20.0
+        )
+        self._ball_restitution = self._config.getfloat(
+            "Settings", "ball_restitution", fallback=95.0
+        )
+        self._wall_restitution = self._config.getfloat(
+            "Settings", "wall_restitution", fallback=85.0
+        )
+        self._max_shot_power = self._config.getfloat(
+            "Settings", "max_shot_power", fallback=5.0
+        )
+        self._prediction_length = self._config.getfloat(
+            "Settings", "prediction_length", fallback=100.0
         )
 
     def _read_config(self) -> None:

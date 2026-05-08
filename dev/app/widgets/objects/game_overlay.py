@@ -118,6 +118,10 @@ class QGame(QWidget):
     def profile_container(self) -> QProfileContainer:
         return self.__profile_container
 
+    @property
+    def hud(self) -> QHud:
+        return self.__hud
+
     @Property(QCue, constant=True)
     def cue(self) -> QCue:
         return self.__cue

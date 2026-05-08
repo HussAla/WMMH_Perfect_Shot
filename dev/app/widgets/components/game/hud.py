@@ -1,6 +1,7 @@
 # must be parented to an overlay taking the whole screen for both classes
 from typing import cast, override
 
+from engine.managers.settings_manager import SettingsManager
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -18,11 +19,11 @@ from PySide6.QtGui import QMouseEvent, QPixmap, QResizeEvent, Qt
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from widgets.components.absolute_position import (
-    QAbsolutePositionTuner,
     QAbsolutePositionWidget,
 )
 from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.components.settings_page.slider import QCustomSliderWidget
+from widgets.components.settings_page.switch import QSwitchWidget
 
 
 class QHud(QAbsolutePositionWidget):
@@ -57,11 +58,11 @@ class QHud(QAbsolutePositionWidget):
         self.__physics_btn = QIconBtn(
             self.__content_widget, ":/physics_btn", ":/selected_physics_btn"
         )
-        self.__dsakj = QIconBtn(
-            self.__content_widget, ":/physics_btn", ":/selected_physics_btn"
+        self.__tablet_btn = QIconBtn(
+            self.__content_widget, ":/tablet_btn", ":/selected_tablet_btn"
         )
-        self.__djskads = QIconBtn(
-            self.__content_widget, ":/physics_btn", ":/selected_physics_btn"
+        self.__assistance_btn = QIconBtn(
+            self.__content_widget, ":/assistance_btn", ":/selected_assistance_btn"
         )
 
         # remove the layout from the list because we dont need it
@@ -72,8 +73,8 @@ class QHud(QAbsolutePositionWidget):
 
         self.__content_layout.add_stretch()
         self.__content_layout.add_widget(self.__physics_btn)
-        self.__content_layout.add_widget(self.__djskads)
-        self.__content_layout.add_widget(self.__dsakj)
+        self.__content_layout.add_widget(self.__assistance_btn)
+        self.__content_layout.add_widget(self.__tablet_btn)
         self.__content_layout.add_stretch()
 
         self.__main_layout.add_widget(self.__label)
@@ -82,6 +83,12 @@ class QHud(QAbsolutePositionWidget):
 
         self.__physics_widget = QPhysicsWidget(self.parent())
         self.__physics_btn.link(self.__physics_widget)
+
+        self.__tablet_widget = QTabletWidget(self.parent())
+        self.__tablet_btn.link(self.__tablet_widget)
+
+        self.__assistance_widget = QAssistWidget(self.parent())
+        self.__assistance_btn.link(self.__assistance_widget)
 
     @Slot("QIconBtn")
     def __toggle_widget(self, widget: "QIconBtn"):
@@ -98,6 +105,11 @@ class QHud(QAbsolutePositionWidget):
     def mouse_press_event(self, event: QMouseEvent):
         self.onClicked.emit()
         event.accept()
+
+    def bind_settings(self, settings_manager: SettingsManager):
+        self.__physics_widget.bind_settings(settings_manager)
+        self.__tablet_widget.bind_settings(settings_manager)
+        self.__assistance_widget.bind_settings(settings_manager)
 
 
 class QIconBtn(QAspectRatioLabel):
@@ -144,7 +156,7 @@ class QHudWidget(QAbsolutePositionWidget):
         # make it in the middle
         self.anchor_point = QPointF(0.5, 0.5)
         self.relative_position = QPointF(0.5, 0.5)
-        self.__hidden_position = QPointF(-1, 0)  # it's an overestimate
+        self.__hidden_position = QPointF(0, 1)  # it's an overestimate
         self.relative_size = self.RELATIVE_SIZE
         self.__is_visible = False
         self.__image = background_image
@@ -172,6 +184,9 @@ class QHudWidget(QAbsolutePositionWidget):
         QTimer.single_shot(0, self.__update_ref)
 
     def toggle_ui(self, is_visible: bool):
+        if is_visible:
+            self.raise_()
+
         if self.__current_animation:
             self.__current_animation.stop()
             self.__current_animation.delete_later()
@@ -216,6 +231,112 @@ class QHudWidget(QAbsolutePositionWidget):
     relative_pos_prop = Property(QPointF, get_position, set_position)
 
 
+class QTabletWidget(QHudWidget):
+    def __init__(self, parent: QWidget | QObject):
+        super().__init__(cast(QWidget, parent), ":/tablet_widget")
+
+        self.__render_ui()
+
+    def __render_ui(self):
+
+        self.__main_layout = QVBoxLayout(self._content_widget)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__main_layout.spacing = 0
+
+        self.__tablet_enabled_switch = QSwitchWidget(
+            self._content_widget, "Tablette active"
+        )
+        self.__invert_direction_switch = QSwitchWidget(
+            self._content_widget, "Inverser direction"
+        )
+        self.__smoothing_slider = QCustomSliderWidget(
+            self._content_widget, "Lissage du mouvement"
+        )
+        self.__dead_zone_slider = QCustomSliderWidget(
+            self._content_widget, "Zone morte"
+        )
+        self.__sensitivity_slider = QCustomSliderWidget(
+            self._content_widget, "Sensibilité tablette", 2, False, 1, 5, 4
+        )
+
+        self.__smoothing_slider.link(self.__tablet_enabled_switch)
+        self.__dead_zone_slider.link(self.__tablet_enabled_switch)
+        self.__sensitivity_slider.link(self.__tablet_enabled_switch)
+
+        self.__main_layout.add_widget(self.__tablet_enabled_switch)
+        self.__main_layout.add_widget(self.__invert_direction_switch)
+        self.__main_layout.add_widget(self.__smoothing_slider)
+        self.__main_layout.add_widget(self.__dead_zone_slider)
+        self.__main_layout.add_widget(self.__sensitivity_slider)
+
+    def bind_settings(self, settings_manager: SettingsManager):
+        self.__tablet_enabled_switch.switch.checked = settings_manager._tablet_enabled
+        self.__invert_direction_switch.switch.checked = (
+            settings_manager._tablet_invert_direction
+        )
+        self.__smoothing_slider.value = settings_manager._tablet_motion_smoothing
+        self.__dead_zone_slider.value = settings_manager._tablet_dead_zone
+        self.__sensitivity_slider.value = settings_manager._tablet_sensitivity
+
+        self.__tablet_enabled_switch.onValueChanged.connect(
+            settings_manager.set_tablet_enabled
+        )
+        self.__invert_direction_switch.onValueChanged.connect(
+            settings_manager.set_tablet_invert_direction
+        )
+        self.__smoothing_slider.onValueChanged.connect(
+            settings_manager.set_tablet_motion_smoothing
+        )
+        self.__dead_zone_slider.onValueChanged.connect(
+            settings_manager.set_tablet_dead_zone
+        )
+        self.__sensitivity_slider.onValueChanged.connect(
+            settings_manager.set_tablet_sensitivity
+        )
+
+
+class QAssistWidget(QHudWidget):
+    def __init__(self, parent: QWidget | QObject):
+        super().__init__(cast(QWidget, parent), ":/assistance_widget")
+
+        self.__render_ui()
+
+    def __render_ui(self):
+
+        self.__main_layout = QVBoxLayout(self._content_widget)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__main_layout.spacing = 0
+
+        self.__trajectory_switch = QSwitchWidget(
+            self._content_widget, "Afficher trajectoire"
+        )
+        self.__fouls_switch = QSwitchWidget(self._content_widget, "Afficher fautes")
+        self.__fps_switch = QSwitchWidget(self._content_widget, "Afficher IPS")
+        self.__prediction_length_slider = QCustomSliderWidget(
+            self._content_widget, "Longueur de prédiction"
+        )
+
+        self.__main_layout.add_widget(self.__trajectory_switch)
+        self.__main_layout.add_widget(self.__fouls_switch)
+        self.__main_layout.add_widget(self.__fps_switch)
+        self.__main_layout.add_widget(self.__prediction_length_slider)
+
+    def bind_settings(self, settings_manager: SettingsManager):
+        self.__trajectory_switch.switch.checked = settings_manager._show_trajectory
+        self.__fouls_switch.switch.checked = settings_manager._show_fouls
+        self.__fps_switch.switch.checked = settings_manager._show_fps
+        self.__prediction_length_slider.value = settings_manager._prediction_length
+
+        self.__trajectory_switch.onValueChanged.connect(
+            settings_manager.set_show_trajectory
+        )
+        self.__fouls_switch.onValueChanged.connect(settings_manager.set_show_fouls)
+        self.__fps_switch.onValueChanged.connect(settings_manager.set_show_fps)
+        self.__prediction_length_slider.onValueChanged.connect(
+            settings_manager.set_prediction_length
+        )
+
+
 class QPhysicsWidget(QHudWidget):
     def __init__(self, parent: QWidget | QObject):
         super().__init__(cast(QWidget, parent), ":/physics_widget")
@@ -226,10 +347,45 @@ class QPhysicsWidget(QHudWidget):
 
         self.__main_layout = QVBoxLayout(self._content_widget)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__main_layout.spacing = 0
 
-        # now for the content (mostly sliders and )
+        self.__spin_switch = QSwitchWidget(self._content_widget, "Effets de bille")
         self.__friction_slider = QCustomSliderWidget(
-            self._content_widget, "Coefficient de friction", 1, False, 1, 5, 20, True
+            self._content_widget, "Friction tapis", 20, False, 0, 100, 100
+        )
+        self.__ball_restitution_slider = QCustomSliderWidget(
+            self._content_widget, "Rebond billes", 95, False, 0, 100, 100
+        )
+        self.__wall_restitution_slider = QCustomSliderWidget(
+            self._content_widget, "Rebond bandes", 85, False, 0, 100, 100
+        )
+        self.__power_slider = QCustomSliderWidget(
+            self._content_widget, "Puissance max", 5, False, 1, 10, 9
         )
 
-        self.__main_layout.add_widget(self.__friction_slider, 1)
+        self.__friction_slider.link(self.__spin_switch)
+
+        self.__main_layout.add_widget(self.__spin_switch)
+        self.__main_layout.add_widget(self.__friction_slider)
+        self.__main_layout.add_widget(self.__ball_restitution_slider)
+        self.__main_layout.add_widget(self.__wall_restitution_slider)
+        self.__main_layout.add_widget(self.__power_slider)
+
+    def bind_settings(self, settings_manager: SettingsManager):
+        self.__spin_switch.switch.checked = settings_manager._spin_enabled
+        self.__friction_slider.value = settings_manager._cloth_friction
+        self.__ball_restitution_slider.value = settings_manager._ball_restitution
+        self.__wall_restitution_slider.value = settings_manager._wall_restitution
+        self.__power_slider.value = settings_manager._max_shot_power
+
+        self.__spin_switch.onValueChanged.connect(settings_manager.set_spin_enabled)
+        self.__friction_slider.onValueChanged.connect(
+            settings_manager.set_cloth_friction
+        )
+        self.__ball_restitution_slider.onValueChanged.connect(
+            settings_manager.set_ball_restitution
+        )
+        self.__wall_restitution_slider.onValueChanged.connect(
+            settings_manager.set_wall_restitution
+        )
+        self.__power_slider.onValueChanged.connect(settings_manager.set_max_shot_power)
