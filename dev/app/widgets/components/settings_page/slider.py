@@ -16,13 +16,14 @@ class QCustomSliderWidget(QWidget):
 
     def __init__(
         self,
-        parent: "QSettingsSection",
+        parent: "QWidget",
         text: str,
         default_value: int = 0,
         is_percentage: bool = True,
         minimum: int = 0,
         maximum: int = 1,
         step: int = 0,
+        is_float=False,
     ):
 
         from __feature__ import snake_case, true_property
@@ -35,6 +36,7 @@ class QCustomSliderWidget(QWidget):
         self.__is_percentage = is_percentage
         self.__step = step
         self.__default_value = default_value
+        self.__is_float = is_float
 
         self.__text = text
 
@@ -56,8 +58,6 @@ class QCustomSliderWidget(QWidget):
             else (abs(self.__min) + self.__default_value)
             / (abs(self.__min) + abs(self.__max))
         )  # needed conversion
-
-        self.set_fixed_height(self.ROW_HEIGHT)
 
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__buddy)
@@ -83,8 +83,11 @@ class QCustomSliderWidget(QWidget):
         else:
             # this is not a percentage
             distance = self.__max - self.__min
-            print(distance)
-            value = f"{value} [{round(self.__min + distance * self.__slider.value)}]"
+            value_to_show = self.__min + distance * self.__slider.value
+            shown_value = (
+                f"{value_to_show:.2f}" if self.__is_float else str(round(value_to_show))
+            )
+            value = f"{value} [{shown_value}]"
 
         self.__buddy.text = value
 
@@ -129,9 +132,6 @@ class QCustomSlider(QWidget):
         self.__handle: QPixmap = QPixmap()
 
         self.__handle_rect: QRect = QRect()
-
-        self.minimum_width = 260
-        self.minimum_height = 48
 
         self.update()
 

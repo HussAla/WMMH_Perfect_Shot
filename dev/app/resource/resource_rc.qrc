@@ -43,5 +43,9 @@
     <file alias="full_timer">../assets/full_timer.png</file>	
     <file alias="empty_timer">../assets/empty_timer.png</file>	
     <file alias="settings_btn">../assets/settings_btn.png</file>	
+    <file alias="hud_bg">../assets/hud.png</file>	
+    <file alias="physics_btn">../assets/physics_btn.png</file>	
+    <file alias="selected_physics_btn">../assets/selected_physics_btn.png</file>	
+    <file alias="physics_widget">../assets/physics_widget.png</file>	
 </qresource>
 </RCC>

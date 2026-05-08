@@ -2,7 +2,7 @@
 from sys import argv
 from typing import override, reveal_type
 
-from PySide6.QtCore import QObject, QPoint, QPointF, QSize, Signal, Slot
+from PySide6.QtCore import QObject, QPoint, QPointF, QRect, QSize, Signal, Slot
 from PySide6.QtGui import (
     QCursor,
     QMouseEvent,
@@ -81,6 +81,13 @@ class QSpinBall(QAbsolutePositionWidget):
 
     @override
     def mouse_press_event(self, event: QMouseEvent):
+        parent_pixmap: QPixmap = self.parent().pixmap
+        middle = QPoint(self.width // 2, parent_pixmap.width() // 2)
+        diagonal = QPoint(parent_pixmap.width() // 2, parent_pixmap.height() // 2)
+        rect = QRect(middle - diagonal, middle + diagonal)
+        if not rect.contains(event.pos()):
+            event.ignore()
+            return
         self.__is_mouse_hold = True
         self.set_cursor_position(event.global_pos())
         event.accept()

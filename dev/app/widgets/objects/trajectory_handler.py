@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, override
 import numpy as np
 from PySide6.QtCore import QObject, QPoint, QRectF, QSizeF, Qt, Slot
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent, QPen
+from PySide6.QtWidgets import QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.objects.ball import QBall
 
@@ -42,10 +43,13 @@ class RaycastResult():
 
 
 class QTrajectory(QAbsolutePositionWidget):
-    def __init__(self, parent: "QGame"):
+    MIN_PREDICTION_LENGTH = 1e-3
+
+    def __init__(self, parent: "QGame", widget_parent: QWidget | None = None):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
-        super().__init__(parent)
+        super().__init__(widget_parent or parent)
+        self.__game = parent
         self.__balls: list[QBall] = list(parent.balls_handler.get_all_balls())  # pyright: ignore
         self.__white_ball: QBall = parent.balls_handler.get_ball("white")  # pyright: ignore
         self.__is_visible = True
@@ -69,11 +73,12 @@ class QTrajectory(QAbsolutePositionWidget):
 
     @property
     def table_dimensions_2d(self) -> QRectF:
-        parent = self.parent()
-        if parent is None or not parent.quick_widget:
+        if not self.__game.quick_widget:
             return QRectF()
 
-        view = parent.quick_widget.root_object().find_child(QObject, "game_view_3d")
+        view = self.__game.quick_widget.root_object().find_child(
+            QObject, "game_view_3d"
+        )
         if view is None:
             return QRectF()
 
@@ -133,6 +138,8 @@ class QTrajectory(QAbsolutePositionWidget):
 
         all_t = np.concatenate(candidates_t)
         all_pos = np.vstack(candidates_pos)
+        if all_t.size == 0:
+            return RaycastResult()
 
         hit_index = int(np.argmin(all_t))
 
@@ -142,6 +149,36 @@ class QTrajectory(QAbsolutePositionWidget):
             all_pos[hit_index],
             float(all_t[hit_index]),
         )
+
+    def draw_path_to_wall(
+        self,
+        painter: QPainter,
+        start_pos: np.ndarray,
+        direction: np.ndarray,
+        radius: float,
+        color: QColor,
+    ) -> None:
+        direction_length = np.linalg.norm(direction)
+        if direction_length <= self.MIN_PREDICTION_LENGTH:
+            return
+
+        direction = direction / direction_length
+        wall_hit = self.raycast_walls(start_pos, direction, radius)
+        if not wall_hit.result:
+            return
+
+        start = QPoint(int(start_pos[0]), int(start_pos[1]))
+        end = QPoint(int(wall_hit.position[0]), int(wall_hit.position[1]))
+
+        gradient = QLinearGradient(start, end)
+        gradient.set_color_at(0, color)
+        gradient.set_color_at(1, QColor(color.red(), color.green(), color.blue(), 0))
+
+        pen = QPen(gradient, 2)
+        pen.set_style(Qt.PenStyle.DashLine)
+        painter.set_pen(pen)
+        painter.draw_line(start, end)
+
     def raycast(self) -> RaycastResult:
         # function that returns the first intersection
         # this function can be heavy, it must therefore be optimized.
@@ -211,59 +248,90 @@ class QTrajectory(QAbsolutePositionWidget):
             return
 
         painter = QPainter(self)
-        painter.set_render_hint(QPainter.RenderHint.Antialiasing)
-        painter.save()
+        did_save = False
+        try:
+            painter.set_render_hint(QPainter.RenderHint.Antialiasing)
+            painter.save()
+            did_save = True
 
-        start = QPoint(
-            int(self.__white_ball.position_2d.x()),
-            int(self.__white_ball.position_2d.y()),
-        )
+            start = QPoint(
+                int(self.__white_ball.position_2d.x()),
+                int(self.__white_ball.position_2d.y()),
+            )
 
-        position = QPoint(
-            int(self.__raycast_result.position[0]),
-            int(self.__raycast_result.position[1]),
-        )
+            position = QPoint(
+                int(self.__raycast_result.position[0]),
+                int(self.__raycast_result.position[1]),
+            )
 
-        gradient = QLinearGradient(start, position)
-        gradient.set_color_at(0, QColor(255, 255, 255, 0))
-        gradient.set_color_at(1, QColor(255, 255, 255, 230))
+            gradient = QLinearGradient(start, position)
+            gradient.set_color_at(0, QColor(255, 255, 255, 0))
+            gradient.set_color_at(1, QColor(255, 255, 255, 230))
 
-        painter.set_pen(QPen(gradient, 3))
-        painter.draw_line(start, position)
+            painter.set_pen(QPen(gradient, 3))
+            painter.draw_line(start, position)
 
-        radius = self.__white_ball.radius_2d
-        hit_ball = self.__raycast_result.ball
+            radius = self.__white_ball.radius_2d
+            hit_ball = self.__raycast_result.ball
 
-        if hit_ball is not None:
-            target_position = np.array([
-                hit_ball.position_2d.x(),
-                hit_ball.position_2d.y(),
-            ])
+            if hit_ball is not None:
+                incoming_direction = np.array([
+                    np.cos(self.__cue_angle),
+                    np.sin(self.__cue_angle),
+                ])
+                target_position = np.array([
+                    hit_ball.position_2d.x(),
+                    hit_ball.position_2d.y(),
+                ])
 
-            hit_normal = target_position - self.__raycast_result.position
-            normal_length = np.linalg.norm(hit_normal)
+                hit_normal = target_position - self.__raycast_result.position
+                normal_length = np.linalg.norm(hit_normal)
 
-            if normal_length > 0:
-                hit_normal = hit_normal / normal_length
+                if normal_length > 0:
+                    hit_normal = hit_normal / normal_length
 
-            contact_position = self.__raycast_result.position + hit_normal * radius
-            contact_point = QPoint(int(contact_position[0]), int(contact_position[1]))
+                white_ball_direction = incoming_direction - (
+                    np.dot(incoming_direction, hit_normal) * hit_normal
+                )
 
-            painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
-            painter.set_brush(Qt.BrushStyle.NoBrush)
-            painter.draw_ellipse(position, int(radius), int(radius))
+                self.draw_path_to_wall(
+                    painter,
+                    target_position,
+                    hit_normal,
+                    radius,
+                    QColor(255, 214, 102, 210),
+                )
+                self.draw_path_to_wall(
+                    painter,
+                    self.__raycast_result.position,
+                    white_ball_direction,
+                    radius,
+                    QColor(120, 220, 255, 210),
+                )
 
-            painter.set_pen(Qt.PenStyle.NoPen)
-            painter.set_brush(QColor(255, 255, 255, 240))
-            painter.draw_ellipse(contact_point, 4, 4)
+                contact_position = self.__raycast_result.position + hit_normal * radius
+                contact_point = QPoint(
+                    int(contact_position[0]), int(contact_position[1])
+                )
 
-        else:
-            # we hit a wall so draw a small circ;e at the contact point
-            painter.set_pen(Qt.PenStyle.NoPen)
-            painter.set_brush(QColor(255, 255, 255, 240))
-            painter.draw_ellipse(position, 4, 4)
+                painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
+                painter.set_brush(Qt.BrushStyle.NoBrush)
+                painter.draw_ellipse(position, int(radius), int(radius))
 
-        painter.restore()
-        painter.end()
+                painter.set_pen(Qt.PenStyle.NoPen)
+                painter.set_brush(QColor(255, 255, 255, 240))
+                painter.draw_ellipse(contact_point, 4, 4)
+
+            else:
+                # we hit a wall so draw a small circle at the contact point
+                painter.set_pen(Qt.PenStyle.NoPen)
+                painter.set_brush(QColor(255, 255, 255, 240))
+                painter.draw_ellipse(position, 4, 4)
+
+        finally:
+            if did_save and painter.is_active():
+                painter.restore()
+            if painter.is_active():
+                painter.end()
 
         super().paint_event(event)

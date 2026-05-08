@@ -122,12 +122,18 @@ class QAbsolutePositionWidget(QWidget):
 # for debugging purposes:
 class QAbsolutePositionTuner(QWidget):
     def __init__(self, target: QAbsolutePositionWidget):
-        super().__init__(target)
+        super().__init__(None, Qt.WindowType.Window)
 
         self.relative_size = QSizeF(0.2, 0.1)
         self.relative_position = QPointF(0, 0)
 
         self.target = target
+        self.set_attribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        self.window_title = (
+            f"Position tuner: {target.object_name or target.__class__.__name__}"
+        )
+        self.minimum_size = QSize(300, 180)
+        target.destroyed.connect(self.close)
 
         layout = QVBoxLayout(self)
 
@@ -149,6 +155,7 @@ class QAbsolutePositionTuner(QWidget):
         layout.add_widget(self.output)
 
         self.__refresh_output()
+        self.show()
 
     def __make_slider(self, name: str, value: float, layout: QVBoxLayout) -> QSlider:
         label = QLabel(self)
