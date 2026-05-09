@@ -16,8 +16,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
+from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
-from widgets.components.game.settings import QSettingsBtn
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
@@ -76,17 +76,20 @@ class QGame(QWidget):
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
 
-        self.__trajectory_handler = QTrajectory(self)
+        self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
-        self.__trajectory_handler.raise_()
 
         # GAME OVERLAY
         self.__quick_layout.add_widget(self.__profile_container, 2)
         self.__quick_layout.add_widget(self.__central_widget, 5)
         self.__quick_layout.add_widget(self.__last_widget_test)
 
-        # SETTINGS WIDGET (must be the last one so it wont overlap)
-        self.__settings_btn = QSettingsBtn(self.__quick_widget)
+        # GAME HUD
+        self.__hud = QHud(self.__quick_widget)
+        self.__profile_container.raise_()
+        self.__central_widget.raise_()
+        self.__last_widget_test.raise_()
+        self.__hud.raise_()
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
@@ -114,6 +117,10 @@ class QGame(QWidget):
     @property
     def profile_container(self) -> QProfileContainer:
         return self.__profile_container
+
+    @property
+    def hud(self) -> QHud:
+        return self.__hud
 
     @Property(QCue, constant=True)
     def cue(self) -> QCue:

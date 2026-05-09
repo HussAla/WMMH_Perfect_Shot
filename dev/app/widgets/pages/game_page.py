@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 class QGamePage(QPage):
     return_id = "main_page"
     page_id = "game_page"
-    FRAME_INTERVAL_MS = 16
+    FRAME_INTERVAL_MS = 10
     FRAME_DT_SECONDS = FRAME_INTERVAL_MS / 1000
 
     def __init__(self, parent: "QPageHandler"):
@@ -76,6 +76,7 @@ class QGamePage(QPage):
         self.__rule_set: RuleSet = RuleSet(self.__table, self.__game_overlay)
 
         self.__settings_manager: SettingsManager = SettingsManager()
+        game_overlay.hud.bind_settings(self.__settings_manager)
 
         self._game: Game = Game(
             self.profile_manager,

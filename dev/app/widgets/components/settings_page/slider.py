@@ -12,17 +12,19 @@ if TYPE_CHECKING:
 
 
 class QCustomSliderWidget(QWidget):
+    onValueChanged: Signal = Signal(float)
     ROW_HEIGHT = 74
 
     def __init__(
         self,
-        parent: "QSettingsSection",
+        parent: "QWidget",
         text: str,
         default_value: int = 0,
         is_percentage: bool = True,
         minimum: int = 0,
         maximum: int = 1,
         step: int = 0,
+        is_float=False,
     ):
 
         from __feature__ import snake_case, true_property
@@ -35,6 +37,7 @@ class QCustomSliderWidget(QWidget):
         self.__is_percentage = is_percentage
         self.__step = step
         self.__default_value = default_value
+        self.__is_float = is_float
 
         self.__text = text
 
@@ -57,8 +60,6 @@ class QCustomSliderWidget(QWidget):
             / (abs(self.__min) + abs(self.__max))
         )  # needed conversion
 
-        self.set_fixed_height(self.ROW_HEIGHT)
-
         self.__main_layout.add_stretch(1)
         self.__main_layout.add_widget(self.__buddy)
         self.__main_layout.add_widget(self.__slider)
@@ -66,7 +67,29 @@ class QCustomSliderWidget(QWidget):
 
         self.set_text(self.__text)
 
-        self.__slider.onValueChanged.connect(lambda: self.set_text(self.__text))
+        self.__slider.onValueChanged.connect(self.__on_slider_value_changed)
+
+    @Slot(float)
+    def __on_slider_value_changed(self, _value: float):
+        self.set_text(self.__text)
+        self.onValueChanged.emit(self.value)
+
+    @property
+    def value(self) -> float:
+        if self.__slider.is_percentage:
+            return self.__slider.value
+
+        distance = self.__max - self.__min
+        return self.__min + distance * self.__slider.value
+
+    @value.setter
+    def value(self, value: float):
+        if self.__slider.is_percentage:
+            self.__slider.value = value
+            return
+
+        distance = self.__max - self.__min
+        self.__slider.value = (value - self.__min) / distance if distance else 0.0
 
     @Slot(str)
     def set_text(self, value: str):
@@ -83,8 +106,11 @@ class QCustomSliderWidget(QWidget):
         else:
             # this is not a percentage
             distance = self.__max - self.__min
-            print(distance)
-            value = f"{value} [{round(self.__min + distance * self.__slider.value)}]"
+            value_to_show = self.__min + distance * self.__slider.value
+            shown_value = (
+                f"{value_to_show:.2f}" if self.__is_float else str(round(value_to_show))
+            )
+            value = f"{value} [{shown_value}]"
 
         self.__buddy.text = value
 
@@ -117,6 +143,7 @@ class QCustomSlider(QWidget):
 
         self.__value = 0
         self.__is_grabbing = False
+        self.__drag_offset_x = 0
 
         self.__min = minimum
         self.__max = maximum
@@ -129,9 +156,6 @@ class QCustomSlider(QWidget):
         self.__handle: QPixmap = QPixmap()
 
         self.__handle_rect: QRect = QRect()
-
-        self.minimum_width = 260
-        self.minimum_height = 48
 
         self.update()
 
@@ -208,9 +232,12 @@ class QCustomSlider(QWidget):
     @override
     def mouse_press_event(self, event: QMouseEvent, /) -> None:
 
-        if self.__handle_rect.contains(event.pos()) and (
-            event.buttons() & Qt.MouseButton.LeftButton
-        ):
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            if self.__handle_rect.contains(event.pos()):
+                self.__drag_offset_x = event.pos().x() - self.__handle_rect.center().x()
+            else:
+                self.__drag_offset_x = 0
+                self.__set_value_from_x(event.pos().x())
             self.__is_grabbing = True
             self.grab_mouse()
             event.accept()
@@ -223,6 +250,7 @@ class QCustomSlider(QWidget):
 
         if self.__is_grabbing:
             self.__is_grabbing = False
+            self.__drag_offset_x = 0
             self.release_mouse()
             event.accept()
             return
@@ -233,23 +261,27 @@ class QCustomSlider(QWidget):
     def mouse_move_event(self, event: QMouseEvent):
         # this event gets fired by default only when the a mouse button is pressed
         if event.buttons() & Qt.MouseButton.LeftButton and self.__is_grabbing:
-            minimum = self.__handle.width() // 2
-            maximum = self.__bg.width() - minimum
-
-            x = event.pos().x()
-            new_value = (x - minimum) / maximum
-            new_value = clip(new_value, 0, 1)
-
-            if not self.__is_percentage:
-                # snap to the nearest step
-                step = 1 / self.__step
-                n_step = round(new_value / step)
-                new_value = n_step * step
-
-            self.value = new_value
+            self.__set_value_from_x(event.pos().x() - self.__drag_offset_x)
             event.accept()
             return
         event.ignore()
+
+    def __set_value_from_x(self, x: int):
+        track_left = self.width // 2 - self.__bg.width() // 2
+        track_right = track_left + self.__bg.width()
+        minimum = track_left + self.__handle.width() // 2
+        maximum = track_right - self.__handle.width() // 2
+
+        new_value = (x - minimum) / (maximum - minimum)
+        new_value = clip(new_value, 0, 1)
+
+        if not self.__is_percentage and self.__step > 0:
+            # snap to the nearest step
+            step = 1 / self.__step
+            n_step = round(new_value / step)
+            new_value = n_step * step
+
+        self.value = new_value
 
     @property
     def value(self) -> float:
