@@ -12,6 +12,9 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 
+from engine.managers.sound_manager import SoundManager
+
+
 class BallColor(Enum):
     YELLOW = auto()
     BLUE = auto()
@@ -381,14 +384,10 @@ class Cue(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.power: float = 0.0  # from power bar
-        self.orientation: np.ndarray = np.array(
-            [1.0, 0.0]
-        )  # from aiming (turning the cue)
-        self.hit_offset: np.ndarray = np.zeros(
-            2
-        )  # from spin setter (ball with red dot)
+        self.orientation: np.ndarray = np.array([1.0, 0.0])  # from aiming (turning the cue)
+        self.hit_offset: np.ndarray = np.zeros(2)  # from spin setter (ball with red dot)
 
-    def strike(self, ball: Ball, sensitivity : float = 1.0):
+    def strike(self, sound_manager : SoundManager, ball: Ball, sensitivity : float = 1.0):
         ajusted_power = sensitivity * self.power
         speed = ajusted_power * Ball.MAX_SHOT_SPEED
         target_velocity = self.orientation * speed
@@ -397,6 +396,8 @@ class Cue(QObject):
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
         print("stroke")
+
+        sound_manager.play_sound("Cue_Strike")
 
     def to_dict(self) -> dict:
         return {

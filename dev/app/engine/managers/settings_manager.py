@@ -1,3 +1,4 @@
+import numpy as np
 from configparser import ConfigParser
 
 from engine.paths import SETTINGS_FILE
@@ -6,20 +7,33 @@ from PySide6.QtCore import Slot
 
 class SettingsManager:
     def __init__(self) -> None:
-        self._sound_enabled: bool = True
-        self._master_volume : float =  0.5
+        self._master_enabled : bool = True
+        self._music_enabled : bool = True
+        self._sfx_enabled : bool = True
+        self._master_volume : float =  1.0
+        self._music_volume : float =  0.8
+        self._sfx_volume : float =  0.8
+
         self._show_trajectory: bool = True
         self._mouse_sensitivity: float = 1.0
         self._tablet_dead_zone: float = 1.0
         self._tablet_sensitivity: float = 1.0
-        self._config: ConfigParser = ConfigParser()
 
+        self._config: ConfigParser = ConfigParser()
         self.load_all()
 
 
     @property
     def sound_enabled(self) -> bool:
         return self._sound_enabled
+    
+    @property
+    def music_volume(self) -> float:
+        return self._music_volume
+    
+    @property
+    def sfx_volume(self) -> float:
+        return self._sfx_volume
 
     @Slot(bool)
     def set_sound_enabled(self, boolean: bool) -> None:
@@ -48,8 +62,16 @@ class SettingsManager:
 
     @Slot(float)
     def set_master_volume(self, value : float) -> None:
-        self._master_volume = value
+        self._master_volume = np.clip(value, 0.0, 1.0)
         self.save("master_volume", self._master_volume)
+
+    def set_music_volume(self, value : float) -> None:
+        self._music_volume = np.clip(value, 0.0, 1.0)
+        self.save("music_volume", self._master_volume)
+
+    def set_sfx_volume(self, value : float) -> None:
+        self._sfx_volume = np.clip(value, 0.0, 1.0)
+        self.save("sfx_volume", self._master_volume)
 
     def save(self, key: str, value: bool | float) -> None:
         self._read_config()
@@ -74,7 +96,13 @@ class SettingsManager:
             "Settings", "tablet_dead_zone", fallback=1.0
         )
         self._master_volume = self._config.getfloat(
-            "Settings", "master_volume", fallback=0.5
+            "Settings", "master_volume", fallback=1.0
+        )
+        self._master_volume = self._config.getfloat(
+            "Settings", "music_volume", fallback=0.8
+        )
+        self._master_volume = self._config.getfloat(
+            "Settings", "sfx_volume", fallback=0.8
         )
 
     def _read_config(self) -> None:

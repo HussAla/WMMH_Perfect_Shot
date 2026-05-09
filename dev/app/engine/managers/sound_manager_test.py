@@ -1,5 +1,5 @@
 import sys
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QSlider, QLabel
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QSlider, QLabel, QHBoxLayout
 from PySide6.QtCore import Qt
 
 from shibokensupport import feature  # type: ignore[import-not-found]
@@ -28,15 +28,16 @@ class SoundTestWindow(QWidget):
         # 2. Mise en page
         self.layout = QVBoxLayout(self)
 
-        # --- Section Volume ---
-        self.layout.add_widget(QLabel("Volume Master:"))
-        self.slider = QSlider(Qt.Horizontal)
-        self.slider.set_range(0, 100)
-        self.slider.set_value(int(self.settings._master_volume * 100))
-        self.slider.valueChanged.connect(self.change_volume)
-        self.layout.add_widget(self.slider)
+        # 1. Contrôle MASTER
+        self.add_control_row("MASTER", self.sound_manager.update_master_volume, self.sound_manager.toggle_master_mute)
+        
+        # 2. Contrôle MUSIQUE
+        self.add_control_row("MUSIQUE", self.sound_manager.update_music_volume, self.sound_manager.toggle_music_mute)
+        
+        # 3. Contrôle SFX
+        self.add_control_row("SFX", self.sound_manager.update_sfx_volume, self.sound_manager.toggle_sfx_mute)
 
-        self.layout.add_widget(QLabel("Cliquez pour tester un son :"))
+
 
         # --- Section Boutons de Sons ---
         # On parcourt ton dictionnaire SFX pour créer les boutons automatiquement
@@ -51,6 +52,25 @@ class SoundTestWindow(QWidget):
         self.stop_btn = QPushButton("Arrêter les sons")
         self.stop_btn.clicked.connect(self.sound_manager.stop_all_sounds)
         self.layout.add_widget(self.stop_btn)
+
+    def add_control_row(self, label_text, volume_slot, mute_slot):
+        row = QHBoxLayout()
+        row.add_widget(QLabel(f"{label_text}:"))
+        
+        # Slider
+        slider = QSlider(Qt.Horizontal)
+        slider.set_range(0, 100)
+        slider.set_value(100)
+        slider.valueChanged.connect(lambda v: volume_slot(v / 100.0))
+        row.add_widget(slider)
+        
+        # Bouton Mute (Checkable)
+        btn = QPushButton("Mute")
+        btn.checkable = True
+        btn.toggled.connect(mute_slot)
+        row.add_widget(btn)
+        
+        self.layout.add_layout(row)
 
     def play(self, name):
         print(f"Test du son : {name}")

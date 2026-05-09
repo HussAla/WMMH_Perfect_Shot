@@ -8,6 +8,7 @@ from engine.physics_objects import BallStyle, BallColor
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QVector3D
 from engine.collisions import Collision
+from engine.managers.sound_manager import SoundManager
 
 
 class MaxBetExceededError(Exception):
@@ -16,7 +17,7 @@ class MaxBetExceededError(Exception):
 
 
 class RuleSet: # WPA Rules for 8-Ball Pool
-    def __init__(self, table : Table, qgame : QGame):
+    def __init__(self, table : Table, qgame : QGame, sound_manager : SoundManager):
         self._player1 : Profile = None
         self._player2 : Profile = None
         self._players : list[Profile] = [self._player1, self._player2]
@@ -31,6 +32,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         self._8_ball : QBall = next(b for b in self._all_balls if b.ball_style.ball_color == BallColor.BLACK)
         self._legal_break_happened : bool = False
         self._bet_amount : int = 1
+        self._sound_manager : SoundManager = sound_manager
         
     @property
     def players(self) -> list[Profile]:
@@ -170,6 +172,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     def handle_foul(self):
         self._cue_ball._ball.is_draggable = True            
         self._current_turn_player = self.players[(self.players.index(self.current_turn_player) + 1) % 2]
+        self._sound_manager.play_sound("Foul_Alert")
 
 
     def handle_win(self, collisions_this_turn : list[Collision]):
@@ -178,6 +181,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
             if assigned_pocketed and not self.check_foul(collisions_this_turn):
                 self.current_turn_player.money += 2 * self.place_bet(self._bet_amount)
                 self._winner_index = self.players.index(self.current_turn_player)
+                self._sound_manager.play_sound("Game_End")
             elif not assigned_pocketed:
                 self.handle_loss()
             elif self.check_foul(collisions_this_turn):
@@ -192,6 +196,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     def handle_loss(self):
         self.other_player.money += 2 * self.place_bet(self._bet_amount)
         self._winner_index = self.players.index(self.other_player)
+        self._sound_manager.play_sound("Game_End")
         
         
 

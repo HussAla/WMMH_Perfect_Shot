@@ -2,7 +2,7 @@ SFX = {
     "Collisions" : {
 
         "Ball_Ball" : {
-            "path" : "assets/sfx/1.wav",
+            "path" : "assets/sfx/Ball_Ball.wav",
             "volume" : 0.8
         },
 
@@ -62,12 +62,12 @@ SFX = {
             "volume" : 0.8
         },
 
-        "Bet_Placed (Cash sound) (?)" : {
+        "Bet_Placed" : {
             "path" : "assets/sfx/12.wav",
             "volume" : 0.8
         },
 
-        "Foul_Alert ('Notification') (?)" : {
+        "Foul_Alert" : {
             "path" : "assets/sfx/13.wav",
             "volume" : 0.8
         },

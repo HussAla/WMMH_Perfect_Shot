@@ -1,18 +1,20 @@
 import numpy as np
 from engine.physics_objects import Ball, Cue
+from engine.managers.sound_manager import SoundManager
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from engine.pool_table import WallSegment
 
 class Collision: 
-    def __init__(self, ball : Ball, other_object, toi: float = 0.0) -> None:
+    def __init__(self, sound_manager : SoundManager, ball : Ball, other_object, toi: float = 0.0) -> None:
         self._ball : Ball = ball
         self._other_object = other_object
         self._position : np.ndarray = np.zeros(2) # point in space where the collision happens
         self._orientation : np.ndarray = np.zeros(2) # normal of trajectory, direction after impact
         self._time_of_collision : float = 0.0 # in ms (time elapsed since start of the game)
         self._toi : float = toi # Time of impact in seconds from the start of the current step
+        self._sound_manager : SoundManager = sound_manager
 
 
     @staticmethod
@@ -87,6 +89,8 @@ class Collision:
             b1.position -= correction
             b2.position += correction
 
+        self._sound_manager.play_sound("Ball_Ball")
+
 
     def handle_ball_wall(self) -> None:
         ball = self._ball
@@ -105,6 +109,8 @@ class Collision:
         ball.velocity += (impulse * n) / ball.MASS
 
         ball.is_moving = True
+
+        self._sound_manager.play_sound("Ball_Wall")
 
 
     def to_dict(self) -> dict:

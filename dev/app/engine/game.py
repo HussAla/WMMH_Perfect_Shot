@@ -14,6 +14,7 @@ from engine.pool_table import Table
 from engine.collisions import Collision
 from engine.game_rules import RuleSet
 from engine.managers.settings_manager import SettingsManager
+from engine.managers.sound_manager import SoundManager
 from widgets.objects.game_overlay import QGame
 from engine.physics_objects import Ball, Cue
 from widgets.objects.ball import QBall, BallColor, BALL_START_POSITIONS
@@ -106,6 +107,8 @@ class Game:
         self._collisions_this_turn : list[Collision] = []
         self._balls_pocketed_before_strike : list[QBall] = []
         self._settings_manager : SettingsManager = settings_manager
+        self._sound_manager : SoundManager = SoundManager(self._settings_manager)
+        self._sound_manager.play_sound("Background_Music")
 
     @property
     def players(self):
@@ -157,6 +160,7 @@ class Game:
 
     def pause(self) -> None:
         self._is_paused = True
+        self._sound_manager.stop_all_sounds()
 
     def resume(self) -> None:
         self._is_paused = False
@@ -193,7 +197,7 @@ class Game:
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset
 
-        self._cue.strike(cue_ball)
+        self._cue.strike(self._sound_manager, cue_ball)
         self._is_simulating = True
         print("bfhkrevevf")
 

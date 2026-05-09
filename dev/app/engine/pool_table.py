@@ -11,6 +11,7 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 from engine.collisions import Collision
 from engine.physics_objects import Ball, Cue
 from engine.managers.settings_manager import SettingsManager
+from engine.managers.sound_manager import SoundManager
 
 
 class Pocket:
@@ -88,14 +89,14 @@ class Table:
     DEFAULT_WORLD_MAX_Z: Final[float] = 0.5886
 
     def __init__(
-        self, width: float = 2.0, height: float = 1.0
-    ) -> None:  # 2:1 ratio of width:height
+        self, sound_manager : SoundManager, width: float = 2.0, height: float = 1.0) -> None:  # 2:1 ratio of width:height
         self._width: float = width
         self._height: float = height
         self._balls: list[Ball] = []
         self._pockets: list[Pocket] = []
         self._wall_segments: list[WallSegment] = []
         self._elapsed_ms: int = 0
+        self._sound_manager : SoundManager = sound_manager
         self.set_world_bounds(
             self.DEFAULT_WORLD_MIN_X,
             self.DEFAULT_WORLD_MAX_X,
@@ -158,7 +159,7 @@ class Table:
                 toi = Collision.find_toi_ball_ball(b1, b2)
                 if 0 < toi <= remaining_time and 0 <= toi < min_toi:
                     min_toi = toi
-                    target_collision = Collision(b1, b2, toi)
+                    target_collision = Collision(self._sound_manager, b1, b2, toi)
 
             # Find earliest ball-wall collision in this time step
             for ball in self._balls:
@@ -168,7 +169,7 @@ class Table:
                     toi = Collision.find_toi_ball_wall(ball, wall)
                     if 0 < toi <= remaining_time and 0 <= toi < min_toi:
                         min_toi = toi
-                        target_collision = Collision(ball, wall, toi)
+                        target_collision = Collision(self._sound_manager, ball, wall, toi)
 
             # Update positions to until impact and apply friction
             step_dt = min_toi
