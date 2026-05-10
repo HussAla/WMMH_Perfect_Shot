@@ -135,7 +135,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         if not collisions_this_turn:
             return True
             
-        if collisions_this_turn[0]._other_object not in self._all_balls:
+        if not isinstance(collisions_this_turn[0]._other_object, Ball):
             return True
             
         return False

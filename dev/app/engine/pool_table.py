@@ -89,7 +89,7 @@ class Table:
     DEFAULT_WORLD_MAX_Z: Final[float] = 0.5886
 
     def __init__(
-        self, sound_manager : SoundManager | None = None, width: float = 2.0, height: float = 1.0) -> None:  # 2:1 ratio of width:height
+        self, sound_manager : SoundManager, width: float = 2.0, height: float = 1.0) -> None:  # 2:1 ratio of width:height
         self._width: float = width
         self._height: float = height
         self._balls: list[Ball] = []
@@ -139,12 +139,19 @@ class Table:
         all_new_collisions = []
 
         iterations = 0
-        MAX_ITERATIONS = 100
+        MAX_ITERATIONS = 1000
 
-        while remaining_time > 1e-6 and iterations < MAX_ITERATIONS:
+        while remaining_time > 1e-6:
             iterations += 1
             min_toi = remaining_time
             target_collision = None
+
+            if iterations >= MAX_ITERATIONS:
+                for ball in self._balls:
+                    if not ball.is_pocketed and ball.is_moving:
+                        ball.apply_friction(remaining_time)
+                self._elapsed_ms += int(remaining_time * 1000)
+                break
 
             for ball in self._balls:
                 if ball.is_pocketed or not ball.is_moving:
@@ -161,7 +168,7 @@ class Table:
                 if b1.is_pocketed or b2.is_pocketed:
                     continue
                 toi = Collision.find_toi_ball_ball(b1, b2)
-                if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
                     min_toi = toi
                     target_collision = Collision(self._sound_manager, b1, b2, toi)
 
@@ -171,7 +178,7 @@ class Table:
                     continue
                 for wall in self._wall_segments:
                     toi = Collision.find_toi_ball_wall(ball, wall)
-                    if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                    if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
                         min_toi = toi
                         target_collision = Collision(self._sound_manager, ball, wall, toi)
 
@@ -196,12 +203,11 @@ class Table:
                 target_collision.handle_collision()
                 all_new_collisions.append(target_collision)
 
-            remaining_time -= step_dt
-            self._elapsed_ms += int(step_dt * 1000)
-            
-        for ball in self._balls:
-            ball.notify_visuals()
-            
+            # if step_dt = 0, forces time to advance by small amount to avoid freezing / crash
+            safe_dt = max(step_dt, 1e-5) if target_collision else step_dt
+            remaining_time -= safe_dt
+            self._elapsed_ms += int(safe_dt * 1000)
+                        
         return all_new_collisions
 
     def all_balls_stopped(self) -> bool:
@@ -214,7 +220,7 @@ class Table:
             "balls": [b.to_dict() for b in self._balls],
             "pockets": [p.to_dict() for p in self._pockets],
             "wall_segments": [w.to_dict() for w in self._wall_segments],
-            "elapsed_ms": self._elapsed_ms,
+            "elapsed_ms": self._elapsed_ms
         }
         return table_dict
 

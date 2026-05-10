@@ -106,10 +106,10 @@ class Game:
         self._all_collisions: list[Collision] = []
         self._is_simulating: bool = False
         self._collisions_this_turn: list[Collision] = []
-        self._balls_pocketed_before_strike: list[QBall] = []
+        self._balls_pocketed_before_strike: list[Ball] = []
         self._settings_manager: SettingsManager = settings_manager
         self._sound_manager: SoundManager = sound_manager
-        self._sound_manager.play_sound("Background_Music")
+        # self._sound_manager.play_sound("Background_Music")
 
     @property
     def players(self):
@@ -194,13 +194,14 @@ class Game:
         #     return
 
         self._collisions_this_turn.clear()
-        self._balls_pocketed_before_strike = [b for b in self.table._balls if b.is_pocketed]
+        self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset
 
         self._cue.strike(self._sound_manager, cue_ball)
         self._is_simulating = True
+        print("bfhkrevevf")
 
     @property
     def sound_manager(self) -> SoundManager:

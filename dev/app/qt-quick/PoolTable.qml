@@ -7,7 +7,7 @@ Node {
 
     property alias cueObject: cue
     property alias whiteBallObject: white
-    readonly property real ballWorldRadius: 0.0255
+    readonly property real ballWorldRadius: 0.0285
 
     function updateBallScreenGeometry(view) {
         var balls = [yellow_full, blue_striped, red_full, blue_full, dark_red_striped, yellow_striped, green_full, purple_striped, orange_full, green_striped, purple_full, red_striped, orange_striped, dark_red_full, white, black];
@@ -272,7 +272,7 @@ Node {
             receivesShadows: true
             objectName: "yellow_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_003_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -282,7 +282,7 @@ Node {
             receivesShadows: true
             objectName: "blue_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_001_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -292,7 +292,7 @@ Node {
             receivesShadows: true
             objectName: "red_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_004_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -302,7 +302,7 @@ Node {
             receivesShadows: true
             objectName: "blue_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_005_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -312,7 +312,7 @@ Node {
             receivesShadows: true
             objectName: "dark_red_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_008_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -322,7 +322,7 @@ Node {
             receivesShadows: true
             objectName: "yellow_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_010_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -332,7 +332,7 @@ Node {
             receivesShadows: true
             objectName: "green_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_011_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -342,7 +342,7 @@ Node {
             receivesShadows: true
             objectName: "purple_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_012_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -352,7 +352,7 @@ Node {
             receivesShadows: true
             objectName: "orange_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_013_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -362,7 +362,7 @@ Node {
             receivesShadows: true
             objectName: "green_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_014_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -372,7 +372,7 @@ Node {
             receivesShadows: true
             objectName: "purple_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_015_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -382,7 +382,7 @@ Node {
             receivesShadows: true
             objectName: "red_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_016_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -392,7 +392,7 @@ Node {
             receivesShadows: true
             objectName: "orange_striped"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_017_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -402,7 +402,7 @@ Node {
             receivesShadows: true
             objectName: "dark_red_full"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_018_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -414,7 +414,7 @@ Node {
             property vector3d modelSize: Qt.vector3d(bounds.maximum.x - bounds.minimum.x, bounds.maximum.y - bounds.minimum.y, bounds.maximum.z - bounds.minimum.z)
             property real radius: Math.max(modelSize.x, modelSize.y, modelSize.z) / 2
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_019_mesh.mesh"
             materials: [ball_001_material]
         }
@@ -424,7 +424,7 @@ Node {
             receivesShadows: true
             objectName: "black"
             position: backend.balls_handler.get_ball(objectName).position
-            eulerRotation: backend.balls_handler.get_ball(objectName).rotation
+            rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_009_mesh.mesh"
             materials: [ball_001_material]
         }

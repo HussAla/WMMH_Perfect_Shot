@@ -28,17 +28,15 @@ class Collision:
         b = 2 * np.dot(delta_pos, delta_velocity)
         c = np.dot(delta_pos, delta_pos) - (2 * Ball.BALL_RADIUS)**2
 
+
         discriminant = b**2 - 4*a*c
         if discriminant < 0: 
             return float("inf")
         
         t = (-b - np.sqrt(discriminant)) / (2*a)
-        if t < 0:
-            if c < 0 and b < 0:
-                return 1e-9
-            return float("inf")
+        if t < 0 and c <= 0 and b < 0: # if balls are overlapping and moving towards eachother still
+            return 0.0 # Push them out now
         return t
-
 
     @staticmethod
     def find_toi_ball_wall(ball: Ball, wall : "WallSegment") -> float:
@@ -50,7 +48,9 @@ class Collision:
         if distance < 0:
             return 1e-9
         t = -distance / velocity_n # velocity_n is negative. we want a positive time. (time = distance / velocity)
-        return t if t >= 0 else float("inf")
+        if t < 0 and distance < 0:
+            return 0.0
+        return t
 
 
     def handle_collision(self) -> None:
@@ -64,36 +64,51 @@ class Collision:
     def handle_ball_ball(self) -> None:
         b1= self._ball
         b2: Ball = self._other_object
-        n = b2.position - b1.position
-        distance = np.linalg.norm(n)
-        if distance < Ball.LIMIT:
-            n = np.array([1.0, 0.0])
-            distance = 2 * Ball.BALL_RADIUS
-        else:
-            n /= distance
 
-        overlap = 2 * Ball.BALL_RADIUS - distance
-        if overlap > 0:
-            correction = 0.5 * overlap * n
+        delta_pos = b2.position - b1.position
+        distance = np.linalg.norm(delta_pos)
+        min_distance = 2 * Ball.BALL_RADIUS
+
+        # avoid division by 0 if balls are perfectly centered
+        if distance < Ball.LIMIT:
+            collision_normal = np.array([1.0, 0.0])
+            distance = min_distance
+        else:
+            collision_normal = delta_pos / distance
+
+        # Push them apart if they are overlapping
+        if distance < min_distance:
+            overlap = min_distance - distance
+            # Move them apart by half the overlap distance each along the collision normal
+            correction = overlap / 2 * collision_normal
             b1.position -= correction
             b2.position += correction
 
-        self._orientation = n
-        self._position = b1.position + n * Ball.BALL_RADIUS
+            # Update delta_pos and distance for impulse calculations
+            delta_pos = b2.position - b1.position
+            distance = min_distance
 
         v_rel = b1.velocity - b2.velocity
-        if np.dot(v_rel, n) <= 0:
+        v_rel_n = np.dot(v_rel, collision_normal)
+        if v_rel_n <= 0: # to not give them impulse if they're already moving apart
             return
         
         e = Ball.RESTITUTION_BALL
-        m_eff = (Ball.MASS**2) / (2 * Ball.MASS)
-        impulse = (1.0 + e) * np.dot(v_rel, n) * m_eff
+        if np.linalg.norm(v_rel) < 1.0:
+            e = 0.99 # Basically perfectly elastic collision
 
-        b1.velocity -= (impulse * n) / Ball.MASS
-        b2.velocity += (impulse * n) / Ball.MASS
+        # Impulse
+        j = (1.0 + e) * v_rel_n
+        j /= (1 / Ball.MASS + 1 / Ball.MASS)
+        impulse = j * collision_normal
+        b1.velocity -= impulse / Ball.MASS
+        b2.velocity += impulse / Ball.MASS
 
         b1.is_moving = True
         b2.is_moving = True
+
+        self._orientation = collision_normal
+        self._position = b1.position + collision_normal * Ball.BALL_RADIUS
 
         if self._sound_manager:
             self._sound_manager.play_sound("Ball_Ball")
@@ -106,7 +121,7 @@ class Collision:
         
         overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
         if overlap > 0:
-            ball.position += overlap * n
+            ball.position += (overlap + 0.002) * n  # 1mm buffer to make sure they're not overlapping anymore
 
         self._position = ball.position - (n * Ball.BALL_RADIUS)
         self._orientation = n

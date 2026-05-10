@@ -6,6 +6,8 @@ from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, S
 from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
 from shibokensupport import feature  # type: ignore[import-not-found]
+
+from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
@@ -87,7 +89,7 @@ class BallStyle:
 
 class Ball(QObject):
     onPositionChanged: Signal = Signal(object)
-    onOrientationChanged: Signal = Signal(QVector3D)
+    onOrientationChanged: Signal = Signal(QQuaternion)
     MASS: float = 0.165
     BALL_RADIUS: float = 0.0285
     RESTITUTION_BALL: float = (
@@ -100,14 +102,14 @@ class Ball(QObject):
     MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
     GRAVITY : float = 9.82 # for normal force (N = m*g)
     LIMIT : float = 1e-5 # small value close to 0
-    MAX_SHOT_SPEED : float = 5.0 # m/s
+    MAX_SHOT_SPEED : float = 7.0 # m/s
 
     def __init__(self, ball_position) -> None:
         super().__init__()
         self._position: np.ndarray = ball_position
         self._velocity: np.ndarray = np.zeros(2)
         self._angular_velocity: np.ndarray = np.zeros(3)  # [wx, wy, wz] in rad/s
-        self._hit_offset: float = 0.0
+        self._spin: float = 0.0
         self._is_pocketed: bool = False
         self._is_draggable: bool = False
         self._is_moving: bool = False
@@ -177,7 +179,7 @@ class Ball(QObject):
     @orientation.setter
     def orientation(self, quaternion: QQuaternion) -> None:
         self._orientation = quaternion
-        self.onOrientationChanged.emit(quaternion.to_euler_angles())
+        self.onOrientationChanged.emit(quaternion)
 
     def get_state(self) -> np.ndarray:
         return np.array(
@@ -193,13 +195,9 @@ class Ball(QObject):
         )
 
     def set_state(self, state: np.ndarray) -> None:
-        self._position = state[0:2]
+        self.position = state[0:2]
         self._velocity = state[2:4]
         self._angular_velocity = state[4:7]
-
-    def notify_visuals(self) -> None:
-        self.onPositionChanged.emit(self._position)
-        self.onOrientationChanged.emit(self._orientation.to_euler_angles())
 
     DRAG_SPEED_THRESHOLD = 0.05  # m/s
 
@@ -275,45 +273,25 @@ class Ball(QObject):
         omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
 
         if omega_mag > self.LIMIT:
-            axis = QVector3D(wx, wz, wy).normalized()
+            axis = QVector3D(-wx, wz, -wy).normalized()
             angle = np.degrees(omega_mag * dt)
             delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
-            self._orientation = delta_rot * self._orientation
+            self.orientation = delta_rot * self._orientation
 
     def _rk4_step(self, dt: float) -> None:
         state = self.get_state()
-        v_old = state[2:4]
-        speed_old = np.linalg.norm(v_old)
-
         k1 = self._derivative(state)
         k2 = self._derivative(state + dt / 2 * k1)
         k3 = self._derivative(state + dt / 2 * k2)
         k4 = self._derivative(state + dt * k3)
-        new_state = state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
-
-        if speed_old > self.LIMIT:
-            v_new = new_state[2:4]
-            speed_new = np.linalg.norm(v_new)
-            if speed_new > self.LIMIT:
-                dir_old = v_old / speed_old
-                dv = v_new - v_old
-                speed_change = np.dot(dv, dir_old)
-                expected_speed = max(0.0, speed_old + speed_change)
-                new_state[2:4] = (v_new / speed_new) * expected_speed
-            else:
-                new_state[2:4] = np.zeros(2)
-
-        self.set_state(new_state)
+        self.set_state(state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4))
         self._rotate(dt)
-
 
     def apply_friction(self, dt: float) -> None:
         self._rk4_step(dt)
 
-
     def apply_force(self, impulse: float, direction: np.ndarray) -> None:
         self.velocity += (impulse / self.MASS) * direction
-
 
     def apply_spin(
         self, hit_offset: np.ndarray, orientation: np.ndarray, impulse: float
@@ -356,7 +334,7 @@ class Ball(QObject):
         new_ball = cls(np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
-        new_ball._hit_offset = data.get("spin", 0.0)
+        new_ball._spin = data.get("spin", 0.0)
         new_ball._is_pocketed = data["is_pocketed"]
         new_ball._is_draggable = data["is_draggable"]
         new_ball._is_moving = data.get("is_moving", False)
@@ -411,22 +389,17 @@ class Cue(QObject):
         self.orientation: np.ndarray = np.array([1.0, 0.0])  # from aiming (turning the cue)
         self.hit_offset: np.ndarray = np.zeros(2)  # from spin setter (ball with red dot)
 
-    def strike(self, sound_manager : SoundManager | None, ball: Ball, sensitivity : float = 1.0):
+    def strike(self, sound_manager : SoundManager, ball: Ball, sensitivity : float = 1.0):
         ajusted_power = sensitivity * self.power
-        base_speed = ajusted_power * Ball.MAX_SHOT_SPEED
-
-        # Conserve energy by scaling linear momentum against rotational momentum factor
-        offset_sq = self.hit_offset[0]**2 + self.hit_offset[1]**2
-        energy_factor = 1.0 / np.sqrt(1.0 + 2.5 * offset_sq)
-
-        actual_speed = base_speed * energy_factor
-        ball.velocity = self.orientation * actual_speed
-        impulse_mag = actual_speed * Ball.MASS
+        speed = ajusted_power * Ball.MAX_SHOT_SPEED
+        target_velocity = self.orientation * speed
+        ball.velocity = target_velocity
+        impulse_mag = self.power * Ball.MASS
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
+        print("stroke")
 
-        if sound_manager:
-            sound_manager.play_sound("Cue_Strike")
+        sound_manager.play_sound("Cue_Strike")
 
     def to_dict(self) -> dict:
         return {
