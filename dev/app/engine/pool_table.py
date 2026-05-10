@@ -9,9 +9,9 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
-from engine.physics_objects import Ball, Cue
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
+from engine.physics_objects import Ball, Cue
 
 
 class Pocket:
@@ -89,14 +89,15 @@ class Table:
     DEFAULT_WORLD_MAX_Z: Final[float] = 0.5886
 
     def __init__(
-        self, sound_manager : SoundManager, width: float = 2.0, height: float = 1.0) -> None:  # 2:1 ratio of width:height
+        self, sound_manager: SoundManager, width: float = 2.0, height: float = 1.0
+    ) -> None:  # 2:1 ratio of width:height
         self._width: float = width
         self._height: float = height
         self._balls: list[Ball] = []
         self._pockets: list[Pocket] = []
         self._wall_segments: list[WallSegment] = []
         self._elapsed_ms: int = 0
-        self._sound_manager : SoundManager = sound_manager
+        self._sound_manager: SoundManager = sound_manager
         self.set_world_bounds(
             self.DEFAULT_WORLD_MIN_X,
             self.DEFAULT_WORLD_MAX_X,
@@ -135,14 +136,21 @@ class Table:
         ]
 
     def update(self, dt: float) -> list[Collision]:
+        # calcule de 0 a dt la physique
         remaining_time = dt
         all_new_collisions = []
 
         while remaining_time > 1e-6:
+            # il reste encore du temps
+
             min_toi = remaining_time
             target_collision = None
 
+            # +============================================================================
+            # TODO: CHANGE THIS SHIT
             for ball in self._balls:
+                # pocket logic, if the ball's distance is smaller than POCKET_RADIUS
+                # it will therefore be considered pocketed
                 if ball.is_pocketed or not ball.is_moving:
                     continue
                 for pocket in self._pockets:
@@ -151,10 +159,12 @@ class Table:
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)
+            # +================================
 
             # Find earliest ball-ball collision in this time step
             for b1, b2 in combinations(self._balls, 2):
                 if b1.is_pocketed or b2.is_pocketed:
+                    # if one of the balls are pocketed then we dont include it
                     continue
                 toi = Collision.find_toi_ball_ball(b1, b2)
                 if 0 < toi <= remaining_time and 0 <= toi < min_toi:
@@ -169,7 +179,9 @@ class Table:
                     toi = Collision.find_toi_ball_wall(ball, wall)
                     if 0 < toi <= remaining_time and 0 <= toi < min_toi:
                         min_toi = toi
-                        target_collision = Collision(self._sound_manager, ball, wall, toi)
+                        target_collision = Collision(
+                            self._sound_manager, ball, wall, toi
+                        )
 
             # Update positions to until impact and apply friction
             step_dt = min_toi
@@ -179,7 +191,10 @@ class Table:
 
                 ball.apply_friction(step_dt)
 
-                if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
+                if (
+                    np.linalg.norm(ball.velocity) < Ball.LIMIT
+                    and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT
+                ):
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False

@@ -208,6 +208,8 @@ class Game:
         return self._sound_manager
 
     def update(self, dt_seconds: float) -> None:
+        # dt_seconds is in seconds
+
         if not self._is_simulating:
             return
 
