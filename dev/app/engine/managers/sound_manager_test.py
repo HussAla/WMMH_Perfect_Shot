@@ -12,7 +12,7 @@ from engine.managers.settings_manager import SettingsManager
 from engine.data.sfx_paths import SFX
 
 
-# To run, paste this command in terminal : cd c:\WMMH_Le_Coup_Parfait\dev\app ; python -m engine.managers.sound_manager_test 
+# Can't run anymore, paths par rapport à main.py
 
 # Generé par Gemini 3 pour tester SoundManager                   
 class SoundTestWindow(QWidget):

@@ -2,17 +2,17 @@ SFX = {
     "Collisions" : {
 
         "Ball_Ball" : {
-            "path" : "assets/sfx/Ball_Ball.wav",
+            "path" : "dev/app/assets/sfx/Ball_Ball.wav",
             "volume" : 0.8
         },
 
         "Ball_Cushion" : {
-            "path" : "assets/sfx/2.wav",
+            "path" : "dev/app/assets/sfx/2.wav",
             "volume" : 0.8
         },
 
         "Cue_Strike" : {
-            "path" : "assets/sfx/3.wav",
+            "path" : "dev/app/assets/sfx/3.wav",
             "volume" : 0.8
         }
     },
@@ -20,12 +20,12 @@ SFX = {
     "Pool_Events" : {
 
         "Ball_Rolling_Sliding" : {
-            "path" : "assets/sfx/4.wav",
+            "path" : "dev/app/assets/sfx/4.wav",
             "volume" : 0.8
         },
 
         "Ball_Pocketed" : {
-            "path" : "assets/sfx/5.wav",
+            "path" : "dev/app/assets/sfx/5.wav",
             "volume" : 0.8
         }
     },
@@ -33,49 +33,49 @@ SFX = {
     "Game_Events" : {
 
         "Button_Clicked" : {
-            "path" : "assets/sfx/6.wav",
+            "path" : "dev/app/assets/sfx/6.wav",
             "volume" : 0.8
         },
 
         "On_Off_Switched" : {
-            "path" : "assets/sfx/7.wav",
+            "path" : "dev/app/assets/sfx/7.wav",
             "volume" : 0.8
         },
 
         "Drop_Down_Opened" : {
-            "path" : "assets/sfx/8.wav",
+            "path" : "dev/app/assets/sfx/8.wav",
             "volume" : 0.8
         },
 
         "Drop_Down_Closed" : {
-            "path" : "assets/sfx/9.wav",
+            "path" : "dev/app/assets/sfx/9.wav",
             "volume" : 0.8
         },
 
         "Game_End" : {
-            "path" : "assets/sfx/10.wav",
+            "path" : "dev/app/assets/sfx/10.wav",
             "volume" : 0.8
         },
 
         "Timer_Low" : {
-            "path" : "assets/sfx/11.wav",
+            "path" : "dev/app/assets/sfx/11.wav",
             "volume" : 0.8
         },
 
         "Bet_Placed" : {
-            "path" : "assets/sfx/12.wav",
+            "path" : "dev/app/assets/sfx/12.wav",
             "volume" : 0.8
         },
 
         "Foul_Alert" : {
-            "path" : "assets/sfx/13.wav",
+            "path" : "dev/app/assets/sfx/13.wav",
             "volume" : 0.8
         },
     },
 
     "General" : {
         "Background_Music" : {
-            "path" : "assets/sfx/14.wav",
+            "path" : "dev/app/assets/sfx/14.wav",
             "volume" : 0.8
         }
     }
