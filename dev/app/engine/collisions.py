@@ -50,7 +50,7 @@ class Collision:
         if distance < 0:
             return 1e-9
         t = -distance / velocity_n # velocity_n is negative. we want a positive time. (time = distance / velocity)
-        return t if t <+ 0 else float("inf")
+        return t if t >= 0 else float("inf")
 
 
     def handle_collision(self) -> None:
@@ -72,6 +72,12 @@ class Collision:
         else:
             n /= distance
 
+        overlap = 2 * Ball.BALL_RADIUS - distance
+        if overlap > 0:
+            correction = 0.5 * overlap * n
+            b1.position -= correction
+            b2.position += correction
+
         self._orientation = n
         self._position = b1.position + n * Ball.BALL_RADIUS
 
@@ -89,13 +95,8 @@ class Collision:
         b1.is_moving = True
         b2.is_moving = True
 
-        overlap = 2 * Ball.BALL_RADIUS - np.linalg.norm(b2.position - b1.position)
-        if overlap > 0:
-            correction = 0.5 * overlap * n
-            b1.position -= correction
-            b2.position += correction
-
-        self._sound_manager.play_sound("Ball_Ball")
+        if self._sound_manager:
+            self._sound_manager.play_sound("Ball_Ball")
 
 
     def handle_ball_wall(self) -> None:
@@ -103,6 +104,10 @@ class Collision:
         wall : "WallSegment" = self._other_object
         n = wall.normal
         
+        overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
+        if overlap > 0:
+            ball.position += overlap * n
+
         self._position = ball.position - (n * Ball.BALL_RADIUS)
         self._orientation = n
 
@@ -116,11 +121,8 @@ class Collision:
 
         ball.is_moving = True
 
-        overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
-        if overlap > 0:
-            ball.position += overlap * n
-
-        self._sound_manager.play_sound("Ball_Wall")
+        if self._sound_manager:
+            self._sound_manager.play_sound("Ball_Wall")
 
 
     def to_dict(self) -> dict:

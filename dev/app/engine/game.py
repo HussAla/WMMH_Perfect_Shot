@@ -194,7 +194,7 @@ class Game:
         #     return
 
         self._collisions_this_turn.clear()
-        self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
+        self._balls_pocketed_before_strike = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset

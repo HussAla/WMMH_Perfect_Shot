@@ -197,6 +197,10 @@ class Ball(QObject):
         self._velocity = state[2:4]
         self._angular_velocity = state[4:7]
 
+    def notify_visuals(self) -> None:
+        self.onPositionChanged.emit(self._position)
+        self.onOrientationChanged.emit(self._orientation.to_euler_angles())
+
     DRAG_SPEED_THRESHOLD = 0.05  # m/s
 
     def _derivative(self, state: np.ndarray) -> np.ndarray:
@@ -407,7 +411,7 @@ class Cue(QObject):
         self.orientation: np.ndarray = np.array([1.0, 0.0])  # from aiming (turning the cue)
         self.hit_offset: np.ndarray = np.zeros(2)  # from spin setter (ball with red dot)
 
-    def strike(self, sound_manager : SoundManager, ball: Ball, sensitivity : float = 1.0):
+    def strike(self, sound_manager : SoundManager | None, ball: Ball, sensitivity : float = 1.0):
         ajusted_power = sensitivity * self.power
         base_speed = ajusted_power * Ball.MAX_SHOT_SPEED
 
@@ -421,7 +425,8 @@ class Cue(QObject):
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
 
-        sound_manager.play_sound("Cue_Strike")
+        if sound_manager:
+            sound_manager.play_sound("Cue_Strike")
 
     def to_dict(self) -> dict:
         return {
