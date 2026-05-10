@@ -10,6 +10,7 @@ import numpy as np
 from engine.game import Game
 from engine.game_rules import RuleSet
 from engine.managers.profile_manager import Profile, ProfileManager
+from engine.managers.sound_manager import SoundManager
 from engine.managers.save_manager import SaveManager
 from engine.managers.settings_manager import SettingsManager
 
@@ -65,7 +66,9 @@ class QGamePage(QPage):
         # called only once, this function prepares the game's physics
         self.__timer = QTimer(self)
 
-        self.__table = Table()
+        self.__settings_manager: SettingsManager = SettingsManager()
+        self.__sound_manager = SoundManager(self.__settings_manager)
+        self.__table = Table(self.__sound_manager)
         self.__table.balls = [
             ball.ball_object
             for ball in self.__game_overlay.balls_handler.get_all_balls()
@@ -73,9 +76,8 @@ class QGamePage(QPage):
         self.update_table_size()
         self.__game_overlay.onResized.connect(self.update_table_size)
 
-        self.__rule_set: RuleSet = RuleSet(self.__table, self.__game_overlay)
+        self.__rule_set: RuleSet = RuleSet(self.__table, self.__game_overlay, self.__sound_manager)
 
-        self.__settings_manager: SettingsManager = SettingsManager()
         game_overlay.hud.bind_settings(self.__settings_manager)
 
         self._game: Game = Game(
