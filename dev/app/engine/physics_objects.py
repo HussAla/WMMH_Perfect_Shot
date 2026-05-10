@@ -195,7 +195,7 @@ class Ball(QObject):
         )
 
     def set_state(self, state: np.ndarray) -> None:
-        self.position = state[0:2]
+        self._position = state[0:2]
         self._velocity = state[2:4]
         self._angular_velocity = state[4:7]
 
@@ -243,7 +243,6 @@ class Ball(QObject):
 
         # Lateral swerve effect from sidespin (wz)
         if speed > self.LIMIT and abs(wz) > self.LIMIT:
-            # TODO : fix bug with sidespin (accelerate)
             lateral_dir = np.array([-vy, vx]) / speed
             lateral_strength = min(abs(wz) * self.BALL_RADIUS, 1.0)
             lateral_acc = (
@@ -256,6 +255,9 @@ class Ball(QObject):
             )
             ax += lateral_acc[0]
             ay += lateral_acc[1]
+
+            dwx -= lateral_acc[1] / self.BALL_RADIUS
+            dwy += lateral_acc[0] / self.BALL_RADIUS
 
         # Sidespin friction with drag at low speeds
         if abs(wz) > self.LIMIT:
@@ -271,25 +273,45 @@ class Ball(QObject):
         omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
 
         if omega_mag > self.LIMIT:
-            axis = QVector3D(wx, wy, wz).normalized()
+            axis = QVector3D(wx, wz, wy).normalized()
             angle = np.degrees(omega_mag * dt)
             delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
-            self.orientation = delta_rot * self._orientation
+            self._orientation = delta_rot * self._orientation
 
     def _rk4_step(self, dt: float) -> None:
         state = self.get_state()
+        v_old = state[2:4]
+        speed_old = np.linalg.norm(v_old)
+
         k1 = self._derivative(state)
         k2 = self._derivative(state + dt / 2 * k1)
         k3 = self._derivative(state + dt / 2 * k2)
         k4 = self._derivative(state + dt * k3)
-        self.set_state(state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4))
+        new_state = state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
+
+        if speed_old > self.LIMIT:
+            v_new = new_state[2:4]
+            speed_new = np.linalg.norm(v_new)
+            if speed_new > self.LIMIT:
+                dir_old = v_old / speed_old
+                dv = v_new - v_old
+                speed_change = np.dot(dv, dir_old)
+                expected_speed = max(0.0, speed_old + speed_change)
+                new_state[2:4] = (v_new / speed_new) * expected_speed
+            else:
+                new_state[2:4] = np.zeros(2)
+
+        self.set_state(new_state)
         self._rotate(dt)
+
 
     def apply_friction(self, dt: float) -> None:
         self._rk4_step(dt)
 
+
     def apply_force(self, impulse: float, direction: np.ndarray) -> None:
         self.velocity += (impulse / self.MASS) * direction
+
 
     def apply_spin(
         self, hit_offset: np.ndarray, orientation: np.ndarray, impulse: float
@@ -389,13 +411,17 @@ class Cue(QObject):
 
     def strike(self, sound_manager : SoundManager, ball: Ball, sensitivity : float = 1.0):
         ajusted_power = sensitivity * self.power
-        speed = ajusted_power * Ball.MAX_SHOT_SPEED
-        target_velocity = self.orientation * speed
-        ball.velocity = target_velocity
-        impulse_mag = self.power * Ball.MASS
+        base_speed = ajusted_power * Ball.MAX_SHOT_SPEED
+
+        # Conserve energy by scaling linear momentum against rotational momentum factor
+        offset_sq = self.hit_offset[0]**2 + self.hit_offset[1]**2
+        energy_factor = 1.0 / np.sqrt(1.0 + 2.5 * offset_sq)
+
+        actual_speed = base_speed * energy_factor
+        ball.velocity = self.orientation * actual_speed
+        impulse_mag = actual_speed * Ball.MASS
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
-        print("stroke")
 
         sound_manager.play_sound("Cue_Strike")
 

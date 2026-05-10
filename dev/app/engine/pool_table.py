@@ -63,7 +63,7 @@ class WallSegment:
         point_vector_scaled = point_vector / segment_length
         t = np.dot(
             segment_vector_unit, point_vector_scaled
-        )  # projection of point on segment, which point on the segment the ball is aligned with
+        )  # projection of a ceetain point A on a segment, which point on the segment point A is aligned with
         # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
         t = np.clip(t, 0, 1)
         closest_point = self._p1 + t * segment_vector
@@ -157,7 +157,7 @@ class Table:
                 if b1.is_pocketed or b2.is_pocketed:
                     continue
                 toi = Collision.find_toi_ball_ball(b1, b2)
-                if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                if 0.0 <= toi <= remaining_time and toi < min_toi:
                     min_toi = toi
                     target_collision = Collision(self._sound_manager, b1, b2, toi)
 
@@ -167,7 +167,7 @@ class Table:
                     continue
                 for wall in self._wall_segments:
                     toi = Collision.find_toi_ball_wall(ball, wall)
-                    if 0 < toi <= remaining_time and 0 <= toi < min_toi:
+                    if 0.0 <= toi <= remaining_time and toi < min_toi:
                         min_toi = toi
                         target_collision = Collision(self._sound_manager, ball, wall, toi)
 
@@ -191,9 +191,12 @@ class Table:
                 )
                 target_collision.handle_collision()
                 all_new_collisions.append(target_collision)
+            else:
+                remaining_time = 0.0
 
-            remaining_time -= step_dt
-            self._elapsed_ms += int(step_dt * 1000)
+            safe_dt = max(step_dt, 1e-5) if target_collision else step_dt # if frozen, force tiny progression
+            remaining_time -= safe_dt
+            self._elapsed_ms += int(safe_dt * 1000)
 
         return all_new_collisions
 

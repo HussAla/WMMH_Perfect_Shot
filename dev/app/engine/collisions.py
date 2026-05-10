@@ -33,18 +33,24 @@ class Collision:
             return float("inf")
         
         t = (-b - np.sqrt(discriminant)) / (2*a)
-        return t if t >= 0 else float("inf")
+        if t < 0:
+            if c < 0 and b < 0:
+                return 1e-9
+            return float("inf")
+        return t
 
 
     @staticmethod
     def find_toi_ball_wall(ball: Ball, wall : "WallSegment") -> float:
-        n = wall.normal
+        n = wall.normal # perpendicular vector going out of the wall
         distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
-        velocity_n = np.dot(ball.velocity, n)
-        if velocity_n >= 0:
+        velocity_n = np.dot(ball.velocity, n) # scalar projection of the velocity on the normal
+        if velocity_n >= 0: # if not negative, ball moving away from the wall (velocity is relative to the wall)
             return float("inf")
-        t = -distance / velocity_n
-        return t if t >= 0 else float("inf")
+        if distance < 0:
+            return 1e-9
+        t = -distance / velocity_n # velocity_n is negative. we want a positive time. (time = distance / velocity)
+        return t if t <+ 0 else float("inf")
 
 
     def handle_collision(self) -> None:
@@ -105,10 +111,14 @@ class Collision:
             return
         
         e = Ball.RESTITUTION_WALL
-        impulse = -(1.0 + e) * v_rel_n * ball.MASS
-        ball.velocity += (impulse * n) / ball.MASS
+        impulse = -(1.0 + e) * v_rel_n * Ball.MASS
+        ball.velocity += (impulse * n) / Ball.MASS
 
         ball.is_moving = True
+
+        overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
+        if overlap > 0:
+            ball.position += overlap * n
 
         self._sound_manager.play_sound("Ball_Wall")
 
