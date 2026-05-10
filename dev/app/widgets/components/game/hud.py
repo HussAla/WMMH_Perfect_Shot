@@ -1,7 +1,8 @@
 # must be parented to an overlay taking the whole screen for both classes
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 from engine.managers.settings_manager import SettingsManager
+from engine.managers.sound_manager import SoundManager
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -25,6 +26,9 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel
 from widgets.components.settings_page.slider import QCustomSliderWidget
 from widgets.components.settings_page.switch import QSwitchWidget
 
+if TYPE_CHECKING:
+    from widgets.objects.game_overlay import QGame
+
 
 class QHud(QAbsolutePositionWidget):
     onClicked: Signal = Signal()
@@ -37,6 +41,7 @@ class QHud(QAbsolutePositionWidget):
         self.anchor_point = QPointF(1, 1)
         self.absolute_size = QSize(1380, 345) * 0.2
         self.relative_position = QPointF(1, 1)
+        self.__game_overlay = self.parent()
         self.__render_ui()
 
     def __render_ui(self):
@@ -65,6 +70,12 @@ class QHud(QAbsolutePositionWidget):
             self.__content_widget, ":/assistance_btn", ":/selected_assistance_btn"
         )
 
+        self.__audio_btn = QIconBtn(
+            self.__content_widget,
+            ":/audio_btn",
+            ":/selected_audio_btn",
+        )
+
         # remove the layout from the list because we dont need it
 
         for widget in self.__content_widget.children():
@@ -75,6 +86,7 @@ class QHud(QAbsolutePositionWidget):
         self.__content_layout.add_widget(self.__physics_btn)
         self.__content_layout.add_widget(self.__assistance_btn)
         self.__content_layout.add_widget(self.__tablet_btn)
+        self.__content_layout.add_widget(self.__audio_btn)
         self.__content_layout.add_stretch()
 
         self.__main_layout.add_widget(self.__label)
@@ -89,6 +101,9 @@ class QHud(QAbsolutePositionWidget):
 
         self.__assistance_widget = QAssistWidget(self.parent())
         self.__assistance_btn.link(self.__assistance_widget)
+
+        self.__audio_widget = QAudioWidget(self.parent())
+        self.__audio_btn.link(self.__audio_widget)
 
     @Slot("QIconBtn")
     def __toggle_widget(self, widget: "QIconBtn"):
@@ -110,6 +125,7 @@ class QHud(QAbsolutePositionWidget):
         self.__physics_widget.bind_settings(settings_manager)
         self.__tablet_widget.bind_settings(settings_manager)
         self.__assistance_widget.bind_settings(settings_manager)
+        self.__audio_widget.bind_settings(settings_manager)
 
 
 class QIconBtn(QAspectRatioLabel):
@@ -334,6 +350,57 @@ class QAssistWidget(QHudWidget):
         self.__fps_switch.onValueChanged.connect(settings_manager.set_show_fps)
         self.__prediction_length_slider.onValueChanged.connect(
             settings_manager.set_prediction_length
+        )
+
+
+class QAudioWidget(QHudWidget):
+    def __init__(self, parent: QGame | QObject):
+        super().__init__(cast(QWidget, parent), ":/audio_widget")
+
+        self.__sound_manager = parent.parent().sound_manager
+        self.__render_ui()
+
+    def __render_ui(self):
+
+        self.__main_layout = QVBoxLayout(self._content_widget)
+        self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__main_layout.spacing = 0
+
+        # content
+
+        self.__master_volume_slider = QCustomSliderWidget(
+            self, "Volume principal", 100, True
+        )
+
+        self.__music_volume_slider = QCustomSliderWidget(
+            self, "Volume Musique", 100, True
+        )
+
+        self.__sfx_volume_slider = QCustomSliderWidget(self, "Volume SFX", 100, True)
+
+        self.__master_volume_switch = QSwitchWidget(self, "Volume principal")
+
+        self.__main_layout.add_widget(self.__master_volume_slider)
+        self.__main_layout.add_widget(self.__music_volume_slider)
+        self.__main_layout.add_widget(self.__sfx_volume_slider)
+        self.__main_layout.add_widget(self.__master_volume_switch)
+
+    def bind_settings(self, settings_manager: SettingsManager):
+
+        self.__master_volume_slider.onValueChanged.connect(
+            self.__sound_manager.update_master_volume
+        )
+
+        self.__music_volume_slider.onValueChanged.connect(
+            self.__sound_manager.update_music_volume
+        )
+
+        self.__sfx_volume_slider.onValueChanged.connect(
+            self.__sound_manager.update_sfx_volume
+        )
+
+        self.__master_volume_switch.onValueChanged.connect(
+            self.__sound_manager.toggle_master_mute
         )
 
 

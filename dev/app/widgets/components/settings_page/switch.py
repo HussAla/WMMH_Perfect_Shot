@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 class QSwitchWidget(QWidget):
     ROW_HEIGHT = 74
 
-    def __init__(self, parent: "QSettingsSection", text: str):
+    def __init__(self, parent: "QWidget", text: str):
         from __feature__ import snake_case, true_property
 
         super().__init__(parent)

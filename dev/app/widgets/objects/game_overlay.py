@@ -1,5 +1,5 @@
 # PySide imports
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 from engine.managers.profile_manager import Profile
 from engine.physics_objects import QCamera
@@ -27,12 +27,15 @@ from widgets.objects.ball import QBallGrabber, QBallHandler
 from widgets.objects.cue import QCue
 from widgets.objects.trajectory_handler import QTrajectory
 
+if TYPE_CHECKING:
+    from widgets.pages.game_page import QGamePage
+
 
 class QGame(QWidget):
     # the main 3d game
     onResized: Signal = Signal()
 
-    def __init__(self, parent: QWidget):
+    def __init__(self, parent: QGamePage):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
@@ -105,6 +108,10 @@ class QGame(QWidget):
 
     def __update_trajectory_orientation(self, rotation: QVector3D):
         self.__trajectory_handler.set_orientation(rotation.y())
+
+    @property
+    def sound_manager(self):
+        return self.parent().sound_manager
 
     @property
     def trajectory(self) -> QTrajectory:

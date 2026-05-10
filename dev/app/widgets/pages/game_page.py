@@ -10,9 +10,9 @@ import numpy as np
 from engine.game import Game
 from engine.game_rules import RuleSet
 from engine.managers.profile_manager import Profile, ProfileManager
-from engine.managers.sound_manager import SoundManager
 from engine.managers.save_manager import SaveManager
 from engine.managers.settings_manager import SettingsManager
+from engine.managers.sound_manager import SoundManager
 
 # widgets imports
 from engine.pool_table import Table
@@ -46,6 +46,8 @@ class QGamePage(QPage):
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         # GAME OVERLAY (3d)
+        self.__settings_manager: SettingsManager = SettingsManager()
+        self.__sound_manager = SoundManager(self.__settings_manager)
         self.__game_overlay = QGame(self)
         self.__profile_container = self.__game_overlay.profile_container
         # self.__controller = QController(self.__pool_container.pool_table)
@@ -66,8 +68,6 @@ class QGamePage(QPage):
         # called only once, this function prepares the game's physics
         self.__timer = QTimer(self)
 
-        self.__settings_manager: SettingsManager = SettingsManager()
-        self.__sound_manager = SoundManager(self.__settings_manager)
         self.__table = Table(self.__sound_manager)
         self.__table.balls = [
             ball.ball_object
@@ -76,7 +76,9 @@ class QGamePage(QPage):
         self.update_table_size()
         self.__game_overlay.onResized.connect(self.update_table_size)
 
-        self.__rule_set: RuleSet = RuleSet(self.__table, self.__game_overlay, self.__sound_manager)
+        self.__rule_set: RuleSet = RuleSet(
+            self.__table, self.__game_overlay, self.__sound_manager
+        )
 
         game_overlay.hud.bind_settings(self.__settings_manager)
 
@@ -87,6 +89,7 @@ class QGamePage(QPage):
             self.__table,
             game_overlay,
             self.__settings_manager,
+            self.__sound_manager,
         )
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
         self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
@@ -102,6 +105,10 @@ class QGamePage(QPage):
     def __clear_game(self):
         # TODO: implement a function that clears the objects to the point it will be ready to restart
         pass
+
+    @property
+    def sound_manager(self) -> SoundManager:
+        return self.__sound_manager
 
     @property
     def profile_manager(self) -> ProfileManager:

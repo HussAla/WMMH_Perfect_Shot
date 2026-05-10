@@ -53,5 +53,8 @@
     <file alias="selected_assistance_btn">../assets/selected_assistance_btn.png</file>
     <file alias="tablet_btn">../assets/tablet_btn.png</file>
     <file alias="selected_tablet_btn">../assets/selected_tablet_btn.png</file>
+    <file alias="selected_audio_btn">../assets/selected_audio_btn.png</file>
+    <file alias="audio_btn">../assets/audio_btn.png</file> 
+    <file alias="audio_widget">../assets/audio_widget.png</file>
 </qresource>
 </RCC>
