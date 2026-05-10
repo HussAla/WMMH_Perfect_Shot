@@ -89,7 +89,7 @@ class BallStyle:
 
 class Ball(QObject):
     onPositionChanged: Signal = Signal(object)
-    onOrientationChanged: Signal = Signal(QVector3D)
+    onOrientationChanged: Signal = Signal(QQuaternion)
     MASS: float = 0.165
     BALL_RADIUS: float = 0.0285
     RESTITUTION_BALL: float = (
@@ -102,14 +102,14 @@ class Ball(QObject):
     MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
     GRAVITY : float = 9.82 # for normal force (N = m*g)
     LIMIT : float = 1e-5 # small value close to 0
-    MAX_SHOT_SPEED : float = 5.0 # m/s
+    MAX_SHOT_SPEED : float = 7.0 # m/s
 
     def __init__(self, ball_position) -> None:
         super().__init__()
         self._position: np.ndarray = ball_position
         self._velocity: np.ndarray = np.zeros(2)
         self._angular_velocity: np.ndarray = np.zeros(3)  # [wx, wy, wz] in rad/s
-        self._hit_offset: float = 0.0
+        self._spin: float = 0.0
         self._is_pocketed: bool = False
         self._is_draggable: bool = False
         self._is_moving: bool = False
@@ -179,7 +179,7 @@ class Ball(QObject):
     @orientation.setter
     def orientation(self, quaternion: QQuaternion) -> None:
         self._orientation = quaternion
-        self.onOrientationChanged.emit(quaternion.to_euler_angles())
+        self.onOrientationChanged.emit(quaternion)
 
     def get_state(self) -> np.ndarray:
         return np.array(
@@ -243,7 +243,6 @@ class Ball(QObject):
 
         # Lateral swerve effect from sidespin (wz)
         if speed > self.LIMIT and abs(wz) > self.LIMIT:
-            # TODO : fix bug with sidespin (accelerate)
             lateral_dir = np.array([-vy, vx]) / speed
             lateral_strength = min(abs(wz) * self.BALL_RADIUS, 1.0)
             lateral_acc = (
@@ -256,6 +255,9 @@ class Ball(QObject):
             )
             ax += lateral_acc[0]
             ay += lateral_acc[1]
+
+            dwx -= lateral_acc[1] / self.BALL_RADIUS
+            dwy += lateral_acc[0] / self.BALL_RADIUS
 
         # Sidespin friction with drag at low speeds
         if abs(wz) > self.LIMIT:
@@ -271,7 +273,7 @@ class Ball(QObject):
         omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
 
         if omega_mag > self.LIMIT:
-            axis = QVector3D(wx, wy, wz).normalized()
+            axis = QVector3D(-wx, wz, -wy).normalized()
             angle = np.degrees(omega_mag * dt)
             delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
             self.orientation = delta_rot * self._orientation
@@ -332,7 +334,7 @@ class Ball(QObject):
         new_ball = cls(np.array(data["position"]))
         new_ball._velocity = np.array(data["velocity"])
         new_ball._angular_velocity = np.array(data["angular_velocity"])
-        new_ball._hit_offset = data.get("spin", 0.0)
+        new_ball._spin = data.get("spin", 0.0)
         new_ball._is_pocketed = data["is_pocketed"]
         new_ball._is_draggable = data["is_draggable"]
         new_ball._is_moving = data.get("is_moving", False)

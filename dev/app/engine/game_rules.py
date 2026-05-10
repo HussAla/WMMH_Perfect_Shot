@@ -87,7 +87,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
     @Slot() 
     def on_game_started(self):
-        self.place_bet(self._bet_amount)
+        self._bet_amount = self.place_bet(self._bet_amount)
 
     def is_legal_break(self, collisions_this_turn : list[Collision]) -> bool:
         if any(bp._ball.is_pocketed for bp in self._object_balls) :
@@ -135,7 +135,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         if not collisions_this_turn:
             return True
             
-        if collisions_this_turn[0]._other_object not in self._all_balls:
+        if not isinstance(collisions_this_turn[0]._other_object, Ball):
             return True
             
         return False
@@ -176,10 +176,10 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
 
     def handle_win(self, collisions_this_turn : list[Collision]):
-        assigned_pocketed = all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
-        if self._8_ball._ball._is_pocketed:
+        assigned_pocketed = len(self.current_turn_player.assigned_balls) > 0 and all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
+        if self._8_ball._ball.is_pocketed:
             if assigned_pocketed and not self.check_foul(collisions_this_turn):
-                self.current_turn_player.money += 2 * self.place_bet(self._bet_amount)
+                self.current_turn_player.money += 2 * self._bet_amount
                 self._winner_index = self.players.index(self.current_turn_player)
                 self._sound_manager.play_sound("Game_End")
             elif not assigned_pocketed:
@@ -194,7 +194,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
 
     def handle_loss(self):
-        self.other_player.money += 2 * self.place_bet(self._bet_amount)
+        self.other_player.money += 2 * self._bet_amount
         self._winner_index = self.players.index(self.other_player)
         self._sound_manager.play_sound("Game_End")
         

@@ -53,7 +53,7 @@ class QBall(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onPosition2DChanged: Signal = Signal(QPointF)
     onRadius2DChanged: Signal = Signal(float)
-    onRotationChanged: Signal = Signal(QVector3D)
+    onRotationChanged: Signal = Signal(QQuaternion)
     Y_AXIS: float = 0.795254
 
     def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
@@ -61,7 +61,7 @@ class QBall(QObject):
         self._position = position
         self._position_2d = QPointF()
         self._radius_2d = 0.0
-        self._rotation = QVector3D(0, 0, 0)
+        self._rotation = QQuaternion()
         self._ball_style = ball_style
         self._ball = Ball(array([position.x(), position.z()]))
 
@@ -108,13 +108,13 @@ class QBall(QObject):
         self._radius_2d = value
         self.onRadius2DChanged.emit(value)
 
-    @Property(QVector3D, notify=onRotationChanged)
-    def rotation(self) -> QVector3D:  # pyright: ignore
+    @Property(QQuaternion, notify=onRotationChanged)
+    def rotation(self) -> QQuaternion:  # pyright: ignore
         return self._rotation
 
     @rotation.setter
-    def rotation(self, value: QVector3D) -> None:
-        self._rotation = QVector3D(value.x(), -value.z(), value.y())
+    def rotation(self, value: QQuaternion) -> None:
+        self._rotation = value
         self.onRotationChanged.emit(value)
 
     @Slot(object)
@@ -122,7 +122,7 @@ class QBall(QObject):
         self.position = QVector3D(float(position[0]), self.Y_AXIS, float(position[1]))
 
     @Slot(QVector3D)
-    def set_orientation(self, orientation: QVector3D):
+    def set_orientation(self, orientation: QQuaternion):
         self.rotation = orientation  # pyright: ignore
 
 
