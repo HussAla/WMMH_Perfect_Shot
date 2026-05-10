@@ -37,6 +37,10 @@ class Profile:
     def games_won(self):
         return self._games_won
 
+    @property
+    def games_lost(self):
+        return self._games_lost
+
     def increment_games_won(self) -> None:
         self._games_won += 1
         self._games_played += 1
@@ -51,7 +55,7 @@ class Profile:
             "money": self.money,
             "games_played": self.games_played,
             "games_won": self.games_won,
-            "games_lost": self._games_lost,
+            "games_lost": self.games_lost,
             "creation_time": self._creation_time,
         }
 
