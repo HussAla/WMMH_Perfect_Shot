@@ -6,8 +6,6 @@ from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, S
 from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
 
 from shibokensupport import feature  # type: ignore[import-not-found]
-
-from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
@@ -395,7 +393,6 @@ class Cue(QObject):
         impulse_mag = self.power * Ball.MASS
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
-        print("stroke")
 
         sound_manager.play_sound("Cue_Strike")
 
