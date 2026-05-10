@@ -129,13 +129,15 @@ class SettingsManager:
         self._master_volume = np.clip(value, 0.0, 1.0)
         self.save("master_volume", self._master_volume)
 
+    @Slot(float)
     def set_music_volume(self, value : float) -> None:
         self._music_volume = np.clip(value, 0.0, 1.0)
-        self.save("music_volume", self._master_volume)
+        self.save("music_volume", self._music_volume)
 
+    @Slot(float)
     def set_sfx_volume(self, value : float) -> None:
         self._sfx_volume = np.clip(value, 0.0, 1.0)
-        self.save("sfx_volume", self._master_volume)
+        self.save("sfx_volume", self._sfx_volume)
 
     def save(self, key: str, value: bool | float) -> None:
         self._read_config()
@@ -198,10 +200,10 @@ class SettingsManager:
         self._master_volume = self._config.getfloat(
             "Settings", "master_volume", fallback=1.0
         )
-        self._master_volume = self._config.getfloat(
+        self._music_volume = self._config.getfloat(
             "Settings", "music_volume", fallback=0.8
         )
-        self._master_volume = self._config.getfloat(
+        self._sfx_volume = self._config.getfloat(
             "Settings", "sfx_volume", fallback=0.8
         )
 

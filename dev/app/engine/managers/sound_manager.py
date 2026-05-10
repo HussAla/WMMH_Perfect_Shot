@@ -17,8 +17,8 @@ class SoundManager(QObject):
         self._base_volumes: dict[str, float] = {}
         self._settings_manager: SettingsManager = settings_manager
         self._master_volume: float = self._settings_manager._master_volume
-        self._sfx_volume: float = self._settings_manager._music_volume
-        self._music_volume: float = self._settings_manager._sfx_volume
+        self._sfx_volume: float = self._settings_manager._sfx_volume
+        self._music_volume: float = self._settings_manager._music_volume
         self._load_sfx()
         self.update_all_volumes()
 
@@ -112,4 +112,3 @@ class SoundManager(QObject):
     def toggle_sfx_mute(self, muted: bool):
         self._settings_manager._sfx_enabled = not muted
         self.update_all_volumes()
-
