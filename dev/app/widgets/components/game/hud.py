@@ -158,7 +158,6 @@ class QIconBtn(QAspectRatioLabel):
 
     def link(self, widget: "QHudWidget"):
         self.__link = widget
-        self.onClicked.connect(lambda _widget: self.__link.toggle_ui(self.is_activated))
 
 
 class QHudWidget(QAbsolutePositionWidget):
@@ -354,7 +353,7 @@ class QAssistWidget(QHudWidget):
 
 
 class QAudioWidget(QHudWidget):
-    def __init__(self, parent: QGame | QObject):
+    def __init__(self, parent: "QGame | QObject"):
         super().__init__(cast(QWidget, parent), ":/audio_widget")
 
         self.__sound_manager = parent.parent().sound_manager

@@ -35,7 +35,7 @@ class QGame(QWidget):
     # the main 3d game
     onResized: Signal = Signal()
 
-    def __init__(self, parent: QGamePage):
+    def __init__(self, parent: "QGamePage"):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
