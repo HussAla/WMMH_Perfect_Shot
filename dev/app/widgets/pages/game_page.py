@@ -63,6 +63,8 @@ class QGamePage(QPage):
             Table.DEFAULT_WORLD_MIN_Z,
             Table.DEFAULT_WORLD_MAX_Z,
         )
+        self.__game_overlay.set_debug_wall_segments(self.__table._wall_segments)
+        self.__game_overlay.set_debug_pockets(self.__table._pockets)
 
     def prepare_game(self, game_overlay: QGame):
         # called only once, this function prepares the game's physics

@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 class QGame(QWidget):
     # the main 3d game
     onResized: Signal = Signal()
+    debugWallSegmentsChanged: Signal = Signal()
+    debugPocketsChanged: Signal = Signal()
 
     def __init__(self, parent: "QGamePage"):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -41,6 +43,8 @@ class QGame(QWidget):
         super().__init__(parent)
         # creating game hierarchy
         self.__quick_widget = None
+        self.__debug_wall_segments: list[dict[str, float]] = []
+        self.__debug_pockets: list[dict[str, float]] = []
         self._create_game_hierarchy()
         self.__render_ui()
 
@@ -140,6 +144,37 @@ class QGame(QWidget):
     @Property(QCamera, constant=True)
     def camera(self) -> QCamera:
         return self.__camera
+
+    @Property("QVariantList", notify=debugWallSegmentsChanged)
+    def debug_wall_segments(self) -> list[dict[str, float]]:  # pyright: ignore
+        return self.__debug_wall_segments
+
+    def set_debug_wall_segments(self, wall_segments) -> None:
+        self.__debug_wall_segments = [
+            {
+                "x1": float(wall.p1[0]),
+                "z1": float(wall.p1[1]),
+                "x2": float(wall.p2[0]),
+                "z2": float(wall.p2[1]),
+            }
+            for wall in wall_segments
+        ]
+        self.debugWallSegmentsChanged.emit()
+
+    @Property("QVariantList", notify=debugPocketsChanged)
+    def debug_pockets(self) -> list[dict[str, float]]:  # pyright: ignore
+        return self.__debug_pockets
+
+    def set_debug_pockets(self, pockets) -> None:
+        self.__debug_pockets = [
+            {
+                "x": float(pocket.pocket_position[0]),
+                "z": float(pocket.pocket_position[1]),
+                "radius": float(pocket.POCKET_RADIUS),
+            }
+            for pocket in pockets
+        ]
+        self.debugPocketsChanged.emit()
 
     @property
     def power_widget(self) -> QShootWidgetContainer:

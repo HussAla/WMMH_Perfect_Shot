@@ -15,7 +15,7 @@ from engine.physics_objects import Ball, Cue
 
 
 class Pocket:
-    POCKET_RADIUS: float = 0.04
+    POCKET_RADIUS: float = 0.07
 
     def __init__(self, position: np.ndarray) -> None:
         self._pocket_position: np.ndarray = position
@@ -83,10 +83,70 @@ class WallSegment:
 
 
 class Table:
-    DEFAULT_WORLD_MIN_X: Final[float] = -1.1102
-    DEFAULT_WORLD_MAX_X: Final[float] = 1.1155
-    DEFAULT_WORLD_MIN_Z: Final[float] = -0.5855
-    DEFAULT_WORLD_MAX_Z: Final[float] = 0.5886
+    DEFAULT_WORLD_MIN_X: Final[float] = -1.15088
+    DEFAULT_WORLD_MAX_X: Final[float] = 1.15133
+    DEFAULT_WORLD_MIN_Z: Final[float] = -0.634354
+    DEFAULT_WORLD_MAX_Z: Final[float] = 0.63589
+
+    DEFAULT_POCKET_POSITIONS: Final[dict[str, tuple[float, float]]] = {
+        "TR": (1.12001, 0.597866),
+        "BR": (1.12001, -0.597032),
+        "BC": (0.004439, -0.634354),
+        "BL": (-1.1206, -0.60135),
+        "TL": (-1.1206, 0.596585),
+        "TC": (0.004439, 0.63589),
+    }
+
+    DEFAULT_WALL_POINTS: Final[dict[str, tuple[float, float]]] = {
+        "BRT1": (1.14806, -0.547167),
+        "BRT2": (1.11579, -0.514397),
+        "BRB1": (1.07962, -0.626114),
+        "BRB2": (1.03773, -0.585545),
+        "BCR1": (0.057326, -0.626114),
+        "BCR2": (0.097484, -0.586348),
+        "BCL1": (-0.056499, -0.626114),
+        "BCL2": (-0.097566, -0.586348),
+        "BLB2": (-1.03863, -0.586348),
+        "BLB1": (-1.07879, -0.626114),
+        "BLT1": (-1.15088, -0.555035),
+        "BLT2": (-1.11111, -0.513969),
+        "TLL2": (-1.11262, 0.517314),
+        "TLL1": (-1.14338, 0.551402),
+        "TLR2": (-1.04, 0.588582),
+        "TLR1": (-1.07927, 0.626835),
+        "TCL2": (-0.095382, 0.588582),
+        "TCL1": (-0.056979, 0.626835),
+        "TCR2": (0.096122, 0.588582),
+        "TCR1": (0.056845, 0.626835),
+        "TRT1": (1.07914, 0.626835),
+        "TRT2": (1.04074, 0.588582),
+        "TRB2": (1.11731, 0.51692),
+        "TRB1": (1.15133, 0.55071),
+    }
+
+    DEFAULT_WALL_SEGMENTS: Final[tuple[tuple[str, str], ...]] = (
+        # Bottom rail and pocket jaws.
+        ("BLB2", "BCL2"),
+        ("BCR2", "BRB2"),
+        ("BLB1", "BLB2"),
+        ("BCL1", "BCL2"),
+        ("BCR1", "BCR2"),
+        ("BRB1", "BRB2"),
+        # Top rail and pocket jaws.
+        ("TLR2", "TCL2"),
+        ("TCR2", "TRT2"),
+        ("TLR1", "TLR2"),
+        ("TCL1", "TCL2"),
+        ("TCR1", "TCR2"),
+        ("TRT1", "TRT2"),
+        # Left and right rails and corner pocket jaws.
+        ("TLL2", "BLT2"),
+        ("BRT2", "TRB2"),
+        ("BLT1", "BLT2"),
+        ("TLL1", "TLL2"),
+        ("BRT1", "BRT2"),
+        ("TRB1", "TRB2"),
+    )
 
     def __init__(
         self, sound_manager: SoundManager, width: float = 2.0, height: float = 1.0
@@ -123,17 +183,67 @@ class Table:
         self._width = max_x - min_x
         self._height = max_z - min_z
 
+        if self._uses_default_world_bounds(min_x, max_x, min_z, max_z):
+            self._set_default_measured_geometry()
+            return
+
         bottom_left = np.array([min_x, min_z])
         bottom_right = np.array([max_x, min_z])
         top_right = np.array([max_x, max_z])
         top_left = np.array([min_x, max_z])
 
+        center_bottom = np.array([(min_x + max_x) / 2, min_z])
+        center_top = np.array([(min_x + max_x) / 2, max_z])
+
+        self._pockets = [
+            Pocket(bottom_left),
+            Pocket(center_bottom),
+            Pocket(bottom_right),
+            Pocket(top_left),
+            Pocket(center_top),
+            Pocket(top_right),
+        ]
         self._wall_segments = [
             WallSegment(bottom_left, bottom_right),
             WallSegment(bottom_right, top_right),
             WallSegment(top_right, top_left),
             WallSegment(top_left, bottom_left),
         ]
+
+    def _uses_default_world_bounds(
+        self, min_x: float, max_x: float, min_z: float, max_z: float
+    ) -> bool:
+        return (
+            np.isclose(min_x, self.DEFAULT_WORLD_MIN_X)
+            and np.isclose(max_x, self.DEFAULT_WORLD_MAX_X)
+            and np.isclose(min_z, self.DEFAULT_WORLD_MIN_Z)
+            and np.isclose(max_z, self.DEFAULT_WORLD_MAX_Z)
+        )
+
+    def _set_default_measured_geometry(self) -> None:
+        center = np.array([0.0, 0.0])
+
+        self._pockets = [
+            Pocket(np.array(position))
+            for position in self.DEFAULT_POCKET_POSITIONS.values()
+        ]
+        self._wall_segments = [
+            self._make_inward_wall_segment(
+                np.array(self.DEFAULT_WALL_POINTS[p1_key]),
+                np.array(self.DEFAULT_WALL_POINTS[p2_key]),
+                center,
+            )
+            for p1_key, p2_key in self.DEFAULT_WALL_SEGMENTS
+        ]
+
+    def _make_inward_wall_segment(
+        self, p1: np.ndarray, p2: np.ndarray, center: np.ndarray
+    ) -> WallSegment:
+        segment = WallSegment(p1, p2)
+        midpoint = (p1 + p2) / 2
+        if np.dot(segment.normal, center - midpoint) < 0:
+            return WallSegment(p2, p1)
+        return segment
 
     def update(self, dt: float) -> list[Collision]:
         # calcule de 0 a dt la physique
@@ -231,7 +341,7 @@ class Table:
             "balls": [b.to_dict() for b in self._balls],
             "pockets": [p.to_dict() for p in self._pockets],
             "wall_segments": [w.to_dict() for w in self._wall_segments],
-            "elapsed_ms": self._elapsed_ms
+            "elapsed_ms": self._elapsed_ms,
         }
         return table_dict
 
