@@ -202,7 +202,6 @@ class Game:
 
         self._cue.strike(self._sound_manager, cue_ball)
         self._is_simulating = True
-        print("bfhkrevevf")
 
     @property
     def sound_manager(self) -> SoundManager:
