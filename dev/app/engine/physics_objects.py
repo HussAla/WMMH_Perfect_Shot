@@ -399,7 +399,8 @@ class Cue(QObject):
         ball.is_moving = True
         print("stroke")
 
-        sound_manager.play_sound("Cue_Strike")
+        if sound_manager:
+            sound_manager.play_sound("Cue_Strike")
 
     def to_dict(self) -> dict:
         return {

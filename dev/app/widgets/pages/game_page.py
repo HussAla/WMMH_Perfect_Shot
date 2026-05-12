@@ -91,6 +91,10 @@ class QGamePage(QPage):
             self.__settings_manager,
             self.__sound_manager,
         )
+
+        self._game.link_qballs(self.__game_overlay.balls_handler.get_all_balls())
+        self.__game_overlay.trajectory.game = self._game
+
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
         self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
         self.__timer.start(self.FRAME_INTERVAL_MS)  # 60 fps

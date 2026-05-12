@@ -150,6 +150,15 @@ class Table:
                 for ball in self._balls:
                     if not ball.is_pocketed and ball.is_moving:
                         ball.apply_friction(remaining_time)
+
+                        STOP_VELOCITY = 0.005
+                        STOP_ANGULAR = 0.05
+
+                        if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
+                            ball.velocity = np.zeros(2)
+                            ball.angular_velocity = np.zeros(3)
+                            ball.is_moving = False
+
                 self._elapsed_ms += int(remaining_time * 1000)
                 break
 
@@ -190,7 +199,10 @@ class Table:
 
                 ball.apply_friction(step_dt)
 
-                if np.linalg.norm(ball.velocity) < Ball.LIMIT and np.linalg.norm(ball.angular_velocity) < Ball.LIMIT:
+                STOP_VELOCITY = 0.005
+                STOP_ANGULAR = 0.05
+
+                if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False
