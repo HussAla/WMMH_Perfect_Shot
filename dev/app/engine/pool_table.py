@@ -259,6 +259,7 @@ class Table:
             target_collision = None
 
             if iterations >= MAX_ITERATIONS:
+                print("max iteration")
                 for ball in self._balls:
                     if not ball.is_pocketed and ball.is_moving:
                         ball.apply_friction(remaining_time)
@@ -272,7 +273,7 @@ class Table:
                     continue
                 for pocket in self._pockets:
                     distance = np.linalg.norm(ball.position - pocket.pocket_position)
-                    if distance < Pocket.POCKET_RADIUS:
+                    if distance < Pocket.POCKET_RADIUS / 2:
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)

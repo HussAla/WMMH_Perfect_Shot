@@ -3,11 +3,11 @@ from enum import Enum, auto
 import numpy as np
 from numpy import cos, floor, pi, sin
 from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
-from PySide6.QtGui import QPainter, QPixmap, QVector3D, QQuaternion
+from PySide6.QtGui import QPainter, QPixmap, QQuaternion, QVector3D
+from shibokensupport import (
+    feature,  # type: ignore[import-not-found]  # type: ignore[import-not-found]
+)
 
-from shibokensupport import feature  # type: ignore[import-not-found]
-
-from shibokensupport import feature  # type: ignore[import-not-found]
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
@@ -96,13 +96,15 @@ class Ball(QObject):
         0.95  # how much kinetic energy is preserved in a collision
     )
     # (1 = perfectly elastic (complete enrgy transfer) and 0 = all energy lost)
-    RESTITUTION_WALL : float = 0.85
-    INERTIA : float = (2/5) * MASS * (BALL_RADIUS**2) # how hard is it to change the spin (2/5*m*r^2)
-    MU_SLIDING : float = 0.2 # friction coeff between ball and cloth when sliding
-    MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
-    GRAVITY : float = 9.82 # for normal force (N = m*g)
-    LIMIT : float = 1e-5 # small value close to 0
-    MAX_SHOT_SPEED : float = 7.0 # m/s
+    RESTITUTION_WALL: float = 0.85
+    INERTIA: float = (
+        (2 / 5) * MASS * (BALL_RADIUS**2)
+    )  # how hard is it to change the spin (2/5*m*r^2)
+    MU_SLIDING: float = 0.2  # friction coeff between ball and cloth when sliding
+    MU_ROLLING: float = 0.02  # friction coeff between ball and cloth when rolling
+    GRAVITY: float = 9.82  # for normal force (N = m*g)
+    LIMIT: float = 1e-5  # small value close to 0
+    MAX_SHOT_SPEED: float = 7.0  # m/s
 
     def __init__(self, ball_position) -> None:
         super().__init__()
@@ -386,10 +388,14 @@ class Cue(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.power: float = 0.0  # from power bar
-        self.orientation: np.ndarray = np.array([1.0, 0.0])  # from aiming (turning the cue)
-        self.hit_offset: np.ndarray = np.zeros(2)  # from spin setter (ball with red dot)
+        self.orientation: np.ndarray = np.array(
+            [1.0, 0.0]
+        )  # from aiming (turning the cue)
+        self.hit_offset: np.ndarray = np.zeros(
+            2
+        )  # from spin setter (ball with red dot)
 
-    def strike(self, sound_manager : SoundManager, ball: Ball, sensitivity : float = 1.0):
+    def strike(self, sound_manager: SoundManager, ball: Ball, sensitivity: float = 1.0):
         ajusted_power = sensitivity * self.power
         speed = ajusted_power * Ball.MAX_SHOT_SPEED
         target_velocity = self.orientation * speed
@@ -397,7 +403,6 @@ class Cue(QObject):
         impulse_mag = self.power * Ball.MASS
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
-        print("stroke")
 
         sound_manager.play_sound("Cue_Strike")
 
