@@ -156,6 +156,8 @@ class QGame(QWidget):
                 "z1": float(wall.p1[1]),
                 "x2": float(wall.p2[0]),
                 "z2": float(wall.p2[1]),
+                "nx": float(wall.normal[0]),
+                "nz": float(wall.normal[1]),
             }
             for wall in wall_segments
         ]

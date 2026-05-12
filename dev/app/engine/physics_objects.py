@@ -90,6 +90,7 @@ class BallStyle:
 class Ball(QObject):
     onPositionChanged: Signal = Signal(object)
     onOrientationChanged: Signal = Signal(QQuaternion)
+    onPocketedChanged: Signal = Signal(bool)
     MASS: float = 0.165
     BALL_RADIUS: float = 0.0285
     RESTITUTION_BALL: float = (
@@ -156,7 +157,10 @@ class Ball(QObject):
 
     @is_pocketed.setter
     def is_pocketed(self, boolean: bool) -> None:
+        if self._is_pocketed == boolean:
+            return
         self._is_pocketed = boolean
+        self.onPocketedChanged.emit(boolean)
 
     @property
     def is_draggable(self) -> bool:

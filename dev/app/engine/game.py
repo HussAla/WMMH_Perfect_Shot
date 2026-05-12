@@ -145,7 +145,7 @@ class Game:
         if cue_qball:
             phy_ball = cue_qball._ball
 
-            phy_ball._is_pocketed = False
+            phy_ball.is_pocketed = False
             phy_ball._is_moving = False
             phy_ball.is_draggable = True
 

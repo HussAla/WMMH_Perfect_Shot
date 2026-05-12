@@ -158,12 +158,6 @@ class Table:
         self._wall_segments: list[WallSegment] = []
         self._elapsed_ms: int = 0
         self._sound_manager: SoundManager = sound_manager
-        self.set_world_bounds(
-            self.DEFAULT_WORLD_MIN_X,
-            self.DEFAULT_WORLD_MAX_X,
-            self.DEFAULT_WORLD_MIN_Z,
-            self.DEFAULT_WORLD_MAX_Z,
-        )
 
     @property
     def balls(self) -> list[Ball]:
@@ -194,7 +188,6 @@ class Table:
 
         center_bottom = np.array([(min_x + max_x) / 2, min_z])
         center_top = np.array([(min_x + max_x) / 2, max_z])
-
         self._pockets = [
             Pocket(bottom_left),
             Pocket(center_bottom),
@@ -227,20 +220,35 @@ class Table:
             Pocket(np.array(position))
             for position in self.DEFAULT_POCKET_POSITIONS.values()
         ]
+        # TODO: fix small segment having a wrong normal
         self._wall_segments = [
             self._make_inward_wall_segment(
                 np.array(self.DEFAULT_WALL_POINTS[p1_key]),
                 np.array(self.DEFAULT_WALL_POINTS[p2_key]),
                 center,
+                p1_key,
+                p2_key,
             )
             for p1_key, p2_key in self.DEFAULT_WALL_SEGMENTS
         ]
 
     def _make_inward_wall_segment(
-        self, p1: np.ndarray, p2: np.ndarray, center: np.ndarray
+        self, p1: np.ndarray, p2: np.ndarray, center: np.ndarray, key1: str, key2: str
     ) -> WallSegment:
+        is_small_segment = key1.endswith("1") and key2.endswith("2")
         segment = WallSegment(p1, p2)
         midpoint = (p1 + p2) / 2
+        if is_small_segment:
+            # find the nearest pocket
+            nearest_pos = self.DEFAULT_POCKET_POSITIONS[key1[0:2]]
+            # check if the direction is okay
+            pocket_dir = nearest_pos - midpoint
+
+            if np.dot(pocket_dir, segment.normal) <= 0:
+                # they are not facing the same direction
+                print("fixed")
+                return WallSegment(p2, p1)
+            return segment
         if np.dot(segment.normal, center - midpoint) < 0:
             return WallSegment(p2, p1)
         return segment
@@ -259,7 +267,6 @@ class Table:
             target_collision = None
 
             if iterations >= MAX_ITERATIONS:
-                print("max iteration")
                 for ball in self._balls:
                     if not ball.is_pocketed and ball.is_moving:
                         ball.apply_friction(remaining_time)

@@ -57,12 +57,18 @@ class Collision:
     def find_toi_ball_wall(ball: Ball, wall: "WallSegment") -> float:
         n = wall.normal
         distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
-        velocity_n = np.dot(ball.velocity, n) # scalar projection of the velocity on the normal
-        if velocity_n >= 0: # if not negative, ball moving away from the wall (velocity is relative to the wall)
+        velocity_n = np.dot(
+            ball.velocity, n
+        )  # scalar projection of the velocity on the normal
+        if (
+            velocity_n >= 0
+        ):  # if not negative, ball moving away from the wall (velocity is relative to the wall)
             return float("inf")
         if distance < 0:
             return 1e-9
-        t = -distance / velocity_n # velocity_n is negative. we want a positive time. (time = distance / velocity)
+        t = (
+            -distance / velocity_n
+        )  # velocity_n is negative. we want a positive time. (time = distance / velocity)
         if t < 0 and distance < 0:
             return 0.0
         return t
@@ -104,16 +110,16 @@ class Collision:
 
         v_rel = b1.velocity - b2.velocity
         v_rel_n = np.dot(v_rel, collision_normal)
-        if v_rel_n <= 0: # to not give them impulse if they're already moving apart
+        if v_rel_n <= 0:  # to not give them impulse if they're already moving apart
             return
 
         e = Ball.RESTITUTION_BALL
         if np.linalg.norm(v_rel) < 1.0:
-            e = 0.99 # Basically perfectly elastic collision
+            e = 0.99  # Basically perfectly elastic collision
 
         # Impulse
         j = (1.0 + e) * v_rel_n
-        j /= (1 / Ball.MASS + 1 / Ball.MASS)
+        j /= 1 / Ball.MASS + 1 / Ball.MASS
         impulse = j * collision_normal
         b1.velocity -= impulse / Ball.MASS
         b2.velocity += impulse / Ball.MASS
@@ -134,7 +140,9 @@ class Collision:
 
         overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
         if overlap > 0:
-            ball.position += (overlap + 0.002) * n  # 1mm buffer to make sure they're not overlapping anymore
+            ball.position += (
+                overlap + 0.002
+            ) * n  # 1mm buffer to make sure they're not overlapping anymore
 
         self._position = ball.position - (n * Ball.BALL_RADIUS)
         self._orientation = n
@@ -144,8 +152,8 @@ class Collision:
             return
 
         e = Ball.RESTITUTION_WALL
-        impulse = -(1.0 + e) * v_rel_n * Ball.MASS
-        ball.velocity += (impulse * n) / Ball.MASS
+        impulse = -(1.0 + e) * v_rel_n
+        ball.velocity += impulse * n
 
         ball.is_moving = True
 

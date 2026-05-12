@@ -2,7 +2,16 @@ from typing import TYPE_CHECKING, cast, override
 
 from engine.physics_objects import Ball, BallColor, BallStyle
 from numpy import array, clip, ndarray
-from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
+from PySide6.QtCore import (
+    Property,
+    QEasingCurve,
+    QEvent,
+    QObject,
+    QPointF,
+    QPropertyAnimation,
+    Signal,
+    Slot,
+)
 from PySide6.QtGui import QCursor, QQuaternion, QVector3D
 from widgets.objects.cue import QCue
 
@@ -54,7 +63,10 @@ class QBall(QObject):
     onPosition2DChanged: Signal = Signal(QPointF)
     onRadius2DChanged: Signal = Signal(float)
     onRotationChanged: Signal = Signal(QQuaternion)
+    onPocketedChanged: Signal = Signal(bool)
     Y_AXIS: float = 0.795254
+    POCKET_FALL_DISTANCE: float = 0.28
+    POCKET_FALL_DURATION_MS: int = 450
 
     def __init__(self, parent: QObject, position: QVector3D, ball_style: BallStyle):
         super().__init__(parent)
@@ -64,9 +76,12 @@ class QBall(QObject):
         self._rotation = QQuaternion()
         self._ball_style = ball_style
         self._ball = Ball(array([position.x(), position.z()]))
+        self._is_pocketed = self._ball.is_pocketed
+        self._fall_animation = QPropertyAnimation(self, b"position", self)
 
         self._ball.onPositionChanged.connect(self.set_position)
         self._ball.onOrientationChanged.connect(self.set_orientation)
+        self._ball.onPocketedChanged.connect(self.set_pocketed)
 
     @property
     def ball_object(self) -> Ball:
@@ -117,20 +132,54 @@ class QBall(QObject):
         self._rotation = value
         self.onRotationChanged.emit(value)
 
+    @Property(bool, notify=onPocketedChanged)
+    def is_pocketed(self) -> bool:  # pyright: ignore
+        return self._is_pocketed
+
+    @is_pocketed.setter
+    def is_pocketed(self, value: bool) -> None:
+        if self._is_pocketed == value:
+            return
+        self._is_pocketed = value
+        self.onPocketedChanged.emit(value)
+
     @Slot(object)
     def set_position(self, position: ndarray):
+        if self.is_pocketed:
+            return
         self.position = QVector3D(float(position[0]), self.Y_AXIS, float(position[1]))
 
     @Slot(QVector3D)
     def set_orientation(self, orientation: QQuaternion):
         self.rotation = orientation  # pyright: ignore
 
+    @Slot(bool)
+    def set_pocketed(self, is_pocketed: bool):
+        self.is_pocketed = is_pocketed
+        self._fall_animation.stop()
+
+        if is_pocketed:
+            self._fall_animation.start_value = self.position
+            self._fall_animation.end_value = QVector3D(
+                self.position.x(),
+                self.Y_AXIS - self.POCKET_FALL_DISTANCE,
+                self.position.z(),
+            )
+            self._fall_animation.start()
+            return
+
+        self.position = QVector3D(
+            float(self._ball.position[0]),
+            self.Y_AXIS,
+            float(self._ball.position[1]),
+        )
+
 
 class QBallHandler(QObject):
     # a class that handles all the balls together
 
     def __init__(self, parent: QObject):
-        from __feature__ import snake_case, true_property  # pyright: ignore
+        from __feature__ import snake_case, true_property
 
         super().__init__(parent)
         self.__balls: dict[str, QBall] = {}
