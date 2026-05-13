@@ -141,6 +141,9 @@ class QGamePage(QPage):
         # updating the profile container with the new data
         self.__profile_container.update_data(self.__profile_manager)
 
+        # updating the bet ui
+        self.__profile_container.set_bet(self.get_page_from_id("player_name_page").bet)
+
     @property
     def quick_widget(self) -> QQuickWidget:
         return self.__game_overlay.quick_widget
