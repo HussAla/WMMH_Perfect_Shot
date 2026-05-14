@@ -16,6 +16,8 @@ from engine.managers.sound_manager import SoundManager
 
 # widgets imports
 from engine.pool_table import Table
+from network.server import QBridge
+from objects.ipad_controller import QIPadController
 from PySide6.QtCore import QMargins, QTimer, Slot
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QVBoxLayout
@@ -45,6 +47,7 @@ class QGamePage(QPage):
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+
         # GAME OVERLAY (3d)
         self.__settings_manager: SettingsManager = SettingsManager()
         self.__sound_manager = SoundManager(self.__settings_manager)
@@ -94,6 +97,16 @@ class QGamePage(QPage):
             self.__sound_manager,
         )
         self._game.link_qballs(self.__game_overlay.balls_handler.get_all_balls())
+
+        # connecting the ipad
+        self.__bridge = QBridge(self)
+        self.__ipad_controller = QIPadController(
+            self,
+            self.__game_overlay.cue,
+            self.__bridge,
+            self.__settings_manager,
+        )
+
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
         self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
         self.__timer.start(self.FRAME_INTERVAL_MS)  # 60 fps
@@ -114,6 +127,10 @@ class QGamePage(QPage):
         return self.__sound_manager
 
     @property
+    def settings_manager(self) -> SettingsManager:
+        return self.__settings_manager
+
+    @property
     def profile_manager(self) -> ProfileManager:
         return self.__profile_manager
 
@@ -124,7 +141,7 @@ class QGamePage(QPage):
     def init_game(self, player_1: Profile, player_2: Profile):
         # called each time a new game starts
         self.__clear_game()
-        # TODO: update the UI's so that it matches the player's name.
+
         # add the current players into the profile manager
         self.__profile_manager.player_1 = player_1
         self.__profile_manager.player_2 = player_2
@@ -137,6 +154,11 @@ class QGamePage(QPage):
 
         self.__profile_manager.add_profile(player_1)
         self.__profile_manager.add_profile(player_2)
+
+        # handling the ipad
+
+        # changing the ipad page
+        self.__bridge.show_controller_page()
 
         # updating the profile container with the new data
         self.__profile_container.update_data(self.__profile_manager)

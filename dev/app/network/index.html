@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Le Coup Parfait Controller</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell" aria-live="polite">
+      <section class="page page-main is-active" data-page="main" aria-label="Home screen">
+        <div class="connection-pill" data-connection-status>Connecting</div>
+        <button class="main-action" type="button" data-page-target="controller" aria-label="Open controller">
+          <img class="brand-logo" src="assets/logo.png" alt="Le Coup Parfait">
+        </button>
+      </section>
+
+      <section class="page page-controller" data-page="controller" aria-label="Cue controller">
+        <button class="icon-button back-button" type="button" data-page-target="main" aria-label="Back to home">
+          <span aria-hidden="true">&lsaquo;</span>
+        </button>
+
+        <div class="connection-pill controller-status" data-connection-status>Connecting</div>
+        <button class="gyro-button" type="button" data-gyro-button>Enable motion</button>
+
+        <section class="cue-pad" data-cue-pad aria-label="Cue angle control">
+          <div class="angle-readout">
+            <span data-angle-label>0 deg</span>
+          </div>
+          <div class="cue-track">
+            <img class="cue-image" src="assets/cue.webp" alt="" aria-hidden="true" data-cue-image>
+          </div>
+        </section>
+
+        <section class="shoot-pad" aria-label="Shot power control">
+          <div class="power-readout">
+            <span data-power-label>0%</span>
+          </div>
+          <div class="power-widget" data-power-widget>
+            <img class="power-bg" src="assets/shoot_power.png" alt="" aria-hidden="true">
+            <img class="power-handle" src="assets/power_handle.png" alt="" aria-hidden="true" data-power-handle>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
