@@ -97,6 +97,7 @@ class QGamePage(QPage):
             self.__sound_manager,
         )
         self._game.link_qballs(self.__game_overlay.balls_handler.get_all_balls())
+        self.__game_overlay.trajectory.game = self._game
 
         # connecting the ipad
         self.__bridge = QBridge(self)

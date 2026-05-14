@@ -1,4 +1,4 @@
-from engine.player_profile import Profile
+from engine.managers.profile_manager import Profile
 from engine.pool_table import Table, Ball, WallSegment
 from widgets.objects.game_overlay import QGame
 from widgets.objects.ball import QBall
@@ -20,7 +20,6 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     def __init__(self, table : Table, qgame : QGame, sound_manager : SoundManager):
         self._player1 : Profile = None
         self._player2 : Profile = None
-        self._players : list[Profile] = [self._player1, self._player2]
         self._table : Table = table
         self._current_turn : int = 0
         self._current_turn_player : Profile = self.players[np.random.randint(0, 2)]
@@ -36,7 +35,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         
     @property
     def players(self) -> list[Profile]:
-        return self._players
+        return [self._player1, self._player2]
 
     @property
     def player1(self) -> Profile:
@@ -154,7 +153,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
                 return True
             return False
         
-        current_turn_assigned_balls = self.current_turn_player.assigned_balls
+        current_turn_assigned_balls = self.current_turn_player._assigned_balls
         if collisions_this_turn[0]._other_object not in current_turn_assigned_balls:
             return True
         elif collisions_this_turn[0]._other_object in current_turn_assigned_balls:
@@ -176,7 +175,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
 
 
     def handle_win(self, collisions_this_turn : list[Collision]):
-        assigned_pocketed = len(self.current_turn_player.assigned_balls) > 0 and all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
+        assigned_pocketed = len(self.current_turn_player._assigned_balls) > 0 and all(b._ball.is_pocketed for b in self.current_turn_player._assigned_balls)
         if self._8_ball._ball.is_pocketed:
             if assigned_pocketed and not self.check_foul(collisions_this_turn):
                 self.current_turn_player.money += 2 * self._bet_amount
@@ -211,7 +210,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         if self.is_open_table():
             legally_pocketed = len(balls_pocketed_this_turn) > 0
         else:
-            legally_pocketed = any(b in self.current_turn_player.assigned_balls for b in balls_pocketed_this_turn)
+            legally_pocketed = any(b in self.current_turn_player._assigned_balls for b in balls_pocketed_this_turn)
 
         if self.check_foul(collisions_this_turn):
             self.handle_foul()

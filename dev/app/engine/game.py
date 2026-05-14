@@ -84,20 +84,14 @@ class Game:
         settings_manager: SettingsManager,
         sound_manager: SoundManager,
     ) -> None:
-        self._players: list[Profile] = (
-            profile_manager.profiles
-        )  # protected to avoid name mangling with the class method
+        self._players: list[Profile] = (profile_manager.profiles)  # protected to avoid name mangling with the class method
         self._current_turn: int = 0
         self._table: Table = table
         self._cue: Cue = game_overlay.cue.cue_object  # pyright: ignore
         self._is_finished: bool = False
-        self._elapsed_game_time: int = (
-            0  # in ms (time elapsed since the start of the game)
-        )
+        self._elapsed_game_time: int = 0  # in ms (time elapsed since the start of the game)
         self._turn_time_limit: float = 0.0  # max time to pass per turn, in seconds
-        self._elapsed_turn_time: float = (
-            0.0  # time elapsed since start of turn, in seconds
-        )
+        self._elapsed_turn_time: float = 0.0  # time elapsed since start of turn, in seconds
         self._is_paused: bool = False
         self._profiles_manager: ProfileManager = profile_manager
         self._save_manager: SaveManager = save_manager
@@ -109,7 +103,10 @@ class Game:
         self._balls_pocketed_before_strike: list[Ball] = []
         self._settings_manager: SettingsManager = settings_manager
         self._sound_manager: SoundManager = sound_manager
-        # self._sound_manager.play_sound("Background_Music")
+        self._qgame : QGame = game_overlay
+        self._sound_manager.play_sound("Background_Music")
+        if hasattr(self._qgame, "trajectory"):
+            self._qgame.trajectory.game = self
 
     @property
     def players(self):
@@ -193,6 +190,10 @@ class Game:
         # if self._is_simulating:
         #     return
 
+        self._qgame.trajectory.is_visible = False
+        self._qgame.trajectory.update()
+        self._qgame.cue.visible = False
+
         self._collisions_this_turn.clear()
         self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
@@ -218,7 +219,12 @@ class Game:
             self._collisions_this_turn.extend(new_collisions)
 
         if self._table.all_balls_stopped():
+            print("MOMOMAAZ")
             self._is_simulating = False
+            self._qgame.cue.reset_aim()
+            self._qgame.cue.visible = True
+            self._qgame.trajectory.is_visible = True
+            self._qgame.trajectory.refresh()
             self.process_turn()
 
         if not self._is_paused:
@@ -227,6 +233,7 @@ class Game:
             # if self._current_turn_time >= self._turn_time_limit:
             #     self._rule_set # .advance_turn or something similar
             #     self._current_turn_time = 0.0
+
 
     def process_turn(self) -> None:
         currently_pocketed = [b for b in self.table._balls if b.is_pocketed]
@@ -252,6 +259,81 @@ class Game:
     def end_game(self) -> None:
         self._is_finished = True
         # save_btn.clicked.connect(self.save())
+
+    def get_predicted_trajectories(self) -> dict:
+        if not hasattr(self, "_qballs"):
+            return {
+                "cue_path" : [],
+                "hit_path" : [],
+                "contact_frame" : -1
+            }
+        
+        sim_table : Table = Table.from_dict(self._table.to_dict()) # creates a temporary instance of the table to simulate the physics before they happen
+        sim_table._sound_manager = None # mute the sim to avoid unwanted collision sounds
+
+        for ball in sim_table.balls:
+            ball.MU_ROLLING = 0.0
+            ball.MU_SLIDING = 0.0
+
+        try:
+            white_qb = next(qb for qb in self._qballs if qb.ball_style.ball_color == BallColor.EMPTY)
+            white_pos = white_qb.ball_object.position
+            sim_cue_ball = next(b for b in sim_table.balls if np.allclose(b.position, white_pos))
+        except StopIteration:
+            return {
+                "cue_path" : [],
+                "hit_path" : [],
+                "contact_frame" : -1
+            }
+        
+        sim_cue_ball.apply_spin(
+            self._cue.hit_offset,
+            self._cue.orientation,
+            self._cue.power * Ball.MASS
+        )
+        
+        power = self._cue.power
+        self._cue.power = max(power, 0.2) # at least 20% power so the shot is strong enough to see the path
+        self._cue.strike(None, sim_cue_ball)
+        self._cue.power = power
+
+        # track the position of each ball each frame to draw the paths
+        cue_path : list[np.ndarray] = [np.copy(sim_cue_ball.position)]
+        hit_ball : Ball | None = None 
+        hit_path : list[np.ndarray] = []
+        contact_frame = -1
+
+        for _ in range(30): # only one second of simulation at 60 fps
+            collisions = sim_table.update(0.032)
+            cue_path.append(np.copy(sim_cue_ball.position))
+
+            # detect the first ball_ball collision with the cue ball
+            if hit_ball is None:
+                for c in collisions:
+                    if isinstance(c._other_object, Ball):
+                        if c._ball is sim_cue_ball:
+                            hit_ball = c._other_object
+                        elif c._other_object is sim_cue_ball:
+                            hit_ball = c._ball
+                        
+                        if hit_ball is not None:
+                            contact_frame = len(cue_path) - 1
+                            hit_path.append(np.copy(hit_ball.position))
+                            break
+            elif not hit_ball.is_pocketed:
+                hit_path.append(np.copy(hit_ball.position))
+
+            cue_done = not sim_cue_ball.is_moving or sim_cue_ball.is_pocketed
+            hit_done = hit_ball is None or not hit_ball.is_moving or hit_ball.is_pocketed
+            if cue_done and hit_done:
+                break
+
+        return {
+            "cue_path" : cue_path,
+            "hit_path" : hit_path,
+            "contact_frame" : contact_frame
+        }
+
 
     def get_heatmap_data(self) -> list:
         return [c.to_dict() for c in self._all_collisions]

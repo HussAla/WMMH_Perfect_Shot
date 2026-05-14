@@ -408,7 +408,8 @@ class Cue(QObject):
         ball.apply_spin(self.hit_offset, self.orientation, impulse_mag)
         ball.is_moving = True
 
-        sound_manager.play_sound("Cue_Strike")
+        if sound_manager:
+            sound_manager.play_sound("Cue_Strike")
 
     def to_dict(self) -> dict:
         return {

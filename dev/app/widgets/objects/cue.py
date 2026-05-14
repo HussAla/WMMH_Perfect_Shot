@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, cast, override
 
 from engine.managers.settings_manager import SettingsManager
 from engine.physics_objects import Cue
-from numpy import arctan2, cos, degrees, radians, sign, sin
+from numpy import arctan2, cos, degrees, radians, sign, sin, pi
 from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
 from PySide6.QtGui import QCursor, QVector2D, QVector3D
 from PySide6.QtQuick import QQuickItem
@@ -33,7 +33,7 @@ class QCue(QObject):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
-        self.__angle = 0
+        self.__angle = pi
         self.__delta_angle = 0.0
         self.__settings_manager = parent.parent().settings_manager
         self.__rotation = QVector3D(0, 0, 0)
@@ -49,6 +49,8 @@ class QCue(QObject):
         self.__power_widget = None
 
         self.on2dRotationChanged.connect(self.__cue.set_orientation)
+        initial_angle_deg = float(degrees(self.__angle)) * -1 # -180
+        self.rotation = QVector3D(0, initial_angle_deg, 15)
 
     @property
     def cue_object(self) -> Cue:
@@ -111,6 +113,11 @@ class QCue(QObject):
             0,
             sin(radians(-angle_degrees)) * amplitude,
         )
+
+    @Slot()
+    def reset_aim(self):
+        self.__update_position()
+        self.on2dRotationChanged.emit(self.rotation.y())
 
     @property
     def cursor_position_2d(self) -> QPointF:

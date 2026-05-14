@@ -16,7 +16,7 @@ class Profile:
         self._games_lost : int = 0
         self._games_won : int = 0
         self._games_played : int = 0
-        self._assigned_ball : list[QBall] = []
+        self._assigned_balls : list[QBall] = []
 
     @property
     def name(self):
@@ -40,11 +40,11 @@ class Profile:
     
     @property
     def assigned_balls(self):
-        return self._assigned_ball
+        return self._assigned_balls
     
     @assigned_balls.setter
     def assigned_balls(self, ball_group) -> None:
-        self._assigned_ball = ball_group
+        self._assigned_balls = ball_group
     
     def increment_games_won(self) -> None:
         self._games_won += 1

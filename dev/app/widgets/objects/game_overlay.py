@@ -86,7 +86,7 @@ class QGame(QWidget):
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
 
-        self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
+        self.__trajectory_handler = QTrajectory(self)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
 
         # GAME OVERLAY
@@ -100,6 +100,7 @@ class QGame(QWidget):
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
         self.__hud.raise_()
+        self.__trajectory_handler.raise_()
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
