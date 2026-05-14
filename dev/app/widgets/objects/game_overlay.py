@@ -1,4 +1,5 @@
 # PySide imports
+from pathlib import Path
 from typing import TYPE_CHECKING, override
 
 from engine.managers.profile_manager import Profile
@@ -27,6 +28,8 @@ from widgets.objects.ball import QBallGrabber, QBallHandler
 from widgets.objects.cue import QCue
 from widgets.objects.trajectory_handler import QTrajectory
 
+QML_MAIN_FILE = Path(__file__).resolve().parents[2] / "qt-quick" / "main.qml"
+
 
 class QGame(QWidget):
     # the main 3d game
@@ -52,7 +55,7 @@ class QGame(QWidget):
         self.__quick_widget = QQuickWidget(self)
         self.__quick_widget.root_context().set_context_property("backend", self)
         self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
-        self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
+        self.__quick_widget.source = QUrl.from_local_file(str(QML_MAIN_FILE))
         self.__cue.root = self.__quick_widget.root_object()
 
         # EVENT FILTERS

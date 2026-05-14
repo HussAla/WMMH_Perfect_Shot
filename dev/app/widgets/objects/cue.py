@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, cast, override
 
+from engine.managers.settings_manager import SettingsManager
 from engine.physics_objects import Cue
 from numpy import arctan2, cos, degrees, radians, sign, sin
 from PySide6.QtCore import Property, QEvent, QObject, QPointF, Signal, Slot
@@ -25,18 +26,16 @@ class QCue(QObject):
 
     MAX_MARGIN = 0.3
     Y_AXIS = 1.27255
+    TILT = 15
 
     # the 3d implementation of the cue
-    def __init__(
-        self,
-        parent: "QGame",
-        white_ball: "QBall",
-    ):
+    def __init__(self, parent: "QGame", white_ball: "QBall"):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
         self.__angle = 0
         self.__delta_angle = 0.0
+        self.__settings_manager = parent.parent().settings_manager
         self.__rotation = QVector3D(0, 0, 0)
         self.__is_mouse_held = False
         self.__white_ball = white_ball
@@ -71,7 +70,7 @@ class QCue(QObject):
     @power_widget.setter
     def power_widget(self, value: QShootWidgetContainer) -> None:
         self.__power_widget = value
-        self.__power_widget.onPowerChanged.connect(self.__update_position)
+        self.__power_widget.onPowerChanged.connect(self.update_position)
         self.__power_widget.onHandleShoot.connect(self.onCueShoot)
 
     @property
@@ -102,7 +101,7 @@ class QCue(QObject):
         return view_3d.property("whiteBallScreenPosition")  # pyright: ignore
 
     @Slot()
-    def __update_position(self):
+    def update_position(self):
         if not self.__power_widget:
             return
         angle_degrees = self.rotation.y()  # pyright: ignore
@@ -139,6 +138,9 @@ class QCue(QObject):
 
     @override
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
+        # if self.__settings_manager._tablet_enabled:
+        # disable the mouse controls if the tablet is enabled
+        #    return True
         result = False
         parent = cast("QGame", self.parent())
         event.set_accepted(False)
@@ -183,7 +185,7 @@ class QCue(QObject):
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
 
-        self.rotation = QVector3D(0, angle_degrees, 15)
-        self.__update_position()
+        self.rotation = QVector3D(0, angle_degrees, self.TILT)
+        self.update_position()
         event.accept()
         return True
