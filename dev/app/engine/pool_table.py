@@ -246,7 +246,6 @@ class Table:
 
             if np.dot(pocket_dir, segment.normal) <= 0:
                 # they are not facing the same direction
-                print("fixed")
                 return WallSegment(p2, p1)
             return segment
         if np.dot(segment.normal, center - midpoint) < 0:
@@ -274,7 +273,10 @@ class Table:
                         STOP_VELOCITY = 0.005
                         STOP_ANGULAR = 0.05
 
-                        if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
+                        if (
+                            np.linalg.norm(ball.velocity) < STOP_VELOCITY
+                            and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR
+                        ):
                             ball.velocity = np.zeros(2)
                             ball.angular_velocity = np.zeros(3)
                             ball.is_moving = False
