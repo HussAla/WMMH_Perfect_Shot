@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+from itertools import combinations
 from PySide6.QtCore import QDateTime
 from shibokensupport import feature  # type: ignore[import-not-found]
 
@@ -13,9 +14,9 @@ from engine.collisions import Collision
 from engine.game_rules import RuleSet
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
-from engine.physics_objects import Ball, Cue
+from engine.physics_objects import Ball, Cue, PhysicsBall, SimBall
 from engine.player_profile import Profile, ProfileManager
-from engine.pool_table import Table
+from engine.pool_table import Table, WallSegment
 from widgets.objects.ball import BALL_START_POSITIONS, BallColor, QBall
 from widgets.objects.game_overlay import QGame
 
@@ -107,6 +108,7 @@ class Game:
         self._sound_manager.play_sound("Background_Music")
         if hasattr(self._qgame, "trajectory"):
             self._qgame.trajectory.game = self
+        self._qgame.cue.visible = True
 
     @property
     def players(self):
@@ -140,16 +142,21 @@ class Game:
             q for q in self._qballs if q.ball_style.ball_color == BallColor.EMPTY
         )
         if cue_qball:
-            phy_ball = cue_qball._ball
+            physics_ball = cue_qball._ball
 
-            phy_ball.is_pocketed = False
-            phy_ball._is_moving = False
-            phy_ball.is_draggable = True
+            physics_ball._is_pocketed = False
+            physics_ball._is_moving = False
+            physics_ball.is_draggable = True
 
-            phy_ball.velocity = np.zeros(2)
-            phy_ball.angular_velocity = np.zeros(3)
+            physics_ball.velocity = np.zeros(2)
+            physics_ball.angular_velocity = np.zeros(3)
             start_pos_3D = BALL_START_POSITIONS["white"]
-            phy_ball.position = np.array([start_pos_3D.x(), start_pos_3D.z()])
+            physics_ball.position = np.array([start_pos_3D.x(), start_pos_3D.z()])
+
+            if hasattr(self, "_qgame"):
+                self._qgame.cue.reset_aim()
+                self._qgame.trajectory.refresh()
+                self._qgame.cue.visible = True
 
     def start(self) -> None:  # break stage
         self._elapsed_game_time = 0
@@ -187,15 +194,13 @@ class Game:
     def take_shot(
         self, cue_ball: Ball, power: float, angle: float, hit_offset: np.ndarray
     ) -> None:
-        # if self._is_simulating:
-        #     return
 
-        self._qgame.trajectory.is_visible = False
+        self._qgame.trajectory.visible = False
         self._qgame.trajectory.update()
-        self._qgame.cue.visible = False
+        self._qgame.cue.visible = True
 
         self._collisions_this_turn.clear()
-        self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
+        self._balls_pocketed_before_strike = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
         self._cue.hit_offset = hit_offset
@@ -221,11 +226,11 @@ class Game:
         if self._table.all_balls_stopped():
             print("MOMOMAAZ")
             self._is_simulating = False
+            self.process_turn()
             self._qgame.cue.reset_aim()
             self._qgame.cue.visible = True
-            self._qgame.trajectory.is_visible = True
+            self._qgame.trajectory.visible = True
             self._qgame.trajectory.refresh()
-            self.process_turn()
 
         if not self._is_paused:
             self._elapsed_game_time += round(dt_seconds * 1000)
@@ -233,6 +238,11 @@ class Game:
             # if self._current_turn_time >= self._turn_time_limit:
             #     self._rule_set # .advance_turn or something similar
             #     self._current_turn_time = 0.0
+
+        else:
+            if not self._is_finished and not self._qgame.cue.visible:
+                self._qgame.cue.visible = False
+                self._qgame.cue.reset_aim()
 
 
     def process_turn(self) -> None:
@@ -261,78 +271,182 @@ class Game:
         # save_btn.clicked.connect(self.save())
 
     def get_predicted_trajectories(self) -> dict:
-        if not hasattr(self, "_qballs"):
-            return {
-                "cue_path" : [],
-                "hit_path" : [],
-                "contact_frame" : -1
+        from engine.physics_objects import SimBall
+
+        empty = {
+            "cue_path" : [],
+            "hit_path" : [],
+            "contact_frame" : -1
             }
         
-        sim_table : Table = Table.from_dict(self._table.to_dict()) # creates a temporary instance of the table to simulate the physics before they happen
-        sim_table._sound_manager = None # mute the sim to avoid unwanted collision sounds
-
-        for ball in sim_table.balls:
-            ball.MU_ROLLING = 0.0
-            ball.MU_SLIDING = 0.0
+        if not hasattr(self, "_qballs"):
+            return empty
 
         try:
             white_qb = next(qb for qb in self._qballs if qb.ball_style.ball_color == BallColor.EMPTY)
-            white_pos = white_qb.ball_object.position
-            sim_cue_ball = next(b for b in sim_table.balls if np.allclose(b.position, white_pos))
-        except StopIteration:
-            return {
-                "cue_path" : [],
-                "hit_path" : [],
-                "contact_frame" : -1
-            }
+            cue_index = self.table.balls.index(white_qb.ball_object)
+        except (StopIteration, ValueError):
+            return empty
         
-        sim_cue_ball.apply_spin(
-            self._cue.hit_offset,
-            self._cue.orientation,
-            self._cue.power * Ball.MASS
-        )
+        sim_balls = [SimBall(b) for b in self.table.balls]
+        sim_to_real = {id(sim): real for sim, real in zip(sim_balls, self.table.balls)}
+        walls = self.table._wall_segments
+        sim_cue_ball = sim_balls[cue_index]
+        ball_paths = {id(sb): [sb.position.copy()] for sb in sim_balls}
         
-        power = self._cue.power
-        self._cue.power = max(power, 0.2) # at least 20% power so the shot is strong enough to see the path
-        self._cue.strike(None, sim_cue_ball)
-        self._cue.power = power
+        # Use real power curve trajectory dynamically with spin
+        sim_power = max(0.4, self._cue.power) # min 40% power so trajectory always shows up even when just aiming
+        prediction_speed = sim_power * PhysicsBall.MAX_SHOT_SPEED
+        
+        sim_cue_ball.velocity = self._cue.orientation * prediction_speed
+        sim_cue_ball.apply_spin(self._cue.hit_offset, self._cue.orientation, sim_power * PhysicsBall.MASS)
+        sim_cue_ball.is_moving = True
 
-        # track the position of each ball each frame to draw the paths
-        cue_path : list[np.ndarray] = [np.copy(sim_cue_ball.position)]
-        hit_ball : Ball | None = None 
-        hit_path : list[np.ndarray] = []
+        tail_steps = self._qgame.trajectory._max_cue_frames if hasattr(self, '_qgame') else 40
+            
+        dt = 0.015
+        cue_path = [sim_cue_ball.position.copy()]
+        ghost_position = None
         contact_frame = -1
+        post_contact_steps = 0
+        all_paths = {id(sim_cue_ball): {"path": [], "color": BallColor.EMPTY}}
+        
+        for _ in range(1000):
+            next_toi = dt
+            next_col = None
 
-        for _ in range(30): # only one second of simulation at 60 fps
-            collisions = sim_table.update(0.032)
-            cue_path.append(np.copy(sim_cue_ball.position))
+            # find next collision
+            for b in sim_balls:
+                if b.is_pocketed or not b.is_moving: continue
+                for wall in walls:
+                    toi = Collision.find_toi_ball_wall(b, wall)
+                    if 0 <= toi < next_toi:
+                        next_toi = toi
+                        next_col = (b, wall, "wall")
+                for other in sim_balls:
+                    if other is b or other.is_pocketed: continue
+                    toi = Collision.find_toi_ball_ball(b, other)
+                    if 0 <= toi < next_toi:
+                        next_toi = toi
+                        next_col = (b, other, "ball")
 
-            # detect the first ball_ball collision with the cue ball
-            if hit_ball is None:
-                for c in collisions:
-                    if isinstance(c._other_object, Ball):
-                        if c._ball is sim_cue_ball:
-                            hit_ball = c._other_object
-                        elif c._other_object is sim_cue_ball:
-                            hit_ball = c._ball
-                        
-                        if hit_ball is not None:
-                            contact_frame = len(cue_path) - 1
-                            hit_path.append(np.copy(hit_ball.position))
-                            break
-            elif not hit_ball.is_pocketed:
-                hit_path.append(np.copy(hit_ball.position))
+            # advance all moving balls to next collisison
+            for b in sim_balls:
+                if b.is_pocketed or not b.is_moving: continue
+                b.position += b.velocity * next_toi
+                b.apply_friction(next_toi)
+                
+                if b is sim_cue_ball:
+                    cue_path.append(b.position.copy())
+                else:
+                    if id(b) not in all_paths:
+                        orig = sim_to_real[id(b)]
+                        qb = next((q for q in self._qballs if q._ball is orig), None)
+                        all_paths[id(b)] = {"path": [], "color": qb.ball_style.ball_color if qb else BallColor.YELLOW}
+                    all_paths[id(b)]["path"].append(b.position.copy())
 
-            cue_done = not sim_cue_ball.is_moving or sim_cue_ball.is_pocketed
-            hit_done = hit_ball is None or not hit_ball.is_moving or hit_ball.is_pocketed
-            if cue_done and hit_done:
+            # handle collision
+            if next_col:
+                if next_col[2] == "wall":
+                    Collision.handle_ball_wall(next_col[0], next_col[1])
+                elif next_col[2] == "ball":
+                    b1, b2 = next_col[0], next_col[1]
+                    # first ball hit, ghost balla and branching
+                    if contact_frame == -1 and (b1 is sim_cue_ball or b2 is sim_cue_ball):
+                        contact_frame = len(cue_path) - 1
+                        n = b2.position - b1.position
+                        dist = np.linalg.norm(n)
+                        if dist > 1e-6:
+                            ghost_position = (b2.position - (n / dist) * (2 * Ball.BALL_RADIUS)).copy()
+                        Collision.handle_ball_ball(b1, b2)
+                    else:
+                        # second ball hit, end trajectory
+                        break
+
+            if contact_frame != -1:
+                post_contact_steps += 1
+                if post_contact_steps >= tail_steps:
+                    break
+            if all(not b.is_moving for b in sim_balls):
                 break
 
         return {
-            "cue_path" : cue_path,
-            "hit_path" : hit_path,
-            "contact_frame" : contact_frame
+            "cue_path": cue_path,
+            "contact_frame": contact_frame,
+            "ghost_position": ghost_position,
+            "all_paths": all_paths
         }
+    
+    
+    @staticmethod
+    def _sim_step(sim_balls : list[SimBall], walls : list[WallSegment], dt : float, cue_ball = None):
+        remaining = dt
+        first_hit, first_hit_index = None, -1
+        max_iterations = 80
+        collision_events = []
+
+        for _ in range(max_iterations):
+            if remaining <= 1e-6:
+                break
+            min_toi = remaining
+            first_collision_pair = None
+            first_collision_type = None
+
+            # find earliest simulated ball-ball collision
+            for b1, b2 in combinations(sim_balls, 2):
+                if b1.is_pocketed or b2.is_pocketed:
+                    continue
+                if not b1.is_moving and not b2.is_moving:
+                    continue
+                toi = Collision.find_toi_ball_ball(b1, b2)
+                if 0 <= toi < min_toi:
+                    min_toi = toi
+                    first_collision_pair = (b1, b2)
+                    first_collision_type = "ball-ball"
+
+            # find earliest simulated ball-wall collision
+            for ball in sim_balls:
+                if ball.is_pocketed or not ball.is_moving:
+                    continue
+                for wall in walls:
+                    toi = Collision.find_toi_ball_wall(ball, wall)
+                    if 0 <= toi < min_toi:
+                        min_toi = toi
+                        first_collision_pair = (ball, wall)
+                        first_collision_type = "ball-wall"
+
+            # advance all by min_toi
+            for ball in sim_balls:
+                if ball.is_pocketed or not ball.is_moving:
+                    continue
+                ball.apply_friction(min_toi)
+                if np.linalg.norm(ball.velocity) < 0.005 and np.linalg.norm(ball.angular_velocity) < 0.005:
+                    ball.velocity = np.zeros(2)
+                    ball.angular_velocity = np.zeros(3)
+                    ball.is_moving = False
+
+            if first_collision_pair:
+                if first_collision_type == "ball-ball":
+                    b1, b2 = first_collision_pair
+                    Collision.handle_ball_ball(b1, b2)
+                    collision_events.append((b1, b2))
+
+                    if first_hit is None and cue_ball is not None:
+                        if b1 is cue_ball:
+                            first_hit = b2
+                            first_hit_index = sim_balls.index(b2)
+                        elif b2 is cue_ball:
+                            first_hit = b1
+                            first_hit_index = sim_balls.index(b1)
+
+                else:
+                    Collision.handle_ball_wall(first_collision_pair[0], first_collision_pair[1])
+
+            remaining -= max(min_toi, 1e-5) if first_collision_pair else min_toi
+
+            # print({first_collision_type})
+
+        return first_hit, first_hit_index, collision_events
 
 
     def get_heatmap_data(self) -> list:
@@ -344,7 +458,7 @@ class Game:
             "table": self.table.to_dict(),
             "current_turn": self.current_turn,
             "all_collisions": self.get_heatmap_data(),
-            "is_finished": self.is_finished,  # if finished, do we still save or remove from saved?
+            "is_finished": self.is_finished, 
             "time_of_save": QDateTime.current_date_time().to_string(
                 "dd-MM-yyyy HH:mm:ss"
             ),

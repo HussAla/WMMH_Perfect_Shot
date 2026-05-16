@@ -259,7 +259,7 @@ class Table:
         all_new_collisions = []
 
         iterations = 0
-        MAX_ITERATIONS = 1000
+        MAX_ITERATIONS = 500
 
         while remaining_time > 1e-6:
             iterations += 1
@@ -272,7 +272,7 @@ class Table:
                         ball.apply_friction(remaining_time)
 
                         STOP_VELOCITY = 0.005
-                        STOP_ANGULAR = 0.05
+                        STOP_ANGULAR = 1.5
 
                         if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
                             ball.velocity = np.zeros(2)
@@ -326,7 +326,7 @@ class Table:
                 ball.apply_friction(step_dt)
 
                 STOP_VELOCITY = 0.005
-                STOP_ANGULAR = 0.05
+                STOP_ANGULAR = 1.5
 
                 if (
                     np.linalg.norm(ball.velocity) < STOP_VELOCITY

@@ -54,6 +54,11 @@ class QGame(QWidget):
     def __render_ui(self):
         print("Once the app closes, there will be tons of errors, ignore them.")
 
+        def _on_length_changed(v):
+            self.__trajectory_handler.set_max_cue_frames(int(v))
+            self.__trajectory_handler.refresh()
+            self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
+
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.__main_layout.spacing = 0
@@ -96,6 +101,7 @@ class QGame(QWidget):
 
         # GAME HUD
         self.__hud = QHud(self.__quick_widget)
+        self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
@@ -104,8 +110,9 @@ class QGame(QWidget):
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
-            self.__cue.cue_object.set_spin_position
+            self.__cue.set_spin_position
         )
+        self.__cue.onSpinChanged.connect(_on_length_changed)
 
     def _create_game_hierarchy(self):
 

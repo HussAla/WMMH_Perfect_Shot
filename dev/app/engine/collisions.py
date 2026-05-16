@@ -1,18 +1,16 @@
 from typing import TYPE_CHECKING
 
 import numpy as np
+from engine.physics_objects import PhysicsBall, Cue, SimBall
 from engine.managers.sound_manager import SoundManager
 from engine.physics_objects import Ball, Cue
 
 if TYPE_CHECKING:
     from engine.pool_table import WallSegment
 
-
-class Collision:
-    def __init__(
-        self, sound_manager: SoundManager, ball: Ball, other_object, toi: float = 0.0
-    ) -> None:
-        self._ball: Ball = ball
+class Collision: 
+    def __init__(self, sound_manager : SoundManager, ball : PhysicsBall, other_object, toi: float = 0.0) -> None:
+        self._ball : PhysicsBall = ball
         self._other_object = other_object
         self._position: np.ndarray = np.zeros(
             2
@@ -29,20 +27,15 @@ class Collision:
         self._sound_manager: SoundManager = sound_manager
 
     @staticmethod
-    def find_toi_ball_ball(b1: Ball, b2: Ball) -> float:
-        # |delta_pos + delta_velocity * t|^2 = (2r)^2
-        # = (delta_pos + delta_velocity * t) * (delta_pos + delta_velocity * t) = (2r)^2
-        # = (delta_pos^2) + (2 * delta_pos * delta_velocity * t) + (delta_velocity^2 * t^2) = (2r)^2
-        # =   c                     b                                       a
+    def find_toi_ball_ball(b1: PhysicsBall, b2: PhysicsBall) -> float:
         delta_pos = b2.position - b1.position
         delta_velocity = b2.velocity - b1.velocity
 
-        a = np.dot(delta_velocity, delta_velocity)  # equivalent to norm(v) * norm(v)
-        if a < Ball.LIMIT:
-            # if the direction is the same, then we can assume that there will be no futur collisions.
+        a = np.dot(delta_velocity, delta_velocity)
+        if a < PhysicsBall.LIMIT:
             return float("inf")
         b = 2 * np.dot(delta_pos, delta_velocity)
-        c = np.dot(delta_pos, delta_pos) - (2 * Ball.BALL_RADIUS) ** 2
+        c = np.dot(delta_pos, delta_pos) - (2 * PhysicsBall.BALL_RADIUS)**2
 
         discriminant = b**2 - 4 * a * c
         if discriminant < 0:
@@ -54,15 +47,11 @@ class Collision:
         return t if t >= 0 else float("inf")
 
     @staticmethod
-    def find_toi_ball_wall(ball: Ball, wall: "WallSegment") -> float:
-        n = wall.normal
-        distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
-        velocity_n = np.dot(
-            ball.velocity, n
-        )  # scalar projection of the velocity on the normal
-        if (
-            velocity_n >= 0
-        ):  # if not negative, ball moving away from the wall (velocity is relative to the wall)
+    def find_toi_ball_wall(ball: PhysicsBall, wall : "WallSegment") -> float:
+        n = wall.normal # perpendicular vector going out of the wall
+        distance = wall.distance_to_wall(ball.position) - PhysicsBall.BALL_RADIUS
+        velocity_n = np.dot(ball.velocity, n) # scalar projection of the velocity on the normal
+        if velocity_n >= 0: # if not negative, ball moving away from the wall (velocity is relative to the wall)
             return float("inf")
         if distance < 0:
             return 1e-9
@@ -72,25 +61,30 @@ class Collision:
         if t < 0 and distance < 0:
             return 0.0
         return t
+    
 
     def handle_collision(self) -> None:
-        from engine.pool_table import WallSegment
+        if isinstance(self._other_object, PhysicsBall):
+            Collision.handle_ball_ball(self._ball, self._other_object)
+            
+            if self._sound_manager:
+                self._sound_manager.play_sound("Ball_Ball")
+        else:
+            Collision.handle_ball_wall(self._ball, self._other_object)
+            
+            if self._sound_manager:
+                self._sound_manager.play_sound("Ball_Cushion")
 
-        if isinstance(self._other_object, Ball):  # Ball-Ball
-            self.handle_ball_ball()
-        elif isinstance(self._other_object, WallSegment):  # Ball-Wall
-            self.handle_ball_wall()
 
-    def handle_ball_ball(self) -> None:
-        b1 = self._ball
-        b2: Ball = self._other_object
+    @staticmethod
+    def handle_ball_ball(b1 : "PhysicsBall | SimBall", b2 : "PhysicsBall | SimBall") -> None:
 
         delta_pos = b2.position - b1.position
         distance = np.linalg.norm(delta_pos)
-        min_distance = 2 * Ball.BALL_RADIUS
+        min_distance = 2 * PhysicsBall.BALL_RADIUS
 
         # avoid division by 0 if balls are perfectly centered
-        if distance < Ball.LIMIT:
+        if distance < PhysicsBall.LIMIT:
             collision_normal = np.array([1.0, 0.0])
             distance = min_distance
         else:
@@ -100,7 +94,7 @@ class Collision:
         if distance < min_distance:
             overlap = min_distance - distance
             # Move them apart by half the overlap distance each along the collision normal
-            correction = overlap / 2 * collision_normal
+            correction = (overlap / 2 + 0.001) * collision_normal
             b1.position -= correction
             b2.position += correction
 
@@ -112,53 +106,70 @@ class Collision:
         v_rel_n = np.dot(v_rel, collision_normal)
         if v_rel_n <= 0:  # to not give them impulse if they're already moving apart
             return
-
-        e = Ball.RESTITUTION_BALL
+        
+        e = PhysicsBall.RESTITUTION_BALL
         if np.linalg.norm(v_rel) < 1.0:
             e = 0.99  # Basically perfectly elastic collision
 
-        # Impulse
-        j = (1.0 + e) * v_rel_n
-        j /= 1 / Ball.MASS + 1 / Ball.MASS
-        impulse = j * collision_normal
-        b1.velocity -= impulse / Ball.MASS
-        b2.velocity += impulse / Ball.MASS
+        j_n = (1.0 + e) * v_rel_n / (2 / PhysicsBall.MASS) # Normal impulse (Standard bounce)
+        t = np.array([collision_normal[1], collision_normal[0]]) # tangant vector to the movement (perpendicular)
+
+        v_tan_1 = np.dot(b1.velocity, t) + (b1.angular_velocity[2] * PhysicsBall.BALL_RADIUS) # spin of first ball (tangant)
+        v_tan_2 = np.dot(b2.velocity, t) - (b2.angular_velocity[2] * PhysicsBall.BALL_RADIUS) # spin of second ball (tangant)
+        v_slide = v_tan_1 - v_tan_2 # relative sliding velocity at the point of contact between the balls
+
+        MU_BALL = 0.04 # friction coeff between 2 polished balls
+        j_t_max = -v_slide * (PhysicsBall.MASS / 7.0) # force needed to completely stop the balls from sliding
+
+        max_friction = MU_BALL * j_n
+        j_t = np.clip(j_t_max, -max_friction, max_friction) # grip (friction between the balls)
+        # ^ limited by the normal force (Coulomb friction)
+
+        impulse_vec = (j_n * collision_normal) + (j_t * t) # combined impulse
+        b1.velocity -= impulse_vec / PhysicsBall.MASS
+        b2.velocity += impulse_vec / PhysicsBall.MASS
+
+        # "Throw" : the grip creates torque (transfer spin between balls)
+        dwz_magnitude = (j_t * PhysicsBall.BALL_RADIUS) / PhysicsBall.INERTIA * 0.1
+        b1.angular_velocity[2] += dwz_magnitude
+        b2.angular_velocity[2] -= dwz_magnitude
 
         b1.is_moving = True
         b2.is_moving = True
 
-        self._orientation = collision_normal
-        self._position = b1.position + collision_normal * Ball.BALL_RADIUS
 
-        if self._sound_manager:
-            self._sound_manager.play_sound("Ball_Ball")
-
-    def handle_ball_wall(self) -> None:
-        ball = self._ball
-        wall: "WallSegment" = self._other_object
+    @staticmethod
+    def handle_ball_wall(ball : "PhysicsBall", wall : "WallSegment") -> None:
         n = wall.normal
-
-        overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
+        
+        overlap = PhysicsBall.BALL_RADIUS - wall.distance_to_wall(ball.position)
         if overlap > 0:
-            ball.position += (
-                overlap + 0.002
-            ) * n  # 1mm buffer to make sure they're not overlapping anymore
-
-        self._position = ball.position - (n * Ball.BALL_RADIUS)
-        self._orientation = n
+            ball.position += (overlap + 0.002) * n  # 2 mm buffer to make sure they're not overlapping anymore
 
         v_rel_n = np.dot(ball.velocity, n)
         if v_rel_n >= 0:
             return
+        
+        e = PhysicsBall.RESTITUTION_WALL
+        j_n = -(1.0 + e) * v_rel_n * PhysicsBall.MASS # Normal bounce
+        t = np.array([-n[1], n[0]]) # tangent along the wall
+        v_tan = np.dot(ball.velocity, t) + (ball.angular_velocity[2] * PhysicsBall.BALL_RADIUS) # spin of ball (tangant)
 
-        e = Ball.RESTITUTION_WALL
-        impulse = -(1.0 + e) * v_rel_n
-        ball.velocity += impulse * n
+        MU_WALL = 0.15 # friction coeff between wall and ball spin
+        j_t_max = -v_tan * (PhysicsBall.MASS * 2.0 / 7.0) # max force to make the balls stop spinning
+
+        max_friction = MU_WALL * j_n
+        j_t = np.clip(j_t_max, -max_friction, max_friction) # grip between wall and ball
+
+        impulse_vec = (j_n * n) + (j_t * t) # combined impulse
+        ball.velocity += impulse_vec / PhysicsBall.MASS
+
+        dwz = (j_t * PhysicsBall.BALL_RADIUS) / PhysicsBall.INERTIA * 0.1
+        ball.angular_velocity[2] += dwz # grip created torque (throw)
 
         ball.is_moving = True
 
-        if self._sound_manager:
-            self._sound_manager.play_sound("Ball_Wall")
+
 
     def to_dict(self) -> dict:
         collision_dict = {

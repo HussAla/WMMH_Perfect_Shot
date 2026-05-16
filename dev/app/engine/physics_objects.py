@@ -85,27 +85,171 @@ class BallStyle:
         return self.__SPRITE_SHEET.copy(
             X, Y, BallStyle.SLOT_WIDTH, BallStyle.SLOT_HEIGHT
         )
+    
 
+class PhysicsBall: 
+    """ math and physics elements of Ball and SimBall classes """
+    __slots__ = ()
+    # Idea to use __slots__ to use less RAM by Gemini 3.1
+    # __slots__ prevents the class from creating a unique dictionnary for itself, saving memory.
+    # Here, PhysicsBall is just just gives the equations to apply to whoever uses them, without
+    # storing any values or variables (no __init__). SimBall, which inherits from PhysicsBall, will store the 
+    # values and variables and is its own object that has memory. SimBall defines only 6 slots, 
+    # so it can only ever have 6 items, which are the 6 needed in PhysicsBall's equations.
+    # Then, unlike a dictionnary, to acesss that value, it simply goes to the right slot and 
+    # accesses its value. PhysicsBall doesn't need slots, but its children do, so its slot is empty.
 
-class Ball(QObject):
-    onPositionChanged: Signal = Signal(object)
-    onOrientationChanged: Signal = Signal(QQuaternion)
-    onPocketedChanged: Signal = Signal(bool)
     MASS: float = 0.165
     BALL_RADIUS: float = 0.0285
-    RESTITUTION_BALL: float = (
-        0.95  # how much kinetic energy is preserved in a collision
-    )
+    RESTITUTION_BALL: float = (0.95) # how much kinetic energy is preserved in a collision
     # (1 = perfectly elastic (complete enrgy transfer) and 0 = all energy lost)
-    RESTITUTION_WALL: float = 0.85
-    INERTIA: float = (
-        (2 / 5) * MASS * (BALL_RADIUS**2)
-    )  # how hard is it to change the spin (2/5*m*r^2)
-    MU_SLIDING: float = 0.2  # friction coeff between ball and cloth when sliding
-    MU_ROLLING: float = 0.02  # friction coeff between ball and cloth when rolling
-    GRAVITY: float = 9.82  # for normal force (N = m*g)
-    LIMIT: float = 1e-5  # small value close to 0
-    MAX_SHOT_SPEED: float = 7.0  # m/s
+    RESTITUTION_WALL : float = 0.85
+    INERTIA : float = (2/5) * MASS * (BALL_RADIUS**2) # how hard is it to change the spin (2/5*m*r^2)
+    MU_SLIDING : float = 0.2 # friction coeff between ball and cloth when sliding
+    MU_ROLLING : float = 0.02 # friction coeff between ball and cloth when rolling
+    GRAVITY : float = 9.82 # for normal force (N = m*g)
+    LIMIT : float = 1e-5 # small value close to 0
+    MAX_SHOT_SPEED : float = 7.0 # m/s
+    DRAG_SPEED_THRESHOLD = 0.05  # m/s
+
+    def get_state(self) -> np.ndarray:
+        return np.array(
+            [
+            self.position[0], self.position[1],
+            self.velocity[0], self.velocity[1],
+            self.angular_velocity[0], self.angular_velocity[1], self.angular_velocity[2],
+            ]
+        )
+
+    def set_state(self, state: np.ndarray) -> None:
+        self.position = state[0:2].copy()
+        self.velocity = state[2:4].copy()
+        self.angular_velocity = state[4:7].copy()
+
+
+    def _derivative(self, state: np.ndarray) -> np.ndarray:
+        vx, vy = state[2], state[3]
+        wx, wy, wz = state[4], state[5], state[6]
+
+        speed = np.sqrt(vx**2 + vy**2)
+        omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
+
+        if speed < self.LIMIT and omega_mag < self.LIMIT:
+            return np.zeros(7)
+
+        v_contact_x = vx - wy * self.BALL_RADIUS
+        v_contact_y = vy + wx * self.BALL_RADIUS
+        v_contact_speed = np.sqrt(v_contact_x**2 + v_contact_y**2)
+
+        ax, ay = 0.0, 0.0
+        dwx, dwy, dwz = 0.0, 0.0, 0.0
+
+        if v_contact_speed > self.LIMIT:
+            # Sliding friction with drag at low contact speeds
+            friction_mag = self.MU_SLIDING * self.GRAVITY
+            if v_contact_speed < self.DRAG_SPEED_THRESHOLD:
+                friction_mag *= v_contact_speed / self.DRAG_SPEED_THRESHOLD
+
+            ax = -friction_mag * (v_contact_x / v_contact_speed)
+            ay = -friction_mag * (v_contact_y / v_contact_speed)
+
+            dwx = (5 / 2) * ay / self.BALL_RADIUS
+            dwy = -(5 / 2) * ax / self.BALL_RADIUS
+        else:
+            # Rolling friction with drag at low speeds
+            if speed > self.LIMIT:
+                friction_mag = self.MU_ROLLING * self.GRAVITY
+                if speed < self.DRAG_SPEED_THRESHOLD:
+                    friction_mag *= speed / self.DRAG_SPEED_THRESHOLD
+
+                ax = -friction_mag * (vx / speed)
+                ay = -friction_mag * (vy / speed)
+                dwx = -ay / self.BALL_RADIUS
+                dwy = ax / self.BALL_RADIUS
+
+        # Lateral swerve effect from sidespin (wz)
+        if speed > self.LIMIT and abs(wz) > self.LIMIT:
+            lateral_dir = np.array([-vy, vx]) / speed
+            lateral_strength = min(abs(wz) * self.BALL_RADIUS, 1.0)
+            lateral_acc = (
+                lateral_dir
+                * np.sign(wz)
+                * self.MU_ROLLING
+                * self.GRAVITY
+                * lateral_strength
+                * 0.2
+            )
+            ax += lateral_acc[0]
+            ay += lateral_acc[1]
+
+            dwx -= lateral_acc[1] / self.BALL_RADIUS
+            dwy += lateral_acc[0] / self.BALL_RADIUS
+
+        # Sidespin friction with drag at low speeds
+        if abs(wz) > self.LIMIT:
+            wz_friction = self.MU_ROLLING * self.GRAVITY / self.BALL_RADIUS * 2.0
+            if abs(wz) < self.DRAG_SPEED_THRESHOLD / self.BALL_RADIUS:
+                wz_friction *= abs(wz) * self.BALL_RADIUS / self.DRAG_SPEED_THRESHOLD
+            dwz = -np.sign(wz) * wz_friction
+
+        return np.array([vx, vy, ax, ay, dwx, dwy, dwz])
+    
+    def _rk4_step(self, dt: float) -> None:
+        state = self.get_state()
+        k1 = self._derivative(state)
+        k2 = self._derivative(state + dt / 2 * k1)
+        k3 = self._derivative(state + dt / 2 * k2)
+        k4 = self._derivative(state + dt * k3)
+        self.set_state(state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4))
+
+
+    def apply_friction(self, dt: float) -> None:
+        self._rk4_step(dt)
+
+
+    def apply_force(self, impulse: float, direction: np.ndarray) -> None:
+        self.velocity += (impulse / self.MASS) * direction
+
+
+    def apply_spin(
+        self, hit_offset: np.ndarray, orientation: np.ndarray, impulse: float) -> None:
+        offset_x = hit_offset[0] * self.BALL_RADIUS
+        offset_y = hit_offset[1] * self.BALL_RADIUS
+
+        # Sidespin (Torque around Z axis)
+        torque_z = -offset_x * impulse * 0.1
+        dwz = torque_z / self.INERTIA
+
+        # Topspin/Backspin (Torque around horizontal axis perpendicular to aim)
+        roll_axis = np.array([-orientation[1], orientation[0]])
+        torque_roll = offset_y * impulse * 0.1
+        dw_roll = torque_roll / self.INERTIA
+
+        self.angular_velocity[0] += dw_roll * roll_axis[0]
+        self.angular_velocity[1] += dw_roll * roll_axis[1]
+        self.angular_velocity[2] += dwz
+
+
+class SimBall(PhysicsBall):
+    """ lightweight pure numpy ball to simulate trajectories"""
+
+    __slots__ = ("position", "velocity", "angular_velocity", "is_pocketed", "is_moving", "is_draggable")
+
+    def __init__(self, ball : "Ball"):
+        self.position = ball.position.copy()
+        self.velocity = ball.velocity.copy()
+        self.angular_velocity = ball.angular_velocity.copy()
+        self.is_pocketed = ball.is_pocketed
+        self.is_moving = ball.is_moving
+        self.is_draggable = ball.is_draggable
+
+
+
+class Ball(QObject, PhysicsBall):
+    # QObject works with its own dict system, so Ball doesn't work with __slots__
+    onPositionChanged: Signal = Signal(object)
+    onOrientationChanged: Signal = Signal(QQuaternion)
+    
 
     def __init__(self, ball_position) -> None:
         super().__init__()
@@ -187,92 +331,6 @@ class Ball(QObject):
         self._orientation = quaternion
         self.onOrientationChanged.emit(quaternion)
 
-    def get_state(self) -> np.ndarray:
-        return np.array(
-            [
-                self._position[0],
-                self._position[1],
-                self._velocity[0],
-                self._velocity[1],
-                self._angular_velocity[0],
-                self._angular_velocity[1],
-                self._angular_velocity[2],
-            ]
-        )
-
-    def set_state(self, state: np.ndarray) -> None:
-        self.position = state[0:2]
-        self._velocity = state[2:4]
-        self._angular_velocity = state[4:7]
-
-    DRAG_SPEED_THRESHOLD = 0.05  # m/s
-
-    def _derivative(self, state: np.ndarray) -> np.ndarray:
-        vx, vy = state[2], state[3]
-        wx, wy, wz = state[4], state[5], state[6]
-
-        speed = np.sqrt(vx**2 + vy**2)
-        omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
-
-        if speed < self.LIMIT and omega_mag < self.LIMIT:
-            return np.zeros(7)
-
-        v_contact_x = vx - wy * self.BALL_RADIUS
-        v_contact_y = vy + wx * self.BALL_RADIUS
-        v_contact_speed = np.sqrt(v_contact_x**2 + v_contact_y**2)
-
-        ax, ay = 0.0, 0.0
-        dwx, dwy, dwz = 0.0, 0.0, 0.0
-
-        if v_contact_speed > self.LIMIT:
-            # Sliding friction with drag at low contact speeds
-            friction_mag = self.MU_SLIDING * self.GRAVITY
-            if v_contact_speed < self.DRAG_SPEED_THRESHOLD:
-                friction_mag *= v_contact_speed / self.DRAG_SPEED_THRESHOLD
-
-            ax = -friction_mag * (v_contact_x / v_contact_speed)
-            ay = -friction_mag * (v_contact_y / v_contact_speed)
-
-            dwx = (5 / 2) * ay / self.BALL_RADIUS
-            dwy = -(5 / 2) * ax / self.BALL_RADIUS
-        else:
-            # Rolling friction with drag at low speeds
-            if speed > self.LIMIT:
-                friction_mag = self.MU_ROLLING * self.GRAVITY
-                if speed < self.DRAG_SPEED_THRESHOLD:
-                    friction_mag *= speed / self.DRAG_SPEED_THRESHOLD
-
-                ax = -friction_mag * (vx / speed)
-                ay = -friction_mag * (vy / speed)
-                dwx = -ay / self.BALL_RADIUS
-                dwy = ax / self.BALL_RADIUS
-
-        # Lateral swerve effect from sidespin (wz)
-        if speed > self.LIMIT and abs(wz) > self.LIMIT:
-            lateral_dir = np.array([-vy, vx]) / speed
-            lateral_strength = min(abs(wz) * self.BALL_RADIUS, 1.0)
-            lateral_acc = (
-                lateral_dir
-                * np.sign(wz)
-                * self.MU_ROLLING
-                * self.GRAVITY
-                * lateral_strength
-                * 0.2
-            )
-            ax += lateral_acc[0]
-            ay += lateral_acc[1]
-
-            dwx -= lateral_acc[1] / self.BALL_RADIUS
-            dwy += lateral_acc[0] / self.BALL_RADIUS
-
-        # Sidespin friction with drag at low speeds
-        if abs(wz) > self.LIMIT:
-            wz_friction = self.MU_ROLLING * self.GRAVITY / self.BALL_RADIUS * 0.5
-            if abs(wz) < self.DRAG_SPEED_THRESHOLD / self.BALL_RADIUS:
-                wz_friction *= abs(wz) * self.BALL_RADIUS / self.DRAG_SPEED_THRESHOLD
-            dwz = -np.sign(wz) * wz_friction
-
-        return np.array([vx, vy, ax, ay, dwx, dwy, dwz])
 
     def _rotate(self, dt: float):
         wx, wy, wz = self.angular_velocity
@@ -284,39 +342,11 @@ class Ball(QObject):
             delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
             self.orientation = delta_rot * self._orientation
 
-    def _rk4_step(self, dt: float) -> None:
-        state = self.get_state()
-        k1 = self._derivative(state)
-        k2 = self._derivative(state + dt / 2 * k1)
-        k3 = self._derivative(state + dt / 2 * k2)
-        k4 = self._derivative(state + dt * k3)
-        self.set_state(state + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4))
+
+    def _rk4_step(self, dt) -> None:
+        super()._rk4_step(dt)
         self._rotate(dt)
 
-    def apply_friction(self, dt: float) -> None:
-        self._rk4_step(dt)
-
-    def apply_force(self, impulse: float, direction: np.ndarray) -> None:
-        self.velocity += (impulse / self.MASS) * direction
-
-    def apply_spin(
-        self, hit_offset: np.ndarray, orientation: np.ndarray, impulse: float
-    ) -> None:
-        offset_x = hit_offset[0] * self.BALL_RADIUS
-        offset_y = hit_offset[1] * self.BALL_RADIUS
-
-        # Sidespin (Torque around Z axis)
-        torque_z = -offset_x * impulse
-        dwz = torque_z / self.INERTIA
-
-        # Topspin/Backspin (Torque around horizontal axis perpendicular to aim)
-        roll_axis = np.array([-orientation[1], orientation[0]])
-        torque_roll = offset_y * impulse
-        dw_roll = torque_roll / self.INERTIA
-
-        self.angular_velocity[0] += dw_roll * roll_axis[0]
-        self.angular_velocity[1] += dw_roll * roll_axis[1]
-        self.angular_velocity[2] += dwz
 
     def to_dict(self) -> dict:
         return {
@@ -389,6 +419,7 @@ class QCamera(QObject):
 
 
 class Cue(QObject):
+
     def __init__(self) -> None:
         super().__init__()
         self.power: float = 0.0  # from power bar

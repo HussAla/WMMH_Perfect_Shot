@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING, cast, override
+import numpy as np
 
 from engine.managers.settings_manager import SettingsManager
 from engine.physics_objects import Cue
@@ -23,6 +24,7 @@ class QCue(QObject):
     on2dRotationChanged: Signal = Signal(float)
     onCueShoot: Signal = Signal(float)
     onVisualChanged: Signal = Signal(bool)
+    onSpinChanged : Signal = Signal(QPointF)
 
     MAX_MARGIN = 0.3
     Y_AXIS = 1.27255
@@ -47,6 +49,8 @@ class QCue(QObject):
         self.__root = None
         self.__cue = Cue()
         self.__power_widget = None
+        self.__spin_pos = QPointF(0, 0)
+        self.__smoothed_angle : float = float(degrees(self.__angle)) * -1
 
         self.on2dRotationChanged.connect(self.__cue.set_orientation)
         initial_angle_deg = float(degrees(self.__angle)) * -1 # -180
@@ -74,6 +78,7 @@ class QCue(QObject):
         self.__power_widget = value
         self.__power_widget.onPowerChanged.connect(self.update_position)
         self.__power_widget.onHandleShoot.connect(self.onCueShoot)
+        self.__update_position()
 
     @property
     def root(self) -> QQuickItem | None:
@@ -143,6 +148,16 @@ class QCue(QObject):
         self.__position = value
         self.onPositionChanged.emit(value)
 
+    @Property(QPointF, notify=onSpinChanged)
+    def spin_pos(self):
+        return self.__spin_pos
+    
+    @Slot(QPointF)
+    def set_spin_position(self, value : QPointF):
+        self.__spin_pos = value
+        self.cue_object.hit_offset = np.array([value.x(), value.y()])
+        self.onSpinChanged.emit(value)
+
     @override
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
         # if self.__settings_manager._tablet_enabled:
@@ -191,8 +206,15 @@ class QCue(QObject):
 
         self.__delta_angle = cast(float, delta)
         angle_degrees = float(degrees(self.__angle + self.__delta_angle)) * -1
-
-        self.rotation = QVector3D(0, angle_degrees, self.TILT)
-        self.update_position()
+        diff = angle_degrees - self.__smoothed_angle
+        # normalize the angle to -180 to 180 degrees so it doesn't do a full rotation
+        while diff > 180:
+            diff -= 360
+        while diff < -180:
+            diff += 360
+        SMOOTHING = 0.25 # 0.0 = no movement, 1.0 = instant snappy movement
+        self.__smoothed_angle += diff * SMOOTHING
+        self.rotation = QVector3D(0, self.__smoothed_angle, 15)
+        self.__update_position()
         event.accept()
         return True
