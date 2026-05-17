@@ -193,6 +193,7 @@ class Game:
         self._qgame.trajectory.is_visible = False
         self._qgame.trajectory.update()
         self._qgame.cue.visible = False
+        self._qgame.cue.visible = False
 
         self._collisions_this_turn.clear()
         self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]

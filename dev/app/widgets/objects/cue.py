@@ -117,7 +117,7 @@ class QCue(QObject):
 
     @Slot()
     def reset_aim(self):
-        self.__update_position()
+        self.update_position()
         self.on2dRotationChanged.emit(self.rotation.y())
 
     @property

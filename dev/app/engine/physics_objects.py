@@ -312,6 +312,124 @@ class Ball(QObject):
         self.angular_velocity[1] += dw_roll * roll_axis[1]
         self.angular_velocity[2] += dwz
 
+
+class SimBall(PhysicsBall):
+    """ lightweight pure numpy ball to simulate trajectories"""
+
+    __slots__ = ("position", "velocity", "angular_velocity", "is_pocketed", "is_moving", "is_draggable")
+
+    def __init__(self, ball : "Ball"):
+        self.position = ball.position.copy()
+        self.velocity = ball.velocity.copy()
+        self.angular_velocity = ball.angular_velocity.copy()
+        self.is_pocketed = ball.is_pocketed
+        self.is_moving = ball.is_moving
+        self.is_draggable = ball.is_draggable
+
+
+
+class Ball(QObject, PhysicsBall):
+    # QObject works with its own dict system, so Ball doesn't work with __slots__
+    onPositionChanged: Signal = Signal(object)
+    onOrientationChanged: Signal = Signal(QQuaternion)
+    
+
+    def __init__(self, ball_position) -> None:
+        super().__init__()
+        self._position: np.ndarray = ball_position
+        self._velocity: np.ndarray = np.zeros(2)
+        self._angular_velocity: np.ndarray = np.zeros(3)  # [wx, wy, wz] in rad/s
+        self._spin: float = 0.0
+        self._is_pocketed: bool = False
+        self._is_draggable: bool = False
+        self._is_moving: bool = False
+        self._orientation: QQuaternion = QQuaternion()
+
+    @property
+    def position(self) -> np.ndarray:
+        return self._position
+
+    @position.setter
+    def position(self, pos: np.ndarray) -> None:
+        self._position = pos
+        self.onPositionChanged.emit(self._position)
+
+    @property
+    def velocity(self) -> np.ndarray:
+        return self._velocity
+
+    @velocity.setter
+    def velocity(self, velocity: np.ndarray) -> None:
+        self._velocity = velocity
+
+    @property
+    def angular_velocity(self) -> np.ndarray:
+        return self._angular_velocity
+
+    @angular_velocity.setter
+    def angular_velocity(self, ang_velocity: np.ndarray) -> None:
+        self._angular_velocity = ang_velocity
+
+    @property
+    def spin(self) -> float:
+        return self._spin
+
+    @spin.setter
+    def spin(self, spin: float) -> None:
+        self._spin = spin
+
+    @property
+    def is_pocketed(self) -> bool:
+        return self._is_pocketed
+
+    @is_pocketed.setter
+    def is_pocketed(self, boolean: bool) -> None:
+        if self._is_pocketed == boolean:
+            return
+        self._is_pocketed = boolean
+
+    @property
+    def is_draggable(self) -> bool:
+        return self._is_draggable
+
+    @is_draggable.setter
+    def is_draggable(self, boolean: bool) -> None:
+        self._is_draggable = boolean
+
+    @property
+    def is_moving(self) -> bool:
+        return self._is_moving
+
+    @is_moving.setter
+    def is_moving(self, boolean: bool) -> None:
+        self._is_moving = boolean
+
+    @property
+    def orientation(self) -> QQuaternion:
+        return self._orientation
+
+    @orientation.setter
+    def orientation(self, quaternion: QQuaternion) -> None:
+        self._orientation = quaternion
+        self.onOrientationChanged.emit(quaternion)
+
+
+    def _rotate(self, dt: float):
+        wx, wy, wz = self.angular_velocity
+        omega_mag = np.sqrt(wx**2 + wy**2 + wz**2)
+
+        if omega_mag > self.LIMIT:
+            axis = QVector3D(-wx, wz, -wy).normalized()
+            angle = np.degrees(omega_mag * dt)
+            delta_rot = QQuaternion.from_axis_and_angle(axis, angle)
+            self.orientation = delta_rot * self._orientation
+
+
+    def _rk4_step(self, dt) -> None:
+        super()._rk4_step(dt)
+        self._rotate(dt)
+
+
     def to_dict(self) -> dict:
         return {
             "position": self.position.tolist(),
@@ -400,7 +518,7 @@ class Cue(QObject):
         print("stroke")
 
         if sound_manager:
-            sound_manager.play_sound("Cue_Strike")
+            sound_manager.handle_collision_sfx("Cue_Strike", impulse_mag)
 
     def to_dict(self) -> dict:
         return {

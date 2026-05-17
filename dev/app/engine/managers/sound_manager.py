@@ -1,4 +1,5 @@
 import os
+import time
 
 from engine.data.sfx_paths import SFX
 from engine.managers.settings_manager import SettingsManager
@@ -19,6 +20,7 @@ class SoundManager(QObject):
         self._master_volume: float = self._settings_manager._master_volume
         self._sfx_volume: float = self._settings_manager._sfx_volume
         self._music_volume: float = self._settings_manager._music_volume
+        self._last_played_times : dict[str, float] = {}
         self._load_sfx()
         self.update_all_volumes()
 
@@ -85,18 +87,36 @@ class SoundManager(QObject):
             if sfx.playing:
                 sfx.stop()
 
-    def handle_collision_sfx(self, sound_key: str, impulse_mag) -> None:
+    def handle_collision_sfx(self, sound_key: str, impulse_mag: float) -> None:
         if not self._settings_manager.sound_enabled:
             return
 
-        max_impulse = 5.0  # TODO : Change based on max impulse from physics model
-        volume = min(impulse_mag / max_impulse, 1.0)
-        master_volume = self._master_volume
+        # 50ms cosldown between sfx (for multiple collisions at once)
+        current_time = time.time()
+        last_played = self._last_played_times.get(sound_key, 0.0)
+        if current_time - last_played < 0.05:
+            return
+            
+        # ignore micro-collisions 
+        if impulse_mag < 0.01:
+            return
+
+        # scale volume based on force of impact
+        max_impulse = 1.5 
+        intensity = min(impulse_mag / max_impulse, 1.0)
+
+        # soft hits very quiet, strong hits very loud
+        volume_scale = intensity ** 0.5 
 
         sfx = self._sfx.get(sound_key)
         if sfx:
-            sfx.volume = volume * master_volume
+            master_factor = 0.0 if not self._settings_manager._master_enabled else self._master_volume
+            sfx_factor = 0.0 if not self._settings_manager._sfx_enabled else self._sfx_volume
+            base_volume = self._base_volumes[sound_key]
+            
+            sfx.volume = base_volume * master_factor * sfx_factor * volume_scale
             sfx.play()
+            self._last_played_times[sound_key] = current_time
 
     @Slot(bool)
     def toggle_master_mute(self, muted: bool):

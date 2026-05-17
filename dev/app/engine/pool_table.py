@@ -139,7 +139,7 @@ class Table:
         all_new_collisions = []
 
         iterations = 0
-        MAX_ITERATIONS = 1000
+        MAX_ITERATIONS = 40
 
         while remaining_time > 1e-6:
             iterations += 1

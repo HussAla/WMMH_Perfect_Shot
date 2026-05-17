@@ -54,16 +54,18 @@ class Collision:
 
 
     def handle_collision(self) -> None:
-        from engine.pool_table import WallSegment
-        if isinstance(self._other_object, Ball): # Ball-Ball
-            self.handle_ball_ball()
-        elif isinstance(self._other_object, WallSegment): # Ball-Wall
-            self.handle_ball_wall()
+        if isinstance(self._other_object, PhysicsBall):
+            impulse = Collision.handle_ball_ball(self._ball, self._other_object)
+            if self._sound_manager and impulse is not None:
+                self._sound_manager.handle_collision_sfx("Ball_Ball", impulse)
+        else:
+            impulse = Collision.handle_ball_wall(self._ball, self._other_object)
+            if self._sound_manager and impulse is not None:
+                self._sound_manager.handle_collision_sfx("Ball_Cushion", impulse)
 
 
-    def handle_ball_ball(self) -> None:
-        b1= self._ball
-        b2: Ball = self._other_object
+    @staticmethod
+    def handle_ball_ball(b1 : "PhysicsBall | SimBall", b2 : "PhysicsBall | SimBall"):
 
         delta_pos = b2.position - b1.position
         distance = np.linalg.norm(delta_pos)
@@ -107,16 +109,11 @@ class Collision:
         b1.is_moving = True
         b2.is_moving = True
 
-        self._orientation = collision_normal
-        self._position = b1.position + collision_normal * Ball.BALL_RADIUS
-
-        if self._sound_manager:
-            self._sound_manager.play_sound("Ball_Ball")
+        return np.linalg.norm(impulse_vec)
 
 
-    def handle_ball_wall(self) -> None:
-        ball = self._ball
-        wall : "WallSegment" = self._other_object
+    @staticmethod
+    def handle_ball_wall(ball : "PhysicsBall", wall : "WallSegment"):
         n = wall.normal
         
         overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
@@ -136,8 +133,7 @@ class Collision:
 
         ball.is_moving = True
 
-        if self._sound_manager:
-            self._sound_manager.play_sound("Ball_Wall")
+        return np.linalg.norm(impulse_vec)
 
 
     def to_dict(self) -> dict:
