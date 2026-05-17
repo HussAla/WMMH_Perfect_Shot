@@ -2,7 +2,7 @@ from itertools import combinations
 from typing import Final
 
 import numpy as np
-from PySide6.QtCore import QLineF
+from PySide6.QtCore import QLineF, QObject, Signal
 from shibokensupport import feature  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -84,8 +84,12 @@ class WallSegment:
         return cls(np.array(data["p1"]), np.array(data["p2"]))
 
 
-class Table:
+class Table(QObject):
     TOI_EPSILON: Final[float] = 1e-5
+    onBallPocketed: Signal = Signal(Ball)
+    onBallStopped: Signal = Signal()
+    onCollision: Signal = Signal(Collision)
+
     DEFAULT_WORLD_MIN_X: Final[float] = -1.15088
     DEFAULT_WORLD_MAX_X: Final[float] = 1.15133
     DEFAULT_WORLD_MIN_Z: Final[float] = -0.634354
@@ -152,8 +156,13 @@ class Table:
     )
 
     def __init__(
-        self, sound_manager: SoundManager, width: float = 2.0, height: float = 1.0
+        self,
+        parent,
+        sound_manager: SoundManager,
+        width: float = 2.0,
+        height: float = 1.0,
     ) -> None:  # 2:1 ratio of width:height
+        super().__init__(parent)
         self._width: float = width
         self._height: float = height
         self._balls: list[Ball] = []
@@ -299,6 +308,7 @@ class Table:
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)
+                        self.onBallPocketed.emit(ball)
 
             # Find earliest ball-ball collision in this time step
             for b1, b2 in combinations(self._balls, 2):
@@ -340,6 +350,7 @@ class Table:
 
             # Update positions to until impact and apply friction
             step_dt = min_toi
+            are_balls_stopped = True
             for ball in self._balls:
                 if ball.is_pocketed or not ball.is_moving:
                     continue
@@ -353,22 +364,28 @@ class Table:
                     np.linalg.norm(ball.velocity) < STOP_VELOCITY
                     and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR
                 ):
+                    # we will assume the balls are stopped.
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False
+                    continue
+                are_balls_stopped = False
+
+            if are_balls_stopped:
+                # emitting the ball stopped signal.
+                # its useful for the rule set
+                self.onBallStopped.emit()
 
             # Resolve collisions
             for collision in target_collisions:
                 collision._time_of_collision = self._elapsed_ms + int(step_dt * 1000)
                 collision.handle_collision()
-                all_new_collisions.append(collision)
+                self.onCollision.emit(collision)
 
             # if step_dt = 0, forces time to advance by small amount to avoid freezing / crash
             safe_dt = max(step_dt, 1e-5) if target_collisions else step_dt
             remaining_time -= safe_dt
             self._elapsed_ms += int(safe_dt * 1000)
-
-        return all_new_collisions
 
     def all_balls_stopped(self) -> bool:
         return all(not b.is_moving for b in self._balls if not b.is_pocketed)

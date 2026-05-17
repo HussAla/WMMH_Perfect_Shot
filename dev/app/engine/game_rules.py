@@ -1,3 +1,7 @@
+import enum
+from random import choice
+from typing import cast
+
 import numpy as np
 from engine.collisions import Collision
 from engine.managers.profile_manager import Profile
@@ -6,6 +10,7 @@ from engine.physics_objects import BallColor, BallStyle
 from engine.pool_table import Ball, Table, WallSegment
 from PySide6.QtCore import QObject, Slot
 from PySide6.QtGui import QVector3D
+from widgets.components.profile_label import QProfileWidget
 from widgets.objects.ball import QBall
 from widgets.objects.game_overlay import QGame
 
@@ -15,21 +20,193 @@ class MaxBetExceededError(Exception):
         super().__init__(f"La mise ne peut exceder {max_value} $")
 
 
-from enum import Enum
+class GameState(enum.Enum):
+    WAITING_FOR_PLAYERS = enum.auto()  # means that on_game_started has not been called yet and that player1,player2 doesn't exist
+    WAITING_FOR_BREAK = (
+        enum.auto()
+    )  # means that the game is currently waiting for the player to break
 
 
-class GameState:
-    # ALL POSSIBLE STATES
-    WAITING_FOR_BREAK = 1
-    CURRENT_PLAYER = 0
-
-    def __init__(self) -> None:
-
-        # default values
-        self.__current_state = self.WAITING_FOR_BREAK
-        self.__current_player = self.CURRENT_PLAYER
+"""
+WPA pool contains strict rules, making the game harder for new players.
+I have therefore decided to use arcade rules, which are way more noob-friendly.
+(https://www.colorado.edu/umc/sites/default/files/attached-files/8-ball_rules_bca.pdf)
 
 
+RULES OF WMMH: Coup Parfait!
+
+GENERAL:
+    - white ball must hit an object 
+    - if white ball pocketed then the other player has the ball in the hand
+    - if the black gets pocketed, the other player automatically wins (break exception)
+    - A ball must hit the wall else the other player has white ball in hand
+    - the first collision must only collide between his ball 
+
+
+BREAK:
+    - if the black gets pocketed, we don't end the game, we just place it back at the middle. (i placed this rule because i think the official one are too harsh, normally you would win and also because the break is based on luck.)
+"""
+
+
+class RuleSet:
+    # handles the game rules
+    # must be intentiated once per app process
+    def __init__(self, table: Table, qgame: QGame, sound_manager: SoundManager):
+
+        # params
+        self.__table = table
+        self.__qgame = qgame
+        self.__sound_manager = sound_manager
+
+        # states
+        self.__current_turn: Profile
+        self.__current_state = (
+            GameState.WAITING_FOR_PLAYERS
+        )  # this is the default state.
+        self.__balls_pocketed_this_shot: list[QBall] = []
+
+        self.__player_1: Profile | None = None
+        self.__player_2: Profile | None = None
+
+        # break rules
+        self.__has_touched_wall = False
+        self.__has_white_ball_collided = False
+
+        # general rules
+        self.__has_hit_striped = False
+        self.__has_hit_full = False
+
+        # getting main objects
+        self.__cue = qgame.cue
+        self.__timer = qgame.profile_container.timer
+        self.__balls_handler = qgame.balls_handler
+
+        # linking the events
+        table.onBallStopped.connect(self.on_balls_stopped)
+        table.onBallPocketed.connect(self.on_ball_pocketed)
+        table.onCollision.connect(self.on_collision)
+        self.__cue.onCueShoot.connect(self.on_shoot)
+        self.__timer.onTimerEnd.connect(self.on_timer_end)
+
+    def on_collision(self, collision: Collision):
+        are_both_balls = isinstance(collision.other_object, Ball)
+
+        if are_both_balls:
+            # case where both objects are balls
+            # detect if any of them are white
+            qball1 = self.to_qball(collision.ball)
+            qball2 = self.to_qball(cast(Ball, collision.other_object))
+
+            assert qball1 is not None
+            assert qball2 is not None
+
+            if (
+                qball1.ball_style.ball_color == BallColor.EMPTY
+                or qball2.ball_style.ball_color == BallColor.EMPTY
+            ):
+                # the white ball has collided with something else, making the turn legal
+                self.__has_white_ball_collided = True
+
+    @Slot()
+    def on_ball_pocketed(self, ball: Ball):
+        # a ball has been pocketed
+        q_ball = self.to_qball(ball)
+        assert q_ball is not None  # there are no case in which q_ball is none.
+
+        self.__balls_pocketed_this_shot.append(q_ball)
+
+    def to_qball(self, ball: Ball) -> QBall | None:
+        for my_ball in self.__balls_handler.get_all_balls():  # pyright: ignore
+            if my_ball.ball_object == ball:
+                return my_ball
+
+    @Slot()
+    def on_balls_stopped(self):
+        # the balls has stopped
+
+        self.toggle_controls(False)  # disable first the controls
+
+        if self.__current_state == GameState.WAITING_FOR_BREAK:
+            # means the player has broke the balls for the first time
+
+            # first start looking if the black has been pocketed, since it's the break, we will "forgive" the player, and put the black in the center
+            if self.is_black_pocketed:
+                print("black pocketed")
+
+            # then start looking if there are wall collisions
+            if not self.__has_white_ball_collided:
+                # illegal break
+                print("illegal break")
+
+    @Slot()
+    def on_timer_end(self):
+        # fires once the timer ends
+        pass
+
+    @Slot()
+    def on_shoot(self):
+        # fires once a player shoots
+        pass
+
+    def on_game_started(self):
+        # fires each times the game starts
+
+        # start by finding the starting player
+        self.__current_turn = choice([self.player1, self.player2])
+
+        # let him perform the first break
+        self.__current_state = GameState.WAITING_FOR_BREAK
+
+    def player_emphasize(self, player: Profile):
+        # makes it clear that it's "player"'s turn visually
+        self.current_profile_widget.start_glow()
+
+    def toggle_controls(self, value: bool):
+        # it will enable/disable the controls according to value
+        self.__cue.visible = value
+        self.__qgame.trajectory.is_visible = value
+
+    @property
+    def other_player(self) -> Profile:
+        # returns the opposite of self.__current_turn
+        return cast(
+            Profile,
+            self.__player_1
+            if self.__current_turn is not self.__player_1
+            else self.__player_2,
+        )
+
+    @property
+    def current_profile_widget(self) -> QProfileWidget:
+        # returns the current player's widget (the one with the balls and name)
+        return (
+            self.__qgame.profile_container.player_1
+            if self.__current_turn == self.__player_1
+            else self.__qgame.profile_container.player_2
+        )
+
+    @property
+    def player1(self) -> Profile:
+        return cast(Profile, self.__player_1)
+
+    @player1.setter
+    def player1(self, value: Profile):
+        self.__player_1 = value
+
+    @property
+    def player2(self) -> Profile:
+        return cast(Profile, self.__player_2)
+
+    @player2.setter
+    def player2(self, value: Profile):
+        self.__player_2 = value
+
+    @property
+    def is_black_pocketed(self):
+        return cast(QBall, self.__balls_handler.get_ball("black")).is_pocketed
+
+
+"""
 class RuleSet:  # WPA Rules for 8-Ball Pool
     def __init__(self, table: Table, qgame: QGame, sound_manager: SoundManager):
         self._player1: Profile = None
@@ -248,4 +425,4 @@ class RuleSet:  # WPA Rules for 8-Ball Pool
 
         self.handle_win(collisions_this_turn)
         self._current_turn += 1
-
+"""

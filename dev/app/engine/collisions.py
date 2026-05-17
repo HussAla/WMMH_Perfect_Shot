@@ -10,7 +10,11 @@ if TYPE_CHECKING:
 
 class Collision:
     def __init__(
-        self, sound_manager: SoundManager, ball: Ball, other_object, toi: float = 0.0
+        self,
+        sound_manager: SoundManager,
+        ball: Ball,
+        other_object: "WallSegment | Ball",
+        toi: float = 0.0,
     ) -> None:
         self._ball: Ball = ball
         self._other_object = other_object
@@ -186,3 +190,11 @@ class Collision:
         return cls._create_heatmap_data(
             data["other_object"], np.array(data["position"]), data["time_of_collision"]
         )
+
+    @property
+    def other_object(self) -> "WallSegment | Ball":
+        return self._other_object
+
+    @property
+    def ball(self) -> Ball:
+        return self._ball

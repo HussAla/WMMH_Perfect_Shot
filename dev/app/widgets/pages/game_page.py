@@ -73,7 +73,7 @@ class QGamePage(QPage):
         # called only once, this function prepares the game's physics
         self.__timer = QTimer(self)
 
-        self.__table = Table(self.__sound_manager)
+        self.__table = Table(self, self.__sound_manager)
         self.__table.balls = [
             ball.ball_object
             for ball in self.__game_overlay.balls_handler.get_all_balls()
@@ -139,6 +139,7 @@ class QGamePage(QPage):
         return self.__save_manager
 
     def init_game(self, player_1: Profile, player_2: Profile):
+        # happens during the loading screen
         # called each time a new game starts
         self.__clear_game()
 
@@ -147,8 +148,6 @@ class QGamePage(QPage):
         self.__profile_manager.player_2 = player_2
         self.__rule_set.player1 = player_1
         self.__rule_set.player2 = player_2
-
-        self.__rule_set.on_game_started()
 
         # TODO: verify if the name is already taken
 
@@ -165,6 +164,14 @@ class QGamePage(QPage):
 
         # updating the bet ui
         self.__profile_container.set_bet(self.get_page_from_id("player_name_page").bet)
+
+    def post_init(self):
+        # happens after the loading screen finishes
+        # used for visual effects mostly
+
+        # we call the game rules
+
+        self.__rule_set.on_game_started()
 
     @property
     def quick_widget(self) -> QQuickWidget:

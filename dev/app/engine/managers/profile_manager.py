@@ -1,10 +1,10 @@
 import json
 from json import JSONDecodeError
 
-from PySide6.QtCore import QDateTime
-from shibokensupport import feature  # type: ignore[import-not-found]
-
 from engine.paths import PROFILES_FILE
+from PySide6.QtCore import QDateTime
+from shibokensupport import feature
+from widgets.objects.ball import QBall  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
@@ -20,6 +20,18 @@ class Profile:
         self._games_lost: int = 0
         self._games_won: int = 0
         self._games_played: int = 0
+        self._pocketed_balls: list[QBall] = []
+
+    @property
+    def pocketed_balls(self) -> list[QBall]:
+        return self._pocketed_balls
+
+    @pocketed_balls.setter
+    def pocketed_balls(self, value: list[QBall]):
+        self._pocketed_balls = value
+
+    def add_pocketed_ball(self, value: QBall):
+        self._pocketed_balls.append(value)
 
     @property
     def name(self):

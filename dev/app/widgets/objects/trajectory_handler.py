@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from widgets.objects.game_overlay import QGame
 
 
-class RaycastResult():
+class RaycastResult:
     def __init__(
         self,
         result: bool = False,
@@ -93,15 +93,19 @@ class QTrajectory(QAbsolutePositionWidget):
     ) -> RaycastResult:
         table = self.table_dimensions_2d
 
-        bounds_x = np.array([
-            table.left() + radius,
-            table.right() - radius,
-        ])
+        bounds_x = np.array(
+            [
+                table.left() + radius,
+                table.right() - radius,
+            ]
+        )
 
-        bounds_y = np.array([
-            table.top() + radius,
-            table.bottom() - radius,
-        ])
+        bounds_y = np.array(
+            [
+                table.top() + radius,
+                table.bottom() - radius,
+            ]
+        )
 
         eps = 1e-8
         candidates_t = []
@@ -111,15 +115,15 @@ class QTrajectory(QAbsolutePositionWidget):
 
         # start with horizontal walls
         if abs(direction[1]) > eps:
-            t_y = (bounds_y - white_ball_pos[1]) / direction[1] # algebre linear: p = po + t * d => t = (p - po) / d
+            t_y = (bounds_y - white_ball_pos[1]) / direction[
+                1
+            ]  # algebre linear: p = po + t * d => t = (p - po) / d
             x_y = white_ball_pos[0] + direction[0] * t_y
 
             valid_y = (t_y > 0) & (x_y >= bounds_x[0]) & (x_y <= bounds_x[1])
 
             candidates_t.append(t_y[valid_y])
-            candidates_pos.append(
-                np.column_stack((x_y[valid_y], bounds_y[valid_y]))
-            )
+            candidates_pos.append(np.column_stack((x_y[valid_y], bounds_y[valid_y])))
 
         # and then vertical walls
         if abs(direction[0]) > eps:
@@ -129,9 +133,7 @@ class QTrajectory(QAbsolutePositionWidget):
             valid_x = (t_x > 0) & (y_x >= bounds_y[0]) & (y_x <= bounds_y[1])
 
             candidates_t.append(t_x[valid_x])
-            candidates_pos.append(
-                np.column_stack((bounds_x[valid_x], y_x[valid_x]))
-            )
+            candidates_pos.append(np.column_stack((bounds_x[valid_x], y_x[valid_x])))
 
         if not candidates_t:
             return RaycastResult()
@@ -190,7 +192,11 @@ class QTrajectory(QAbsolutePositionWidget):
         )
         # start by converting QPointF to np array
         positions = np.array(
-            [[ball.position_2d.x(), ball.position_2d.y()] for ball in self.__balls]
+            [
+                [ball.position_2d.x(), ball.position_2d.y()]
+                for ball in self.__balls
+                if not ball.is_pocketed  # don't take into account pocketed balls
+            ]
         )
         if positions.size == 0:
             return RaycastResult()
@@ -243,7 +249,7 @@ class QTrajectory(QAbsolutePositionWidget):
 
     @override
     def paint_event(self, event: QPaintEvent):
-        if not self.__raycast_result.result:
+        if not self.__raycast_result.result or not self.__is_visible:
             super().paint_event(event)
             return
 
@@ -275,14 +281,18 @@ class QTrajectory(QAbsolutePositionWidget):
             hit_ball = self.__raycast_result.ball
 
             if hit_ball is not None:
-                incoming_direction = np.array([
-                    np.cos(self.__cue_angle),
-                    np.sin(self.__cue_angle),
-                ])
-                target_position = np.array([
-                    hit_ball.position_2d.x(),
-                    hit_ball.position_2d.y(),
-                ])
+                incoming_direction = np.array(
+                    [
+                        np.cos(self.__cue_angle),
+                        np.sin(self.__cue_angle),
+                    ]
+                )
+                target_position = np.array(
+                    [
+                        hit_ball.position_2d.x(),
+                        hit_ball.position_2d.y(),
+                    ]
+                )
 
                 hit_normal = target_position - self.__raycast_result.position
                 normal_length = np.linalg.norm(hit_normal)

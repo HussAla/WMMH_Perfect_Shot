@@ -24,7 +24,7 @@ class QShootWidgetContainer(QWidget):
     handle_width: float = 0.7
     left_margin: float = 0.6
 
-    MINUMUM_POWER = 0.2
+    MINUMUM_POWER = 0.01
 
     onHandleShoot: Signal = Signal(float)
 

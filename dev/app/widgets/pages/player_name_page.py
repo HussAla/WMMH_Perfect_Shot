@@ -119,7 +119,11 @@ class QPlayerNamePage(QPage):
             Profile(self.__player_2_label.profile_name),
         )
 
-        QTimer.single_shot(1000, lambda: self.go_to_page_from_id("game_page"))
+        QTimer.single_shot(1000, self.change_page)
+
+    def change_page(self):
+        self.go_to_page_from_id("game_page")
+        self.get_page_from_id("game_page").post_init()  # calling the post init function
 
     def _render_ui(self):
         from __feature__ import snake_case, true_property  # pyright: ignore

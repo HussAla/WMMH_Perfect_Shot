@@ -338,9 +338,25 @@ class QProfileContainer(QWidget):
         self.__main_layout.add_widget(self.__right_profile, 4)
 
     def update_data(self, profile_manager: ProfileManager):
+        # we will let the rule set manage the pocketed balls for aesthetic reasons.
+        # it would be ugly make it so that the ball gets pocketed and it sudenly appears on the profile widget
+        # i prefer for it to appear once the balls stopped moving
+
         self.__left_profile.set_profile(profile_manager.profiles[0])
         self.__right_profile.set_profile(profile_manager.profiles[1])
 
     @Slot()
     def set_bet(self, value: int):
         self.__timer.betting_amount = value
+
+    @property
+    def player_1(self) -> QProfileWidget:
+        return self.__left_profile
+
+    @property
+    def player_2(self) -> QProfileWidget:
+        return self.__right_profile
+
+    @property
+    def timer(self) -> QCountdown:
+        return self.__timer

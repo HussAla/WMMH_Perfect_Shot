@@ -102,7 +102,6 @@ class Game:
         self._profiles_manager: ProfileManager = profile_manager
         self._save_manager: SaveManager = save_manager
         self._bet: int = 0  # default minimum bet value? (ex.: 100?) or percentage? (see player_profile)
-        self._rule_set: RuleSet = rule_set
         self._all_collisions: list[Collision] = []
         self._is_simulating: bool = False
         self._collisions_this_turn: list[Collision] = []
@@ -225,7 +224,6 @@ class Game:
             self._collisions_this_turn.extend(new_collisions)
 
         if self._table.all_balls_stopped():
-            print("MOMOMAAZ")
             self._is_simulating = False
             self._qgame.cue.reset_aim()
             self._qgame.cue.visible = True
@@ -251,12 +249,6 @@ class Game:
                 if qball._ball == phy_ball:
                     qballs_pocketed_this_turn.append(qball)
                     break
-
-        self._rule_set.advance_turn(
-            self._collisions_this_turn, qballs_pocketed_this_turn
-        )
-        if self._rule_set.check_scratch(self._collisions_this_turn):
-            self.reset_cue_ball()
 
         self._current_turn += 1
         self._elapsed_turn_time = 0
