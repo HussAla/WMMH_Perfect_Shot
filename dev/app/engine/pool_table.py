@@ -15,7 +15,8 @@ from engine.physics_objects import Ball, Cue
 
 
 class Pocket:
-    POCKET_RADIUS: float = 0.07
+    POCKET_RADIUS: float = 0.08  # 0.07
+    POCKET_RADIUS_SQUARE: float = 0.08**2
 
     def __init__(self, position: np.ndarray) -> None:
         self._pocket_position: np.ndarray = position
@@ -37,8 +38,12 @@ class WallSegment:
     def __init__(self, p1: np.ndarray, p2: np.ndarray) -> None:
         self._p1: np.ndarray = p1
         self._p2: np.ndarray = p2
-        wall_vector = p2 - p1
-        perp_vector = np.array([-wall_vector[1], wall_vector[0]])
+
+        # caching the walls geometry
+        self._segment_vector = self.p2 - self.p1
+        self._segment_length = np.linalg.norm(self._segment_vector)
+        self._segment_vector_unit = self._segment_vector / self._segment_length
+        perp_vector = np.array([-self._segment_vector[1], self._segment_vector[0]])
         self._normal = perp_vector / np.linalg.norm(perp_vector)
 
     @property
@@ -56,17 +61,14 @@ class WallSegment:
     def distance_to_wall(
         self, point: np.ndarray
     ) -> float:  # distance between a point and the closest point on the segment
-        segment_vector = self.p2 - self.p1
         point_vector = point - self._p1
-        segment_length = np.linalg.norm(segment_vector)
-        segment_vector_unit = segment_vector / segment_length
-        point_vector_scaled = point_vector / segment_length
+        point_vector_scaled = point_vector / self._segment_length
         t = np.dot(
-            segment_vector_unit, point_vector_scaled
+            self._segment_vector_unit, point_vector_scaled
         )  # projection of point on segment, which point on the segment the ball is aligned with
         # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
         t = np.clip(t, 0, 1)
-        closest_point = self._p1 + t * segment_vector
+        closest_point = self._p1 + t * self._segment_vector
         distance = float(np.linalg.norm(point - closest_point))
         return distance
 
@@ -83,6 +85,7 @@ class WallSegment:
 
 
 class Table:
+    TOI_EPSILON: Final[float] = 1e-5
     DEFAULT_WORLD_MIN_X: Final[float] = -1.15088
     DEFAULT_WORLD_MAX_X: Final[float] = 1.15133
     DEFAULT_WORLD_MIN_Z: Final[float] = -0.634354
@@ -263,7 +266,7 @@ class Table:
         while remaining_time > 1e-6:
             iterations += 1
             min_toi = remaining_time
-            target_collision = None
+            target_collisions = []
 
             if iterations >= MAX_ITERATIONS:
                 for ball in self._balls:
@@ -290,12 +293,12 @@ class Table:
                 if ball.is_pocketed or not ball.is_moving:
                     continue
                 for pocket in self._pockets:
-                    distance = np.linalg.norm(ball.position - pocket.pocket_position)
-                    if distance < Pocket.POCKET_RADIUS / 2:
+                    # square optimization
+                    delta = ball.position - pocket.pocket_position
+                    if np.dot(delta, delta) < Pocket.POCKET_RADIUS_SQUARE / 4:
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)
-            # +================================
 
             # Find earliest ball-ball collision in this time step
             for b1, b2 in combinations(self._balls, 2):
@@ -303,9 +306,17 @@ class Table:
                     # if one of the balls are pocketed then we dont include it
                     continue
                 toi = Collision.find_toi_ball_ball(b1, b2)
-                if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
+                if not 0 <= toi <= remaining_time:
+                    continue
+
+                if toi < min_toi - self.TOI_EPSILON:
                     min_toi = toi
-                    target_collision = Collision(self._sound_manager, b1, b2, toi)
+                    target_collisions = [Collision(self._sound_manager, b1, b2, toi)]
+                elif abs(toi - min_toi) <= self.TOI_EPSILON:
+                    min_toi = min(min_toi, toi)
+                    target_collisions.append(
+                        Collision(self._sound_manager, b1, b2, toi)
+                    )
 
             # Find earliest ball-wall collision in this time step
             for ball in self._balls:
@@ -313,10 +324,18 @@ class Table:
                     continue
                 for wall in self._wall_segments:
                     toi = Collision.find_toi_ball_wall(ball, wall)
-                    if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
+                    if not 0 <= toi <= remaining_time:
+                        continue
+
+                    if toi < min_toi - self.TOI_EPSILON:
                         min_toi = toi
-                        target_collision = Collision(
-                            self._sound_manager, ball, wall, toi
+                        target_collisions = [
+                            Collision(self._sound_manager, ball, wall, toi)
+                        ]
+                    elif abs(toi - min_toi) <= self.TOI_EPSILON:
+                        min_toi = min(min_toi, toi)
+                        target_collisions.append(
+                            Collision(self._sound_manager, ball, wall, toi)
                         )
 
             # Update positions to until impact and apply friction
@@ -339,15 +358,13 @@ class Table:
                     ball.is_moving = False
 
             # Resolve collisions
-            if target_collision:
-                target_collision._time_of_collision = self._elapsed_ms + int(
-                    step_dt * 1000
-                )
-                target_collision.handle_collision()
-                all_new_collisions.append(target_collision)
+            for collision in target_collisions:
+                collision._time_of_collision = self._elapsed_ms + int(step_dt * 1000)
+                collision.handle_collision()
+                all_new_collisions.append(collision)
 
             # if step_dt = 0, forces time to advance by small amount to avoid freezing / crash
-            safe_dt = max(step_dt, 1e-5) if target_collision else step_dt
+            safe_dt = max(step_dt, 1e-5) if target_collisions else step_dt
             remaining_time -= safe_dt
             self._elapsed_ms += int(safe_dt * 1000)
 

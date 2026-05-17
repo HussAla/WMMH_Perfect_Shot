@@ -361,7 +361,7 @@ class QCamera(QObject):
 
         super().__init__(parent)
         # initial transforms
-        self.__position = QVector3D(0, 2.5, 0)
+        self.__position = QVector3D(0, 2.7, -0.2)
         self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
 
     @Property(QVector3D, notify=onRotationChanged)

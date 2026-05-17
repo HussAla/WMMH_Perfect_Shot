@@ -201,20 +201,9 @@ Item {
                 var midX = (p1.x + p2.x) / 2;
                 var midY = (p1.y + p2.y) / 2;
 
-                var normalStart = game_view_3d.mapFrom3DScene(Qt.vector3d(
-                    (segment.x1 + segment.x2) / 2,
-                    debugY,
-                    (segment.z1 + segment.z2) / 2
-                ));
-                var normalEnd = game_view_3d.mapFrom3DScene(Qt.vector3d(
-                    (segment.x1 + segment.x2) / 2 + segment.nx * 0.08,
-                    debugY,
-                    (segment.z1 + segment.z2) / 2 + segment.nz * 0.08
-                ));
-                var normalAngle = Math.atan2(
-                    normalEnd.y - normalStart.y,
-                    normalEnd.x - normalStart.x
-                );
+                var normalStart = game_view_3d.mapFrom3DScene(Qt.vector3d((segment.x1 + segment.x2) / 2, debugY, (segment.z1 + segment.z2) / 2));
+                var normalEnd = game_view_3d.mapFrom3DScene(Qt.vector3d((segment.x1 + segment.x2) / 2 + segment.nx * 0.02, debugY, (segment.z1 + segment.z2) / 2 + segment.nz * 0.02));
+                var normalAngle = Math.atan2(normalEnd.y - normalStart.y, normalEnd.x - normalStart.x);
                 var arrowLength = 9;
 
                 ctx.strokeStyle = "rgba(255, 80, 210, 0.95)";
@@ -227,14 +216,8 @@ Item {
 
                 ctx.beginPath();
                 ctx.moveTo(normalEnd.x, normalEnd.y);
-                ctx.lineTo(
-                    normalEnd.x - arrowLength * Math.cos(normalAngle - Math.PI / 6),
-                    normalEnd.y - arrowLength * Math.sin(normalAngle - Math.PI / 6)
-                );
-                ctx.lineTo(
-                    normalEnd.x - arrowLength * Math.cos(normalAngle + Math.PI / 6),
-                    normalEnd.y - arrowLength * Math.sin(normalAngle + Math.PI / 6)
-                );
+                ctx.lineTo(normalEnd.x - arrowLength * Math.cos(normalAngle - Math.PI / 6), normalEnd.y - arrowLength * Math.sin(normalAngle - Math.PI / 6));
+                ctx.lineTo(normalEnd.x - arrowLength * Math.cos(normalAngle + Math.PI / 6), normalEnd.y - arrowLength * Math.sin(normalAngle + Math.PI / 6));
                 ctx.closePath();
                 ctx.fill();
 

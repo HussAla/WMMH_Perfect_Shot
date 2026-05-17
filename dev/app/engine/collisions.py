@@ -38,10 +38,12 @@ class Collision:
         delta_velocity = b2.velocity - b1.velocity
 
         a = np.dot(delta_velocity, delta_velocity)  # equivalent to norm(v) * norm(v)
+        b = 2 * np.dot(delta_pos, delta_velocity)
+        if b >= 0:
+            return float("inf")
         if a < Ball.LIMIT:
             # if the direction is the same, then we can assume that there will be no futur collisions.
             return float("inf")
-        b = 2 * np.dot(delta_pos, delta_velocity)
         c = np.dot(delta_pos, delta_pos) - (2 * Ball.BALL_RADIUS) ** 2
 
         discriminant = b**2 - 4 * a * c
