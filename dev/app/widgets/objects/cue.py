@@ -78,7 +78,7 @@ class QCue(QObject):
         self.__power_widget = value
         self.__power_widget.onPowerChanged.connect(self.update_position)
         self.__power_widget.onHandleShoot.connect(self.onCueShoot)
-        self.__update_position()
+        self.update_position()
 
     @property
     def root(self) -> QQuickItem | None:
@@ -121,7 +121,7 @@ class QCue(QObject):
 
     @Slot()
     def reset_aim(self):
-        self.__update_position()
+        self.update_position()
         self.on2dRotationChanged.emit(self.rotation.y())
 
     @property
@@ -215,6 +215,6 @@ class QCue(QObject):
         SMOOTHING = 0.25 # 0.0 = no movement, 1.0 = instant snappy movement
         self.__smoothed_angle += diff * SMOOTHING
         self.rotation = QVector3D(0, self.__smoothed_angle, 15)
-        self.__update_position()
+        self.update_position()
         event.accept()
         return True

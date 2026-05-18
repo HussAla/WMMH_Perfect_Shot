@@ -231,11 +231,9 @@ class PhysicsBall:
 
 
 class SimBall(PhysicsBall):
-    """ lightweight pure numpy ball to simulate trajectories"""
-
     __slots__ = ("position", "velocity", "angular_velocity", "is_pocketed", "is_moving", "is_draggable")
 
-    def __init__(self, ball : "Ball"):
+    def __init__(self, ball: "Ball"):
         self.position = ball.position.copy()
         self.velocity = ball.velocity.copy()
         self.angular_velocity = ball.angular_velocity.copy()
@@ -243,13 +241,24 @@ class SimBall(PhysicsBall):
         self.is_moving = ball.is_moving
         self.is_draggable = ball.is_draggable
 
+    @classmethod
+    def from_state(cls, position: np.ndarray, velocity: np.ndarray, angular_velocity: np.ndarray | None = None) -> "SimBall":
+        sim = cls.__new__(cls)
+        sim.position = position.copy()
+        sim.velocity = velocity.copy()
+        sim.angular_velocity = np.zeros(3) if angular_velocity is None else angular_velocity.copy()
+        sim.is_pocketed = False
+        sim.is_moving = True
+        sim.is_draggable = False
+        return sim
+
 
 
 class Ball(QObject, PhysicsBall):
     # QObject works with its own dict system, so Ball doesn't work with __slots__
     onPositionChanged: Signal = Signal(object)
     onOrientationChanged: Signal = Signal(QQuaternion)
-    
+    onPocketedChanged: Signal = Signal(bool)
 
     def __init__(self, ball_position) -> None:
         super().__init__()

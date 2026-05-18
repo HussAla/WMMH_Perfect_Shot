@@ -101,7 +101,6 @@ class QGame(QWidget):
 
         # GAME HUD
         self.__hud = QHud(self.__quick_widget)
-        self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
@@ -112,7 +111,7 @@ class QGame(QWidget):
         self.spin_ball.onCursorPositionChanged.connect(
             self.__cue.set_spin_position
         )
-        self.__cue.onSpinChanged.connect(_on_length_changed)
+        self.__cue.onSpinChanged.connect(lambda _ : self.__trajectory_handler.refresh())
 
     def _create_game_hierarchy(self):
 

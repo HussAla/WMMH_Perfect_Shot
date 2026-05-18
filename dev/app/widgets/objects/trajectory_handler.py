@@ -2,11 +2,12 @@ from typing import TYPE_CHECKING, override
 
 import numpy as np
 from PySide6.QtCore import QObject, QPoint, QRectF, QSizeF, Qt, Slot, QPointF, QTimer
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent, QPen, QPainterPath, QBrush
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPainterPath, QBrush
 from PySide6.QtWidgets import QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.objects.ball import QBall
-from engine.physics_objects import BallColor
+from engine.physics_objects import BallColor, PhysicsBall
+from engine.pool_table import Table
 
 if TYPE_CHECKING:
     from engine.game import Game
@@ -39,15 +40,17 @@ class QTrajectory(QAbsolutePositionWidget):
         self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.relative_size = QSizeF(1.0, 1.0)
-        self._max_cue_frames : int = 40
+        self._max_cue_frames : int = 15
 
     @property
     def game(self) -> "Game | None":
         return self.__game
     
     @game.setter
-    def game(self, game : "Game") -> None:
+    def game(self, game: "Game") -> None:
         self.__game = game
+        # refresh whenever white ball is moved
+        self.__white_ball._ball.onPositionChanged.connect(self._on_white_ball_moved)
 
     @Slot(int)
     def set_max_cue_frames(self, n : int) -> None: # accessible via UI to make path longer/shorter
@@ -97,7 +100,7 @@ class QTrajectory(QAbsolutePositionWidget):
             BallColor.RED: QColor(255, 0, 0, 210),
             BallColor.PURPLE: QColor(150, 0, 255, 210),
             BallColor.ORANGE: QColor(255, 140, 0, 210),
-            BallColor.GREEN: QColor(0, 180, 0, 210),
+            BallColor.GREEN: QColor(0, 255, 0, 210),
             BallColor.DARK_RED: QColor(139, 0, 0, 210),
             BallColor.BLACK: QColor(50, 50, 50, 210)
         }
@@ -120,16 +123,8 @@ class QTrajectory(QAbsolutePositionWidget):
         for i in range(1, len(pts)):
             path.line_to(QPointF(pts[i][0], pts[i][1]))
 
-        start_pt = QPointF(pts[0][0], pts[0][1])
-        end_pt = QPointF(pts[-1][0], pts[-1][1])
-        gradient = QLinearGradient(start_pt, end_pt)
-        
-        gradient.set_color_at(1.0, color)
-        fade_color = QColor(color.red(), color.green(), color.blue(), 30) 
-        gradient.set_color_at(0.0, fade_color)
-
-        pen = QPen(QBrush(gradient), 2.5, Qt.PenStyle.SolidLine)
-        pen.set_cap_style(Qt.PenCapStyle.SquareCap)
+        pen = QPen(QBrush(color), 2.5, Qt.PenStyle.SolidLine)
+        pen.set_cap_style(Qt.PenCapStyle.RoundCap)
         pen.set_join_style(Qt.PenJoinStyle.RoundJoin)
         
         painter.set_pen(pen)
@@ -146,12 +141,16 @@ class QTrajectory(QAbsolutePositionWidget):
 
 
     def refresh(self) -> None:
-        # self.__raycast_result = self.raycast()
         if self.__game is not None:
-            self.__predicted = self.__game.get_predicted_trajectories()
+            self.__predicted = self.__game.get_predicted_trajectories(self._max_cue_frames)
         else:
             self.__predicted = {}
         self.update()
+
+    @Slot(object)
+    def _on_white_ball_moved(self, _) -> None:
+        if self.__is_visible:
+            self.refresh()
 
 
     @override
@@ -163,95 +162,82 @@ class QTrajectory(QAbsolutePositionWidget):
 
     @override
     def paint_event(self, event: QPaintEvent):
-        if not self.is_visible:
-            super().paint_event(event)
-            return
-        
-        has_sim = bool(self.__predicted.get("cue_path"))
-        if not has_sim:
+        if not self.is_visible or not self.__predicted:
             super().paint_event(event)
             return
 
+        pre_path = self.__predicted.get("pre_path", [])
+        if not pre_path:
+            super().paint_event(event)
+            return
+
+        rect = self.table_dimensions_2d
+        if rect.is_empty():
+            super().paint_event(event)
+            return
+
+        def m2p(world_pos: np.ndarray) -> np.ndarray:
+            tx = (world_pos[0] - Table.DEFAULT_WORLD_MIN_X) / (Table.DEFAULT_WORLD_MAX_X - Table.DEFAULT_WORLD_MIN_X)
+            tz = (world_pos[1] - Table.DEFAULT_WORLD_MIN_Z) / (Table.DEFAULT_WORLD_MAX_Z - Table.DEFAULT_WORLD_MIN_Z)
+            return np.array([rect.left() + tx * rect.width(), rect.top() + tz * rect.height()])
+
         painter = QPainter(self)
         did_save = False
-        
+
         try:
             painter.set_render_hint(QPainter.RenderHint.Antialiasing)
             painter.save()
             did_save = True
 
-            white_pixel_pos = np.array([self.__white_ball.position_2d.x(),
-                                        self.__white_ball.position_2d.y()])
-            radius = self.__white_ball.radius_2d
+            post_cue = self.__predicted.get("post_cue_path", [])
+            if post_cue:
+                ghost_pos = post_cue[0]
+            else:
+                ghost_pos = self.__predicted.get("ghost_pos")
 
-            if has_sim:
-                cue_pixels = [self._m_to_pixels(p) for p in self.__predicted["cue_path"]]
-                cue_pixels = cue_pixels[:self._max_cue_frames]
-                contact_frame = self.__predicted["contact_frame"]
+            contact_norm = self.__predicted.get("contact_norm")
+            visual_radius = self.__white_ball.radius_2d or 8.0
 
-                contact_frame = self.__predicted.get("contact_frame", -1)
-                all_paths = self.__predicted.get("all_paths", {})
-                ghost_pos = self.__predicted.get("ghost_position")
+            pre_pixels = [m2p(p) for p in pre_path]
+            if ghost_pos is not None:
+                gb_px = m2p(ghost_pos)
+                pre_pixels.append(gb_px)
 
-                # split cue path
-                if contact_frame != -1 and contact_frame < len(cue_pixels):
-                    pre_contact = [white_pixel_pos] + cue_pixels[1:contact_frame+1]
-                    post_contact = cue_pixels[contact_frame:]
-                else:
-                    pre_contact = [white_pixel_pos] + cue_pixels[1:]
-                    post_contact = []
+            wb_pos_2d = self.__white_ball.position_2d
+            if wb_pos_2d.x() != 0 or wb_pos_2d.y() != 0:
+                pre_pixels[0] = np.array([wb_pos_2d.x(), wb_pos_2d.y()])
+                
+            self._draw_sim_path(painter, pre_pixels, QColor(255, 255, 255, 210))
 
-                # aim path
-                self._draw_sim_path(painter, pre_contact, QColor(255, 255, 255, 210))
+            if ghost_pos is not None and contact_norm is not None:
+                # ghost ball
+                painter.set_pen(QPen(QColor(255, 255, 255, 200), 1.5))
+                painter.set_brush(Qt.BrushStyle.NoBrush)
+                painter.draw_ellipse(QPointF(gb_px[0], gb_px[1]), float(visual_radius), float(visual_radius))
 
-                # cue path after hit
-                if post_contact:
-                    self._draw_sim_path(painter, post_contact, QColor(255, 255, 255, 120))
+                # cue ball post-impact path
+                if post_cue:
+                    cue_pixels = [m2p(p) for p in post_cue]
+                    cue_pixels[0] = gb_px
+                    self._draw_sim_path(painter, cue_pixels, QColor(255, 255, 255, 120))
 
-                # hit ball ball
-                for obj_id, path_data in all_paths.items():
-                    if path_data["color"] == BallColor.EMPTY: continue # Skip cue ball
-                    pts = [self._m_to_pixels(p) for p in path_data["path"]]
-                    if len(pts) > 1 and ghost_pos is not None:
-                        self._draw_sim_path(painter, [self._m_to_pixels(ghost_pos)] + pts, self._get_qcolor(path_data["color"]))
+                # hit ball post-impact path
+                post_hit = self.__predicted.get("post_hit_path", [])
+                hit_color = self.__predicted.get("hit_color")
+                if post_hit and hit_color:
+                    hit_pixels = [m2p(p) for p in post_hit]
+                    self._draw_sim_path(painter, hit_pixels, self._get_qcolor(hit_color))
 
-                if ghost_pos is not None:
-                    gb_px = cue_pixels[contact_frame] if 0 <= contact_frame < len(cue_pixels) else self._m_to_pixels(ghost_pos)
-                    # draw ghost ball
-                    painter.set_pen(QPen(QColor(255, 255, 255, 200), 1.5))
-                    painter.set_brush(Qt.BrushStyle.NoBrush)
-                    painter.draw_ellipse(QPoint(int(gb_px[0]), int(gb_px[1])), int(radius), int(radius))
-                    # draw contact point
-                    first_hit_path = next(
-                        (pd["path"] for pd in all_paths.values() if pd["color"] != BallColor.EMPTY and pd["path"]),
-                        None
-                    )
-                    if first_hit_path:
-                        target_px = self._m_to_pixels(first_hit_path[0])
-                        contact_dir = target_px - gb_px
-                        norm = np.linalg.norm(contact_dir)
-                        if norm > 0:
-                            contact_dir /= norm
-                        contact_dot = gb_px + contact_dir * radius
-                        painter.set_pen(Qt.PenStyle.NoPen)
-                        painter.set_brush(QColor(255, 255, 255, 255))
-                        painter.draw_ellipse(QPoint(int(contact_dot[0]), int(contact_dot[1])), 3, 3)
-                elif pre_contact:
-                    # draw wall contact point
-                    first_hit_path = next(
-                        (pd["path"] for pd in all_paths.values() if pd["color"] != BallColor.EMPTY and pd["path"]),
-                        None
-                    )
-                    if first_hit_path:
-                        target_px = self._m_to_pixels(first_hit_path[0])
-                        contact_dir = target_px - gb_px
-                        norm = np.linalg.norm(contact_dir)
-                        if norm > 0:
-                            contact_dir /= norm
-                        contact_dot = gb_px + contact_dir * radius
-                        painter.set_pen(Qt.PenStyle.NoPen)
-                        painter.set_brush(QColor(255, 255, 255, 255))
-                        painter.draw_ellipse(QPoint(int(contact_dot[0]), int(contact_dot[1])), 3, 3)
+                # contact dot
+                cn_2d = np.array([contact_norm[0], contact_norm[1]])
+                cn_len = np.linalg.norm(cn_2d)
+                if cn_len > 1e-8:
+                    cn_2d = cn_2d / cn_len
+                cp_px = gb_px + cn_2d * visual_radius
+                
+                painter.set_pen(Qt.PenStyle.NoPen)
+                painter.set_brush(QColor(255, 255, 255, 255))
+                painter.draw_ellipse(QPointF(cp_px[0], cp_px[1]), 3.0, 3.0)
 
         finally:
             if did_save and painter.is_active():

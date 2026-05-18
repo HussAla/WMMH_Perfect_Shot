@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 
 import numpy as np
-from itertools import combinations
 from PySide6.QtCore import QDateTime
 from shibokensupport import feature  # type: ignore[import-not-found]
 
@@ -16,7 +15,7 @@ from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
 from engine.physics_objects import Ball, Cue, PhysicsBall, SimBall
 from engine.player_profile import Profile, ProfileManager
-from engine.pool_table import Table, WallSegment
+from engine.pool_table import Table, WallSegment, Pocket
 from widgets.objects.ball import BALL_START_POSITIONS, BallColor, QBall
 from widgets.objects.game_overlay import QGame
 
@@ -197,7 +196,7 @@ class Game:
 
         self._qgame.trajectory.visible = False
         self._qgame.trajectory.update()
-        self._qgame.cue.visible = True
+        self._qgame.cue.visible = False
 
         self._collisions_this_turn.clear()
         self._balls_pocketed_before_strike = [b for b in self.table._balls if b.is_pocketed]
@@ -213,7 +212,6 @@ class Game:
         return self._sound_manager
 
     def update(self, dt_seconds: float) -> None:
-        # dt_seconds is in seconds
 
         if not self._is_simulating:
             return
@@ -270,183 +268,195 @@ class Game:
         self._is_finished = True
         # save_btn.clicked.connect(self.save())
 
-    def get_predicted_trajectories(self) -> dict:
-        from engine.physics_objects import SimBall
-
-        empty = {
-            "cue_path" : [],
-            "hit_path" : [],
-            "contact_frame" : -1
-            }
-        
-        if not hasattr(self, "_qballs"):
-            return empty
-
-        try:
-            white_qb = next(qb for qb in self._qballs if qb.ball_style.ball_color == BallColor.EMPTY)
-            cue_index = self.table.balls.index(white_qb.ball_object)
-        except (StopIteration, ValueError):
-            return empty
-        
-        sim_balls = [SimBall(b) for b in self.table.balls]
-        sim_to_real = {id(sim): real for sim, real in zip(sim_balls, self.table.balls)}
-        walls = self.table._wall_segments
-        sim_cue_ball = sim_balls[cue_index]
-        ball_paths = {id(sb): [sb.position.copy()] for sb in sim_balls}
-        
-        # Use real power curve trajectory dynamically with spin
-        sim_power = max(0.4, self._cue.power) # min 40% power so trajectory always shows up even when just aiming
-        prediction_speed = sim_power * PhysicsBall.MAX_SHOT_SPEED
-        
-        sim_cue_ball.velocity = self._cue.orientation * prediction_speed
-        sim_cue_ball.apply_spin(self._cue.hit_offset, self._cue.orientation, sim_power * PhysicsBall.MASS)
-        sim_cue_ball.is_moving = True
-
-        tail_steps = self._qgame.trajectory._max_cue_frames if hasattr(self, '_qgame') else 40
-            
-        dt = 0.015
-        cue_path = [sim_cue_ball.position.copy()]
-        ghost_position = None
-        contact_frame = -1
-        post_contact_steps = 0
-        all_paths = {id(sim_cue_ball): {"path": [], "color": BallColor.EMPTY}}
-        
-        for _ in range(1000):
-            next_toi = dt
-            next_col = None
-
-            # find next collision
-            for b in sim_balls:
-                if b.is_pocketed or not b.is_moving: continue
-                for wall in walls:
-                    toi = Collision.find_toi_ball_wall(b, wall)
-                    if 0 <= toi < next_toi:
-                        next_toi = toi
-                        next_col = (b, wall, "wall")
-                for other in sim_balls:
-                    if other is b or other.is_pocketed: continue
-                    toi = Collision.find_toi_ball_ball(b, other)
-                    if 0 <= toi < next_toi:
-                        next_toi = toi
-                        next_col = (b, other, "ball")
-
-            # advance all moving balls to next collisison
-            for b in sim_balls:
-                if b.is_pocketed or not b.is_moving: continue
-                b.position += b.velocity * next_toi
-                b.apply_friction(next_toi)
-                
-                if b is sim_cue_ball:
-                    cue_path.append(b.position.copy())
-                else:
-                    if id(b) not in all_paths:
-                        orig = sim_to_real[id(b)]
-                        qb = next((q for q in self._qballs if q._ball is orig), None)
-                        all_paths[id(b)] = {"path": [], "color": qb.ball_style.ball_color if qb else BallColor.YELLOW}
-                    all_paths[id(b)]["path"].append(b.position.copy())
-
-            # handle collision
-            if next_col:
-                if next_col[2] == "wall":
-                    Collision.handle_ball_wall(next_col[0], next_col[1])
-                elif next_col[2] == "ball":
-                    b1, b2 = next_col[0], next_col[1]
-                    # first ball hit, ghost balla and branching
-                    if contact_frame == -1 and (b1 is sim_cue_ball or b2 is sim_cue_ball):
-                        contact_frame = len(cue_path) - 1
-                        n = b2.position - b1.position
-                        dist = np.linalg.norm(n)
-                        if dist > 1e-6:
-                            ghost_position = (b2.position - (n / dist) * (2 * Ball.BALL_RADIUS)).copy()
-                        Collision.handle_ball_ball(b1, b2)
-                    else:
-                        # second ball hit, end trajectory
-                        break
-
-            if contact_frame != -1:
-                post_contact_steps += 1
-                if post_contact_steps >= tail_steps:
-                    break
-            if all(not b.is_moving for b in sim_balls):
-                break
-
-        return {
-            "cue_path": cue_path,
-            "contact_frame": contact_frame,
-            "ghost_position": ghost_position,
-            "all_paths": all_paths
+    def get_predicted_trajectories(self, max_path_frames: int = 15) -> dict:
+        EMPTY = {
+            "pre_path": [], "ghost_pos": None,
+            "post_cue_path": [], "post_hit_path": [],
+            "hit_color": None, "contact_norm": None,
         }
-    
-    
-    @staticmethod
-    def _sim_step(sim_balls : list[SimBall], walls : list[WallSegment], dt : float, cue_ball = None):
-        remaining = dt
-        first_hit, first_hit_index = None, -1
-        max_iterations = 80
-        collision_events = []
 
-        for _ in range(max_iterations):
-            if remaining <= 1e-6:
+        if not hasattr(self, "_qballs"):
+            return EMPTY
+
+        white_qb = next((qb for qb in self._qballs if qb.ball_style.ball_color == BallColor.EMPTY), None)
+        if white_qb is None or white_qb.ball_object.is_pocketed:
+            return EMPTY
+
+        white_pos = white_qb.ball_object.position.copy()
+        aim = self._cue.orientation.copy()
+        aim_norm = float(np.linalg.norm(aim))
+        if aim_norm < 1e-8:
+            return EMPTY
+        aim /= aim_norm
+        power = max(self._cue.power, 0.25)
+
+        # aiming at pocket
+        pocket_t = float("inf")
+        for pocket in self._table._pockets:
+            to_p = pocket.pocket_position - white_pos
+            t_proj = float(np.dot(to_p, aim))
+            if t_proj <= 0: 
+                continue
+            d_sq = float(np.dot(to_p, to_p) - t_proj * t_proj)
+            if d_sq >= (Pocket.POCKET_RADIUS)**2: 
+                continue
+            if 0 < t_proj < pocket_t:
+                pocket_t = t_proj
+
+        # aiming at ball
+        ball_t = float("inf")
+        hit_qball = None
+        coll_r = PhysicsBall.BALL_RADIUS * 2.0
+
+        for qb in self._qballs:
+            if qb is white_qb or qb.ball_object.is_pocketed:
+                continue
+            to_b = qb.ball_object.position - white_pos
+            t_proj = float(np.dot(to_b, aim))
+            if t_proj <= 0:
+                continue
+            d_sq = float(np.dot(to_b, to_b) - t_proj * t_proj)
+            if d_sq >= coll_r * coll_r:
+                continue
+            t = t_proj - np.sqrt(max(0.0, coll_r * coll_r - d_sq))
+            if 0 < t < ball_t:
+                ball_t = t
+                hit_qball = qb
+
+        # aiming at wall
+        wall_t = float("inf")
+        hit_wall = None
+        for wall in self._table._wall_segments:
+            n = wall.normal
+            d_n = float(np.dot(aim, n))
+            if d_n >= -1e-10: # moving away from or parallel to the wall
+                continue
+            dist_perp = float(np.dot(white_pos - wall.p1, n))
+            t = (dist_perp - PhysicsBall.BALL_RADIUS) / (-d_n)
+            if t < -0.001 or t >= wall_t:
+                continue
+            contact = white_pos + t * aim
+            # make sure ball actually hits wall segment
+            if wall.distance_to_wall(contact) > PhysicsBall.BALL_RADIUS + 0.001:
+                continue
+            wall_t = t
+            hit_wall = wall
+
+        if pocket_t < ball_t and pocket_t < wall_t:
+            ghost_pos = white_pos + aim * pocket_t
+            return {"pre_path": [white_pos, ghost_pos]}
+
+        if ball_t == float("inf") and wall_t == float("inf"):
+            return EMPTY
+
+        result = dict(EMPTY)
+
+        if ball_t <= wall_t and hit_qball is not None:
+            ghost_pos = white_pos + aim * ball_t
+            hit_pos = hit_qball.ball_object.position.copy()
+
+            delta = hit_pos - ghost_pos
+            d_len = float(np.linalg.norm(delta))
+            col_n = delta / d_len if d_len > 1e-8 else aim
+
+            result["pre_path"] = [white_pos, ghost_pos]
+            result["ghost_pos"] = ghost_pos
+            result["contact_norm"] = col_n
+            result["hit_color"] = hit_qball.ball_style.ball_color
+
+            cue_speed = power * PhysicsBall.MAX_SHOT_SPEED
+            v_cue = aim * cue_speed
+            v_rel_n = float(np.dot(v_cue, col_n))
+            if v_rel_n > 0:
+                e = PhysicsBall.RESTITUTION_BALL
+                j = (1 + e) * v_rel_n / (2 / PhysicsBall.MASS)
+                imp = j * col_n
+                cue_v_after = v_cue - imp / PhysicsBall.MASS
+                hit_v_after = imp  / PhysicsBall.MASS
+            else:
+                cue_v_after = v_cue.copy()
+                hit_v_after = np.zeros(2)
+
+            cue_ang = self._launch_angular_velocity(aim, power)
+            result["post_cue_path"] = self._sim_path(ghost_pos, cue_v_after, cue_ang, max_path_frames)
+            result["post_hit_path"] = self._sim_path(hit_pos, hit_v_after, np.zeros(3), max_path_frames)
+
+        else:
+            ghost_pos = white_pos + aim * wall_t
+            result["pre_path"] = [white_pos, ghost_pos]
+            result["ghost_pos"] = ghost_pos
+            result["contact_norm"] = -hit_wall.normal
+            
+            cue_speed = power * PhysicsBall.MAX_SHOT_SPEED
+            v_cue = aim * cue_speed
+            cue_ang = self._launch_angular_velocity(aim, power)
+
+            # bounce with wall
+            n = hit_wall.normal
+            v_n = float(np.dot(v_cue, n))
+            e = PhysicsBall.RESTITUTION_WALL
+            j_n = -(1.0 + e) * v_n * PhysicsBall.MASS
+            t_vec = np.array([-n[1], n[0]]) # tangent along wall
+            v_tan = np.dot(v_cue, t_vec) + (cue_ang[2] * PhysicsBall.BALL_RADIUS)
+            
+            MU_WALL = 0.15
+            j_t_max = -v_tan * (PhysicsBall.MASS * 2.0 / 7.0)
+            j_t = np.clip(j_t_max, -MU_WALL * j_n, MU_WALL * j_n)
+            
+            impulse_vec = (j_n * n) + (j_t * t_vec)
+            v_after = v_cue + impulse_vec / PhysicsBall.MASS
+
+            result["post_cue_path"] = self._sim_path(ghost_pos, v_after, cue_ang, max_path_frames)
+
+        return result
+
+    def _launch_angular_velocity(self, aim: np.ndarray, power: float) -> np.ndarray:
+        ang = np.zeros(3)
+        imp = power * PhysicsBall.MASS
+        # multiply by 3 to visually exagerate the curve
+        offset_x = self._cue.hit_offset[0] * PhysicsBall.BALL_RADIUS * 3.0 
+        offset_y = self._cue.hit_offset[1] * PhysicsBall.BALL_RADIUS * 3.0
+        ang[2] = (-offset_x * imp * 0.1) / PhysicsBall.INERTIA
+        roll_ax = np.array([-aim[1], aim[0]])
+        dw_roll = (offset_y * imp * 0.1) / PhysicsBall.INERTIA
+        ang[0] = dw_roll * roll_ax[0]
+        ang[1] = dw_roll * roll_ax[1]
+        return ang
+
+    def _sim_path(self, start_pos: np.ndarray, start_vel: np.ndarray, start_ang: np.ndarray, n_steps: int = 15) -> list[np.ndarray]:
+        sim = SimBall(self._table.balls[0])
+        sim.position = start_pos.copy()
+        sim.velocity = start_vel.copy()
+        sim.angular_velocity = start_ang.copy()
+        
+        walls = self._table._wall_segments
+        dt = 0.015
+        path = [start_pos.copy()]
+
+        for _ in range(n_steps):
+            if float(np.linalg.norm(sim.velocity)) < PhysicsBall.LIMIT:
                 break
-            min_toi = remaining
-            first_collision_pair = None
-            first_collision_type = None
-
-            # find earliest simulated ball-ball collision
-            for b1, b2 in combinations(sim_balls, 2):
-                if b1.is_pocketed or b2.is_pocketed:
-                    continue
-                if not b1.is_moving and not b2.is_moving:
-                    continue
-                toi = Collision.find_toi_ball_ball(b1, b2)
-                if 0 <= toi < min_toi:
-                    min_toi = toi
-                    first_collision_pair = (b1, b2)
-                    first_collision_type = "ball-ball"
-
-            # find earliest simulated ball-wall collision
-            for ball in sim_balls:
-                if ball.is_pocketed or not ball.is_moving:
-                    continue
-                for wall in walls:
-                    toi = Collision.find_toi_ball_wall(ball, wall)
-                    if 0 <= toi < min_toi:
-                        min_toi = toi
-                        first_collision_pair = (ball, wall)
-                        first_collision_type = "ball-wall"
-
-            # advance all by min_toi
-            for ball in sim_balls:
-                if ball.is_pocketed or not ball.is_moving:
-                    continue
-                ball.apply_friction(min_toi)
-                if np.linalg.norm(ball.velocity) < 0.005 and np.linalg.norm(ball.angular_velocity) < 0.005:
-                    ball.velocity = np.zeros(2)
-                    ball.angular_velocity = np.zeros(3)
-                    ball.is_moving = False
-
-            if first_collision_pair:
-                if first_collision_type == "ball-ball":
-                    b1, b2 = first_collision_pair
-                    Collision.handle_ball_ball(b1, b2)
-                    collision_events.append((b1, b2))
-
-                    if first_hit is None and cue_ball is not None:
-                        if b1 is cue_ball:
-                            first_hit = b2
-                            first_hit_index = sim_balls.index(b2)
-                        elif b2 is cue_ball:
-                            first_hit = b1
-                            first_hit_index = sim_balls.index(b1)
-
-                else:
-                    Collision.handle_ball_wall(first_collision_pair[0], first_collision_pair[1])
-
-            remaining -= max(min_toi, 1e-5) if first_collision_pair else min_toi
-
-            # print({first_collision_type})
-
-        return first_hit, first_hit_index, collision_events
+                
+            # find next ball-wall collision
+            next_toi = dt
+            hit_wall = None
+            for wall in walls:
+                toi = Collision.find_toi_ball_wall(sim, wall)
+                if 0 <= toi < next_toi:
+                    next_toi = toi
+                    hit_wall = wall
+            sim.apply_friction(next_toi)
+            
+            if hit_wall:
+                path.append(sim.position.copy())
+                Collision.handle_ball_wall(sim, hit_wall)
+                rem = dt - next_toi
+                if rem > 0:
+                    sim.apply_friction(rem)
+            
+            path.append(sim.position.copy())
+            
+        return path
 
 
     def get_heatmap_data(self) -> list:
@@ -459,9 +469,7 @@ class Game:
             "current_turn": self.current_turn,
             "all_collisions": self.get_heatmap_data(),
             "is_finished": self.is_finished, 
-            "time_of_save": QDateTime.current_date_time().to_string(
-                "dd-MM-yyyy HH:mm:ss"
-            ),
+            "time_of_save": QDateTime.current_date_time().to_string("dd-MM-yyyy HH:mm:ss"),
             "elapsed_game_time": self.elapsed_game_time,
             "is_simulating": self._is_simulating,
             "is_paused": self._is_paused,
@@ -478,9 +486,7 @@ class Game:
         new_game._players = [Profile.from_dict(p) for p in data["players"]]
         new_game._table = Table.from_dict(data["table"])
         new_game._current_turn = data["current_turn"]
-        new_game._all_collisions = [
-            Collision.from_dict(c) for c in data["all_collisions"]
-        ]
+        new_game._all_collisions = [Collision.from_dict(c) for c in data["all_collisions"]]
         new_game._is_finished = data["is_finished"]
         elapsed_game_time = data["elapsed_game_time"]
         if isinstance(elapsed_game_time, float) and not elapsed_game_time.is_integer():

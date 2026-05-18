@@ -81,7 +81,7 @@ class QBall(QObject):
 
         self._ball.onPositionChanged.connect(self.set_position)
         self._ball.onOrientationChanged.connect(self.set_orientation)
-        self._ball.onPocketedChanged.connect(self.set_pocketed)
+        self.onPocketedChanged.connect(self.set_pocketed)
 
     @property
     def ball_object(self) -> Ball:
