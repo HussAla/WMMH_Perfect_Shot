@@ -66,8 +66,6 @@ class QGamePage(QPage):
             Table.DEFAULT_WORLD_MIN_Z,
             Table.DEFAULT_WORLD_MAX_Z,
         )
-        self.__game_overlay.set_debug_wall_segments(self.__table._wall_segments)
-        self.__game_overlay.set_debug_pockets(self.__table._pockets)
 
     def prepare_game(self, game_overlay: QGame):
         # called only once, this function prepares the game's physics
@@ -84,6 +82,7 @@ class QGamePage(QPage):
         self.__rule_set: RuleSet = RuleSet(
             self.__table, self.__game_overlay, self.__sound_manager
         )
+        self.__game_overlay.rule_set = self.__rule_set
 
         game_overlay.hud.bind_settings(self.__settings_manager)
 
@@ -171,6 +170,7 @@ class QGamePage(QPage):
 
         # we call the game rules
 
+        self.__game_overlay.ux_manager.open_ui()
         self.__rule_set.on_game_started()
 
     @property

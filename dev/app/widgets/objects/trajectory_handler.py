@@ -70,6 +70,7 @@ class QTrajectory(QAbsolutePositionWidget):
     @is_visible.setter
     def is_visible(self, value: bool):
         self.__is_visible = value
+        self.update()
 
     @property
     def table_dimensions_2d(self) -> QRectF:
@@ -250,7 +251,6 @@ class QTrajectory(QAbsolutePositionWidget):
     @override
     def paint_event(self, event: QPaintEvent):
         if not self.__raycast_result.result or not self.__is_visible:
-            super().paint_event(event)
             return
 
         painter = QPainter(self)

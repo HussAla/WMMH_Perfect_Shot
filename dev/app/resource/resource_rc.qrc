@@ -56,5 +56,8 @@
     <file alias="selected_audio_btn">../assets/selected_audio_btn.png</file>
     <file alias="audio_btn">../assets/audio_btn.png</file> 
     <file alias="audio_widget">../assets/audio_widget.png</file>
+    <file alias="striped_prompt">../assets/striped_prompt.png</file>
+    <file alias="full_prompt">../assets/full_prompt.png</file>
+    <file alias="4_ball_break">../assets/.png</file>
 </qresource>
 </RCC>

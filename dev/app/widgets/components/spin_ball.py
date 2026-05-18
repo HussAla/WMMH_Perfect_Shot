@@ -1,8 +1,8 @@
 # Wassim, le widget qui controle le spin de la bille blanche
 from sys import argv
-from typing import override, reveal_type
+from typing import override
 
-from PySide6.QtCore import QObject, QPoint, QPointF, QRect, QSize, Signal, Slot
+from PySide6.QtCore import QMargins, QObject, QPoint, QPointF, QRect, QSize, QSizeF, Signal, Slot
 from PySide6.QtGui import (
     QCursor,
     QMouseEvent,
@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QSizePolicy,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -28,7 +27,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRati
 
 
 class QSpinBall(QAbsolutePositionWidget):
-    onCursorPositionChanged: Signal = Signal(QPoint)
+    onCursorPositionChanged: Signal = Signal(QPointF)
     SPIN_BALL_RELATIVE_SIZE: float = (
         0.5  # the size of the spin ball relatively to its background
     )
@@ -48,9 +47,7 @@ class QSpinBall(QAbsolutePositionWidget):
 
         self.__is_mouse_hold: bool = False
 
-        self.set_cursor_position(
-            QPoint(self.width / 2, self.parent().pixmap.height() / 2)
-        )
+        self.reset_cursor_position()
 
     @property
     def cursor_position(self) -> QPointF:
@@ -58,36 +55,70 @@ class QSpinBall(QAbsolutePositionWidget):
 
     @Slot()
     def set_cursor_position(self, pos: QPoint):
-        diff = pos - self.map_to_global(
-            QPoint(int(self.width / 2), int(self.parent().pixmap.height() / 2))
-        )
+        radius = self.__spin_ball_radius
+        if radius <= 0:
+            self.reset_cursor_position()
+            return
+
+        center = self.__spin_ball_center
+        center_global = self.map_to_global(QPoint(int(center.x()), int(center.y())))
+        diff = pos - center_global
         vec = QVector2D(diff.x(), diff.y())
 
-        # clamp the vector
-        max_length = self.width * self.SPIN_BALL_RELATIVE_SIZE / 2
-        ratio = min(vec.length() / max_length, 1.0)
+        if vec.length() == 0:
+            self.__cursor_position = QPointF()
+            self.update()
+            self.onCursorPositionChanged.emit(self.__cursor_position)
+            return
 
+        ratio = min(vec.length() / radius, 1.0)
         vec = ratio * vec.normalized()
         self.__cursor_position = vec.to_point_f()
         self.update()
+        self.onCursorPositionChanged.emit(self.__cursor_position)
 
     @cursor_position.setter
     def cursor_position(self, value: QPoint):
         self.set_cursor_position(value)
-        self.onCursorPositionChanged.emit(value)
+
+    def reset_cursor_position(self):
+        self.__cursor_position = QPointF()
+        self.update()
+        self.onCursorPositionChanged.emit(self.__cursor_position)
 
     def __render_ui(self):
-        self.relative_size = QSize(1, 1)  # make it take the full parent's size
+        self.relative_size = QSizeF(1, 1)  # make it take the full parent's size
+
+    @property
+    def __spin_ball_center(self) -> QPointF:
+        pixmap = self.parent().pixmap
+        if pixmap is None or pixmap.is_null():
+            return QPointF(self.width / 2, self.height / 2)
+
+        pixmap_pos = self.parent().pixmap_position
+        return QPointF(
+            pixmap_pos.x() + pixmap.width() / 2,
+            pixmap_pos.y() + pixmap.height() / 2,
+        )
+
+    @property
+    def __spin_ball_radius(self) -> float:
+        pixmap = self.parent().pixmap
+        if pixmap is None or pixmap.is_null():
+            return min(self.width, self.height) * self.SPIN_BALL_RELATIVE_SIZE / 2
+
+        return min(pixmap.width(), pixmap.height()) * self.SPIN_BALL_RELATIVE_SIZE / 2
 
     @override
     def mouse_press_event(self, event: QMouseEvent):
-        parent_pixmap: QPixmap = self.parent().pixmap
-        middle = QPoint(self.width // 2, parent_pixmap.width() // 2)
-        diagonal = QPoint(parent_pixmap.width() // 2, parent_pixmap.height() // 2)
-        rect = QRect(middle - diagonal, middle + diagonal)
-        if not rect.contains(event.pos()):
+        center = self.__spin_ball_center
+        radius = self.__spin_ball_radius
+        diff = QVector2D(event.pos() - QPoint(int(center.x()), int(center.y())))
+
+        if radius <= 0 or diff.length() > radius:
             event.ignore()
             return
+
         self.__is_mouse_hold = True
         self.set_cursor_position(event.global_pos())
         event.accept()
@@ -114,17 +145,13 @@ class QSpinBall(QAbsolutePositionWidget):
         painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform, True)
 
         painter.save()
-        # resize the spin ball
-        width = self.width * self.SPIN_BALL_RELATIVE_SIZE
-        height = width
+        diameter = self.__spin_ball_radius * 2
+        center = self.__spin_ball_center
 
-        # assuming the pixmap is located at the top
-        parent_pixmap: QPixmap = self.parent().pixmap
+        painter.translate(center)
+        painter.translate(QPointF(-diameter / 2, -diameter / 2))
 
-        painter.translate(QPoint(int(self.width / 2), int(parent_pixmap.height() / 2)))
-        painter.translate(QPoint(-int(width / 2), -int(width / 2)))
-
-        painter.draw_pixmap(0, 0, width, height, self.__spin_ball_pixmap)
+        painter.draw_pixmap(0, 0, diameter, diameter, self.__spin_ball_pixmap)
 
         painter.restore()
 
@@ -136,15 +163,15 @@ class QSpinBall(QAbsolutePositionWidget):
         # draws the cursor
 
         painter.save()
-        width = self.width * self.CURSOR_RELATIVE_SIZE
+        ball_radius = self.__spin_ball_radius
+        width = ball_radius * 2 * self.CURSOR_RELATIVE_SIZE
         height = width
-        radius = self.width * self.SPIN_BALL_RELATIVE_SIZE / 2
 
         # go to the middle
-        painter.translate(self.width / 2, self.parent().pixmap.height() / 2)
+        painter.translate(self.__spin_ball_center)
 
         # go to the point
-        painter.translate(self.__cursor_position * radius)
+        painter.translate(self.__cursor_position * ball_radius)
 
         # make  it center
         painter.translate(QPoint(-int(width / 2), -int(width / 2)))
@@ -154,20 +181,32 @@ class QSpinBall(QAbsolutePositionWidget):
         painter.restore()
 
 
-class QSpinBallContainer(QAspectRatioLabel):
+class QSpinBallContainer(QAbsolutePositionWidget):
     onSpinPositionChanged: Signal = Signal(QPointF)
 
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
-        super().__init__(parent, ":/spin_ball_bg")
+        super().__init__(parent)
         self.__spin_position = QPointF()  # the normalized direction of the spin
 
         self.__render_ui()
 
     def __render_ui(self):
 
+        self.__layout = QHBoxLayout(self)
+        self.__layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
+        self.__bg = QAspectRatioLabel(self, ":/spin_ball_bg")
+        self.__layout.add_widget(self.__bg)
         self.__spin_ball = QSpinBall(self)
+
+    @property
+    def pixmap(self) -> QPixmap:
+        return self.__bg.pixmap
+
+    @property
+    def pixmap_position(self) -> QPoint:
+        return self.__bg.pixmap_position
 
     @property
     def spin_ball(self) -> QSpinBall:

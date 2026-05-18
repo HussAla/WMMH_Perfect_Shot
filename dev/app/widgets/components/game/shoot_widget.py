@@ -14,9 +14,10 @@ from PySide6.QtGui import (
     QVector2D,
 )
 from PySide6.QtWidgets import QWidget
+from widgets.components.absolute_position import QAbsolutePositionWidget
 
 
-class QShootWidgetContainer(QWidget):
+class QShootWidgetContainer(QAbsolutePositionWidget):
     onPowerChanged: Signal = Signal(float)
     # THESE POSITIONS WERE GUESSED BY TRYING/ERROR
     bottom_position: float = 0.83
@@ -155,6 +156,9 @@ class QShootWidgetContainer(QWidget):
             int(self.width * self.handle_width),
             Qt.TransformationMode.SmoothTransformation,
         )
+
+    def resizeEvent(self, event: QResizeEvent):
+        self.resize_event(event)
 
     def draw_background(self, painter: QPainter):
         painter.save()

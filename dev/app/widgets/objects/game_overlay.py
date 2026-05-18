@@ -8,8 +8,13 @@ from engine.physics_objects import QCamera
 # pyside 6
 from PySide6.QtCore import (
     Property,
+    QEasingCurve,
     QMargins,
     QObject,
+    QParallelAnimationGroup,
+    QPointF,
+    QPropertyAnimation,
+    QSizeF,
     Qt,
     QUrl,
     Signal,
@@ -17,6 +22,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
+from ux.ux_manager import UXManager
 from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
@@ -29,6 +35,7 @@ from widgets.objects.cue import QCue
 from widgets.objects.trajectory_handler import QTrajectory
 
 if TYPE_CHECKING:
+    from engine.game_rules import RuleSet
     from widgets.pages.game_page import QGamePage
 
 QML_MAIN_FILE = Path(__file__).resolve().parents[2] / "qt-quick" / "main.qml"
@@ -37,8 +44,6 @@ QML_MAIN_FILE = Path(__file__).resolve().parents[2] / "qt-quick" / "main.qml"
 class QGame(QWidget):
     # the main 3d game
     onResized: Signal = Signal()
-    debugWallSegmentsChanged: Signal = Signal()
-    debugPocketsChanged: Signal = Signal()
 
     def __init__(self, parent: "QGamePage"):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -46,8 +51,9 @@ class QGame(QWidget):
         super().__init__(parent)
         # creating game hierarchy
         self.__quick_widget = None
-        self.__debug_wall_segments: list[dict[str, float]] = []
-        self.__debug_pockets: list[dict[str, float]] = []
+        self.__rule_set = None
+        self.__ui_animation: QParallelAnimationGroup | None = None
+
         self._create_game_hierarchy()
         self.__render_ui()
 
@@ -76,8 +82,17 @@ class QGame(QWidget):
         self.__main_layout.add_widget(self.__quick_widget)
 
         # CREATING THE WIDGETS
-        self.__profile_container = QProfileContainer(self, None)
-        self.__central_widget = QCentralWidget(self)
+        self.__profile_container = QProfileContainer(self.__quick_widget, None)
+        self.__profile_container.relative_size = QSizeF(1, 0.22)
+        self.__profile_container.relative_position = QPointF(0, -0.22)
+
+        self.__central_widget = QCentralWidget(self.__quick_widget)
+        self.__central_widget.power_widget.relative_position = QPointF(
+            -QCentralWidget.SHOOT_SIZE.width(), QCentralWidget.SHOOT_POSITION.y()
+        )
+        self.__central_widget.spin_container.relative_position = QPointF(
+            1, QCentralWidget.SPIN_POSITION.y()
+        )
         self.__last_widget_test = QWidget(self)
         self.__last_widget_test.set_attribute(
             Qt.WidgetAttribute.WA_TranslucentBackground
@@ -86,26 +101,69 @@ class QGame(QWidget):
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
 
-        self.__trajectory_handler = QTrajectory(self)
+        self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
 
         # GAME OVERLAY
-        self.__quick_layout.add_widget(self.__profile_container, 2)
-        self.__quick_layout.add_widget(self.__central_widget, 5)
         self.__quick_layout.add_widget(self.__last_widget_test)
 
         # GAME HUD
         self.__hud = QHud(self.__quick_widget)
+        self.__hud.relative_position = QPointF(1 + self.__hud.relative_size.width(), 1)
+
+        # UX
+        self.__ux_manager = UXManager(self)
+
+        # FIXING ZINDEX
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
-        self.__hud.raise_()
         self.__trajectory_handler.raise_()
+        self.__hud.raise_()
+        self.__ux_manager.prompt_ball_type.raise_()
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
             self.__cue.cue_object.set_spin_position
         )
+
+    def open_ui(self):
+        if self.__ui_animation:
+            self.__ui_animation.stop()
+            self.__ui_animation.delete_later()
+
+        self.__ui_animation = QParallelAnimationGroup(self)
+
+        animations = [
+            self.__make_ui_animation(self.__profile_container, QPointF(0, 0)),
+            self.__make_ui_animation(
+                self.__power_widget, QCentralWidget.SHOOT_POSITION
+            ),
+            self.__make_ui_animation(
+                self.__central_widget.spin_container, QCentralWidget.SPIN_POSITION
+            ),
+            self.__make_ui_animation(self.__hud, QPointF(1, 1)),
+        ]
+
+        for animation in animations:
+            self.__ui_animation.add_animation(animation)
+
+        self.__profile_container.raise_()
+        self.__central_widget.raise_()
+        self.__power_widget.raise_()
+        self.__central_widget.spin_container.raise_()
+        self.__hud.raise_()
+        self.__ui_animation.start()
+
+    def __make_ui_animation(
+        self, widget: QWidget, end_position: QPointF
+    ) -> QPropertyAnimation:
+        animation = QPropertyAnimation(widget, b"relative_position_prop", self)
+        animation.set_property("duration", 2000)
+        animation.start_value = widget.relative_position  # pyright: ignore
+        animation.end_value = end_position
+        animation.easing_curve = QEasingCurve.Type.OutExpo
+        return animation
 
     def _create_game_hierarchy(self):
 
@@ -149,47 +207,30 @@ class QGame(QWidget):
     def camera(self) -> QCamera:
         return self.__camera
 
-    @Property("QVariantList", notify=debugWallSegmentsChanged)
-    def debug_wall_segments(self) -> list[dict[str, float]]:  # pyright: ignore
-        return self.__debug_wall_segments
-
-    def set_debug_wall_segments(self, wall_segments) -> None:
-        self.__debug_wall_segments = [
-            {
-                "x1": float(wall.p1[0]),
-                "z1": float(wall.p1[1]),
-                "x2": float(wall.p2[0]),
-                "z2": float(wall.p2[1]),
-                "nx": float(wall.normal[0]),
-                "nz": float(wall.normal[1]),
-            }
-            for wall in wall_segments
-        ]
-        self.debugWallSegmentsChanged.emit()
-
-    @Property("QVariantList", notify=debugPocketsChanged)
-    def debug_pockets(self) -> list[dict[str, float]]:  # pyright: ignore
-        return self.__debug_pockets
-
-    def set_debug_pockets(self, pockets) -> None:
-        self.__debug_pockets = [
-            {
-                "x": float(pocket.pocket_position[0]),
-                "z": float(pocket.pocket_position[1]),
-                "radius": float(pocket.POCKET_RADIUS),
-            }
-            for pocket in pockets
-        ]
-        self.debugPocketsChanged.emit()
-
     @property
     def power_widget(self) -> QShootWidgetContainer:
         return self.__power_widget
+
+    @property
+    def balls_grabber(self) -> QBallGrabber:
+        return self.__ball_grabber
 
     @power_widget.setter
     def power_widget(self, value: QShootWidgetContainer):
         self.__power_widget = value
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
+
+    @property
+    def rule_set(self) -> "RuleSet | None":
+        return self.__rule_set
+
+    @rule_set.setter
+    def rule_set(self, value: RuleSet):
+        self.__rule_set = value
+
+    @property
+    def ux_manager(self) -> UXManager:
+        return self.__ux_manager
 
     @property
     def quick_widget(self) -> QQuickWidget | None:

@@ -1,4 +1,5 @@
 import json
+from enum import Enum, auto
 from json import JSONDecodeError
 
 from engine.paths import PROFILES_FILE
@@ -21,6 +22,11 @@ class Profile:
         self._games_won: int = 0
         self._games_played: int = 0
         self._pocketed_balls: list[QBall] = []
+        self._has_striped = False
+
+    @property
+    def has_striped(self) -> bool:
+        return self._has_striped
 
     @property
     def pocketed_balls(self) -> list[QBall]:

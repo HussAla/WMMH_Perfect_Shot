@@ -39,7 +39,7 @@ class SoundManager(QObject):
         if not self._settings_manager.sound_enabled:
             return
         sfx = self._sfx.get(sound_key)
-        if sfx:
+        if sfx and sfx.status == QSoundEffect.Status.Ready:
             sfx.play()
 
     def update_all_volumes(self):
@@ -94,7 +94,7 @@ class SoundManager(QObject):
         master_volume = self._master_volume
 
         sfx = self._sfx.get(sound_key)
-        if sfx:
+        if sfx and sfx.status == QSoundEffect.Status.Ready:
             sfx.volume = volume * master_volume
             sfx.play()
 

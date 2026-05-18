@@ -60,6 +60,9 @@ class QAspectRatioLabel(QLabel):
             self.pixmap = scaled
         super().resize_event(event)
 
+    def resizeEvent(self, event: QResizeEvent):
+        self.resize_event(event)
+
 
 if __name__ == "__main__":
     app = QApplication()

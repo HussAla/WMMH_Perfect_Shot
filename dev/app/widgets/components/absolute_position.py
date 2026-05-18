@@ -3,7 +3,7 @@
 
 from typing import override
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, QSizeF, Qt
+from PySide6.QtCore import Property, QEvent, QPoint, QPointF, QRect, QSize, QSizeF, Qt
 from PySide6.QtWidgets import QApplication, QLabel, QSlider, QVBoxLayout, QWidget
 
 
@@ -51,6 +51,12 @@ class QAbsolutePositionWidget(QWidget):
     def relative_position(self, position: QPointF) -> None:
         self._relative_position = position
         self.update_geometry()
+
+    def get_relative_position_prop(self) -> QPointF:
+        return self.relative_position
+
+    def set_relative_position_prop(self, position: QPointF) -> None:
+        self.relative_position = position
 
     @property
     def absolute_size(self) -> QSize:
@@ -117,6 +123,10 @@ class QAbsolutePositionWidget(QWidget):
         if watched is self.parent_widget() and event.type() == QEvent.Type.Resize:
             self.update_geometry()
         return super().event_filter(watched, event)
+
+    relative_position_prop = Property(
+        QPointF, get_relative_position_prop, set_relative_position_prop
+    )
 
 
 # for debugging purposes:

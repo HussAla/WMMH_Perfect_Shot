@@ -1,21 +1,23 @@
 from typing import TYPE_CHECKING, cast, override
 
 from engine.physics_objects import Ball, BallColor, BallStyle
-from numpy import array, clip, ndarray
+from numpy import array, clip, ndarray, result_type
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
     QEvent,
     QObject,
+    QPoint,
     QPointF,
     QPropertyAnimation,
     Signal,
     Slot,
 )
-from PySide6.QtGui import QCursor, QQuaternion, QVector3D
+from PySide6.QtGui import QCursor, QQuaternion, QVector2D, QVector3D
 from widgets.objects.cue import QCue
 
 if TYPE_CHECKING:
+    from engine.game_rules import RuleSet
     from widgets.objects.game_overlay import QGame
 
 
@@ -208,14 +210,21 @@ class QBallHandler(QObject):
 
 
 class QBallGrabber(QObject):
+    BALL_RADIUS: float = 0.0285
     MAX_X = 1
     MAX_Y = 0.2
+    GRAB_DISTANCE = 40  # from how far of the white ball will the grab be considered
 
     def __init__(self, parent: "QGame", ball: QBall):
         super().__init__(parent)
 
         self.__is_grabbing = False
+        self.__is_in_hand = False  # means that the ball is currently getting moved.
         self.__ball: QBall = ball
+
+    @property
+    def is_grabbing(self) -> bool:
+        return self.__is_grabbing
 
     def start_grab(self):
         self.__is_grabbing = True
@@ -226,32 +235,92 @@ class QBallGrabber(QObject):
     @override
     def event_filter(self, watched: QObject, event: QEvent, /) -> bool:
         event.set_accepted(False)
-        if not self.parent().quick_widget:
+        if not self.parent().quick_widget:  # pyright: ignore
             return False
 
         if (
-            self.__is_grabbing
-            and watched is self.parent().quick_widget
-            and event.type() == QEvent.Type.MouseMove
+            self.__is_grabbing and watched is self.parent().quick_widget  # pyright: ignore
         ):
-            event.accept()  # if the user is currently grabbing the ball, we accept the event, it will therefore not get passed though overlapping widgets
-            view = (
-                cast("QGame", self.parent())
-                .quick_widget.root_object()
-                .find_child(QObject, "game_view_3d")
-            )
-            if view is None:
-                return False
-            cursor_pos = self.parent().quick_widget.map_from_global(QCursor.pos())
-            view.set_property("cursorScreenPosition", QPointF(cursor_pos))
-            dedicated_position = view.property("cursorWhiteBallPlanePosition")
-            self.__ball.position = QVector3D(
-                clip(dedicated_position.x(), -self.MAX_X, self.MAX_X),
-                self.__ball.position.y(),
-                clip(dedicated_position.z(), -self.MAX_Y, self.MAX_Y),
-            )
-            self.__ball.ball_object.position = array(
-                [self.__ball.position.x(), self.__ball.position.z()]
-            )
-            return True
+            match event.type():
+                case QEvent.Type.MouseMove:
+                    if not self.__is_in_hand:
+                        # the mouse moved, but the ball is not in the hand.
+                        event.set_accepted(False)
+                        return False
+
+                    # now the case where the mouse moved and the ball is in the hand
+                    # we simply update its position to match the cursor's
+                    view = (
+                        cast("QGame", self.parent())
+                        .quick_widget.root_object()  # pyright: ignore
+                        .find_child(QObject, "game_view_3d")
+                    )
+                    if view is None:
+                        return False
+
+                    cursor_pos = self.parent().quick_widget.map_from_global(
+                        QCursor.pos()
+                    )  # pyright: ignore
+
+                    view.set_property("cursorScreenPosition", QPointF(cursor_pos))  # pyright: ignore
+                    dedicated_position = view.property("cursorWhiteBallPlanePosition")  # pyright: ignore
+
+                    # check if the ball will collide with another
+                    if self.is_colliding(dedicated_position):
+                        return True
+
+                    self.__ball.position = QVector3D(
+                        clip(dedicated_position.x(), -self.MAX_X, self.MAX_X),
+                        self.__ball.position.y(),  # pyright: ignore
+                        clip(dedicated_position.z(), -self.MAX_Y, self.MAX_Y),
+                    )  # pyright: ignore
+                    self.__ball.ball_object.position = array(
+                        [self.__ball.position.x(), self.__ball.position.z()]  # pyright: ignore
+                    )
+                    return True
+                case QEvent.Type.MouseButtonPress:
+                    # the mouse was pressed
+                    # first look if the cursor is at grabbable distance from the ball
+
+                    cursor_pos = self.parent().quick_widget.map_from_global(
+                        QCursor.pos()
+                    )  # pyright: ignore
+
+                    delta: QVector2D = QVector2D(
+                        cursor_pos - self.__ball.position_2d.to_point()  # pyright: ignore
+                    )
+                    if delta.length_squared() >= self.GRAB_DISTANCE**2:
+                        # we are too far from the white ball, we just ignore
+                        return False
+
+                    self.__is_in_hand = True
+
+                    # disable the controls
+                    # because you can't control the cue and grab the ball
+                    rule_set: RuleSet | None = cast("QGame", self.parent()).rule_set
+
+                    if rule_set:
+                        rule_set.toggle_controls(False)
+
+                    event.accept()
+                    return True
+                case QEvent.Type.MouseButtonRelease:
+                    # reenable the controls and change the handling state
+                    self.__is_in_hand = False
+
+                    rule_set: RuleSet | None = cast("QGame", self.parent()).rule_set
+
+                    if rule_set:
+                        rule_set.toggle_controls(True)
+
+        return False
+
+    def is_colliding(self, pos: QVector3D) -> bool:
+
+        for ball in cast("QGame", self.parent()).balls_handler.get_all_balls():
+            if ball is not self.__ball and not ball.is_pocketed:
+                delta: QVector3D = ball.position - pos
+                if delta.length_squared() < (2 * self.BALL_RADIUS) ** 2:
+                    return True
+
         return False

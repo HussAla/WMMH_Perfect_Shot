@@ -65,6 +65,10 @@ class QCue(QObject):
         self.__is_visible = value
         self.onVisualChanged.emit(value)
 
+        # recalculate the position
+        self.update_position()
+        self.rotation = self.rotation  # just for emitting an event to trajectory
+
     @property
     def power_widget(self) -> QShootWidgetContainer:
         return self.__power_widget

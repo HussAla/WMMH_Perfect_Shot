@@ -189,6 +189,10 @@ class QProfileWidget(QAspectRatioLabel):
         self.__profile = profile
 
     @property
+    def ball_slot_container(self) -> QBallSlotContainer:
+        return self.__ball_slots_container
+
+    @property
     def sprite_sheet(self) -> QPixmap:
         return self.__ball_slots_container.sprite_sheet
 
@@ -289,7 +293,7 @@ class QProfileWidget(QAspectRatioLabel):
         self.update()
 
 
-class QProfileContainer(QWidget):
+class QProfileContainer(QAbsolutePositionWidget):
     def __init__(self, parent: QWidget, profile_manager: ProfileManager | None):
         super().__init__(parent)
         self.__profile_manager = profile_manager
@@ -313,25 +317,6 @@ class QProfileContainer(QWidget):
             self.__profile_manager.profiles[1] if self.__profile_manager else None,
             ProfileDirection.Right,
         )
-
-        # TESTING
-        self.__left_profile.ball_colors = [
-            BallStyle(
-                choice(list(BallColor)),
-                choice([False, True]),
-                self.__left_profile.sprite_sheet,
-            )
-            for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
-        ]
-        self.__right_profile.ball_colors = [
-            BallStyle(
-                choice(list(BallColor)),
-                choice([False, True]),
-                self.__left_profile.sprite_sheet,
-            )
-            for _ in range(QBallSlotContainer.BALL_SLOT_COUNT)
-        ]
-        ###
         self.__main_layout.spacing = 0
         self.__main_layout.add_widget(self.__left_profile, 4)
         self.__main_layout.add_widget(self.__timer, 3)
