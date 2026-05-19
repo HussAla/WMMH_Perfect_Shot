@@ -437,6 +437,13 @@ class Game:
         for _ in range(n_steps):
             if float(np.linalg.norm(sim.velocity)) < PhysicsBall.LIMIT:
                 break
+
+            # stop trajectory if ball reaches a pocket
+            for pocket in self._table._pockets:
+                to_pocket = pocket.pocket_position - sim.position
+                if np.linalg.norm(to_pocket) <= Pocket.POCKET_RADIUS:
+                    path.append(sim.position.copy())
+                    return path
                 
             # find next ball-wall collision
             next_toi = dt
@@ -446,15 +453,24 @@ class Game:
                 if 0 <= toi < next_toi:
                     next_toi = toi
                     hit_wall = wall
+
             sim.apply_friction(next_toi)
             
             if hit_wall:
                 path.append(sim.position.copy())
                 Collision.handle_ball_wall(sim, hit_wall)
+
+                # stop immediately if bounce enters pocket
+                for pocket in self._table._pockets:
+                    to_pocket = pocket.pocket_position - sim.position
+                    if np.linalg.norm(to_pocket) <= Pocket.POCKET_RADIUS:
+                        path.append(sim.position.copy())
+                        return path
+
                 rem = dt - next_toi
                 if rem > 0:
                     sim.apply_friction(rem)
-            
+
             path.append(sim.position.copy())
             
         return path
