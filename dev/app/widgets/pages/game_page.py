@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 class QGamePage(QPage):
     return_id = "main_page"
     page_id = "game_page"
-    FRAME_INTERVAL_MS = 10
+    FRAME_INTERVAL_MS = 16  # ~60 fps
     FRAME_DT_SECONDS = FRAME_INTERVAL_MS / 1000
 
     def __init__(self, parent: "QPageHandler"):
