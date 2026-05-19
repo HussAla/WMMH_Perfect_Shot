@@ -120,6 +120,7 @@ class QGame(QWidget):
         self.__last_widget_test.raise_()
         self.__trajectory_handler.raise_()
         self.__hud.raise_()
+        self.__ux_manager.prompt_notice.raise_()
         self.__ux_manager.prompt_ball_type.raise_()
 
         # connecting slots

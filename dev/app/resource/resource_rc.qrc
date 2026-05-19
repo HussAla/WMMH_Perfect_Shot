@@ -58,6 +58,11 @@
     <file alias="audio_widget">../assets/audio_widget.png</file>
     <file alias="striped_prompt">../assets/striped_prompt.png</file>
     <file alias="full_prompt">../assets/full_prompt.png</file>
-    <file alias="4_ball_break">../assets/.png</file>
-</qresource>
+    <file alias="4_ball_break">../assets/break_4_ball_wall.png</file> 
+    <file alias="white_ball_no_collision">../assets/white_ball_no_collision.png</file> 
+    <file alias="timer_end_notice">../assets/timer_end_notice.png</file> 
+    <file alias="illegal_shot">../assets/illegal_shot.png</file> 
+    <file alias="invalid_shot">../assets/invalid_shot.png</file> 
+    <file alias="white_ball_pocketed">../assets/white_ball_pocketed.png</file> 
+    </qresource>
 </RCC>

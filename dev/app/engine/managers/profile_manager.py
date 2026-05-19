@@ -22,11 +22,15 @@ class Profile:
         self._games_won: int = 0
         self._games_played: int = 0
         self._pocketed_balls: list[QBall] = []
-        self._has_striped = False
+        self._has_striped = None
 
     @property
-    def has_striped(self) -> bool:
+    def has_striped(self) -> bool | None:
         return self._has_striped
+
+    @has_striped.setter
+    def has_striped(self, value: bool):
+        self._has_striped = value
 
     @property
     def pocketed_balls(self) -> list[QBall]:

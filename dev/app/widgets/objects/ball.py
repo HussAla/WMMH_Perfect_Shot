@@ -66,6 +66,7 @@ class QBall(QObject):
     onRadius2DChanged: Signal = Signal(float)
     onRotationChanged: Signal = Signal(QQuaternion)
     onPocketedChanged: Signal = Signal(bool)
+    onPocketFallFinished: Signal = Signal()
     Y_AXIS: float = 0.795254
     POCKET_FALL_DISTANCE: float = 0.28
     POCKET_FALL_DURATION_MS: int = 450
@@ -80,10 +81,12 @@ class QBall(QObject):
         self._ball = Ball(array([position.x(), position.z()]))
         self._is_pocketed = self._ball.is_pocketed
         self._fall_animation = QPropertyAnimation(self, b"position", self)
+        self._is_fall_animation_running = False
 
         self._ball.onPositionChanged.connect(self.set_position)
         self._ball.onOrientationChanged.connect(self.set_orientation)
         self._ball.onPocketedChanged.connect(self.set_pocketed)
+        self._fall_animation.finished.connect(self.__on_fall_animation_finished)
 
     @property
     def ball_object(self) -> Ball:
@@ -145,6 +148,10 @@ class QBall(QObject):
         self._is_pocketed = value
         self.onPocketedChanged.emit(value)
 
+    @property
+    def is_pocket_animation_running(self) -> bool:
+        return self._is_fall_animation_running
+
     @Slot(object)
     def set_position(self, position: ndarray):
         if self.is_pocketed:
@@ -161,6 +168,7 @@ class QBall(QObject):
         self._fall_animation.stop()
 
         if is_pocketed:
+            self._is_fall_animation_running = True
             self._fall_animation.start_value = self.position
             self._fall_animation.end_value = QVector3D(
                 self.position.x(),
@@ -170,11 +178,19 @@ class QBall(QObject):
             self._fall_animation.start()
             return
 
+        self._is_fall_animation_running = False
         self.position = QVector3D(
             float(self._ball.position[0]),
             self.Y_AXIS,
             float(self._ball.position[1]),
         )
+
+    def __on_fall_animation_finished(self):
+        if not self._is_fall_animation_running:
+            return
+
+        self._is_fall_animation_running = False
+        self.onPocketFallFinished.emit()
 
 
 class QBallHandler(QObject):

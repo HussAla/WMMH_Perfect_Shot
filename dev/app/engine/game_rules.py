@@ -10,6 +10,7 @@ from engine.physics_objects import BallColor, BallStyle
 from engine.pool_table import Ball, Table, WallSegment
 from PySide6.QtCore import QObject, Slot
 from PySide6.QtGui import QQuaternion, QVector3D
+from ux.notice_prompt import NoticeType
 from widgets.components.profile_label import QProfileWidget
 from widgets.objects.ball import QBall
 from widgets.objects.game_overlay import QGame
@@ -38,6 +39,7 @@ class RuleSet:
     # handles the game rules
     # must be intentiated once per app process
     def __init__(self, table: Table, qgame: QGame, sound_manager: SoundManager):
+        from __feature__ import snake_case, true_property  # pyright: ignore
 
         # params
         self.__table = table
@@ -51,18 +53,19 @@ class RuleSet:
         )  # this is the default state.
 
         self.__balls_pocketed_this_shot: list[QBall] = []
+        self.__ball_pocketed_during_open_pool: list[QBall] = []
 
         self.__player_1: Profile | None = None
         self.__player_2: Profile | None = None
 
         # break rules
-        self.__has_white_ball_collide_with_ball = False
         self.__balls_that_hit_wall: set[QBall] = set()
         self.__wall_collisions = 0
 
         # general rules
         self.__has_hit_striped = False
         self.__has_hit_full = False
+        self.__first_white_collision = None
 
         # getting main objects
         self.__cue = qgame.cue
@@ -94,12 +97,12 @@ class RuleSet:
             assert qball2 is not None
 
             if (
-                qball1.ball_style.ball_color == BallColor.EMPTY
-                or qball2.ball_style.ball_color == BallColor.EMPTY
-            ):
-                # the white ball has collided with another ball
-                self.__has_white_ball_collide_with_ball = True
-            return
+                qball1 is self.white_ball or qball2 is self.white_ball
+            ) and self.__first_white_collision is None:
+                # the white ball has collided with another ball for the first time
+                self.__first_white_collision = (
+                    qball1 if qball1 is not self.white_ball else qball2
+                )
 
         # other object is a wall
 
@@ -113,6 +116,12 @@ class RuleSet:
         # a ball has been pocketed
         q_ball = self.to_qball(ball)
         assert q_ball is not None  # there are no case in which q_ball is none.
+
+        if (
+            self.__current_state == GameState.WAITING_FOR_BREAK
+            or self.__current_state == GameState.OPEN_POOL
+        ) and not self.__first_white_collision:
+            self.__ball_pocketed_during_open_pool.append(q_ball)
 
         self.__balls_pocketed_this_shot.append(q_ball)
 
@@ -132,33 +141,138 @@ class RuleSet:
                 # first start looking if the black has been pocketed, since it's the break, we will "forgive" the player, and put the black in the center
                 # the turn is to the other player
                 if self.is_black_pocketed:
+                    # TODO: IMPLEMENT
                     print("black pocketed")
                     return
+
+                is_legal = self.is_legal_shot()
 
                 self.__current_state = (
                     GameState.OPEN_POOL
                 )  # change the state to open pool
 
-                # detecting if the break is legal
-                is_break_legal = (
-                    len(self.__balls_that_hit_wall) >= 4
-                    or len(self.__balls_pocketed_this_shot) > 0
-                ) and self.__has_white_ball_collide_with_ball
-                if not is_break_legal:
-                    print("illegal break")
-                    self.__current_turn = self.other_player
-                    self.toggle_ball_hand(True)
-                    self.process_turn(self.__current_turn)
-                    return
-
-                # the break is legal, the first player will have his first turn
-                self.process_turn(self.__current_turn)
-
             case GameState.OPEN_POOL:
                 # means that the player has shot, during an open pool
                 # we need to define his side if possible (either striped or full)
-                print("yes")
-                self.__ux_manager.prompt_striped()
+                balls_entered = self.__ball_pocketed_during_open_pool
+
+                # first verify if the shot was legal
+
+                is_legal = self.is_legal_shot()
+
+                if is_legal:
+                    # means that the player has chosen a ball, assign it to him
+                    self.__current_turn.has_striped = self.__balls_pocketed_this_shot[
+                        0
+                    ].ball_style.is_striped
+
+                    # tell the user which type of ball he has
+                    if self.__current_turn.has_striped:
+                        self.__ux_manager.prompt_striped()
+                    else:
+                        self.__ux_manager.prompt_full()
+
+                    self.assign_player_balls(
+                        self.__current_turn,
+                        balls_entered,
+                        self.__current_turn.has_striped,
+                    )
+
+                    # don't forget the other player
+                    self.assign_player_balls(
+                        self.other_player,
+                        balls_entered,
+                        not self.__current_turn.has_striped,
+                    )
+
+                    # set the new game state
+                    self.__current_state = (
+                        GameState.WAITING_FOR_PLAYERS
+                    )  # real turns now begins
+                # means that no ball has been entered
+                # in that case we continue being in the same state
+
+        self.reset_values()
+
+    def reset_values(self):
+        # resetting the stats values
+        self.__balls_pocketed_this_shot.clear()
+        self.__first_white_collision = None
+        self.__balls_that_hit_wall = set()
+
+    def is_legal_shot(self):
+        # must be called after the balls has stopped.
+        is_legal = True
+
+        # GENERAL RULES FIRST
+
+        match self.__current_state:
+            case GameState.WAITING_FOR_BREAK:
+                first_condition = self.__first_white_collision is not None
+
+                second_condition = (
+                    len(self.__balls_pocketed_this_shot) > 0
+                    or len(self.__balls_that_hit_wall) > 0
+                )
+
+                if not first_condition:
+                    self.__ux_manager.prompt_notice.prompt(
+                        NoticeType.WHITE_BALL_NO_COLLISION
+                    )
+
+                if not second_condition:
+                    self.__ux_manager.prompt_notice.prompt(
+                        NoticeType.NOT_4_BALL_HIT_WALL
+                    )
+
+                is_legal = first_condition and second_condition
+
+            case GameState.OPEN_POOL:
+                # during open pool you can hit any ball first except
+
+                first_condition = (
+                    self.__first_white_collision is not None
+                )  # means that the player at least touched a ball with the white
+
+                second_condition = (
+                    self.__first_white_collision is not self.black_ball
+                )  # during open pool you can't touch the black ball first
+
+                third_condition = (
+                    len(self.__balls_pocketed_this_shot) > 0
+                    or len(self.__balls_that_hit_wall) > 0
+                )
+
+                if not first_condition:
+                    self.__ux_manager.prompt_notice.prompt(
+                        NoticeType.WHITE_BALL_NO_COLLISION
+                    )
+
+                if not second_condition:
+                    self.__ux_manager.prompt_notice.prompt(NoticeType.WRONG_BALL)
+
+                if not third_condition:
+                    self.__ux_manager.prompt_notice.prompt(NoticeType.INVALID_SHOT)
+
+                is_legal = first_condition and second_condition and third_condition
+
+            case GameState.WAITING_FOR_PLAYERS:
+                pass
+
+        if self.white_ball.is_pocketed:
+            # the white ball has been pocketed, put it back to middle position
+            if self.white_ball in self.__balls_pocketed_this_shot:
+                self.__balls_pocketed_this_shot.remove(self.white_ball)
+            self.__ux_manager.prompt_notice.prompt(NoticeType.WHITE_BALL_POCKETED)
+            self.reset_position_after_pocket_animation(self.white_ball)
+            is_legal = False
+
+        if not is_legal:
+            # what happens when there is a illegal shot detected
+            # we basically change turn
+            self.__current_turn = self.other_player
+            self.toggle_ball_hand(True)
+            self.process_turn(self.__current_turn)
 
     def process_turn(self, player: Profile):
         # called after a shot, we want to change turn
@@ -169,20 +283,35 @@ class RuleSet:
         self.player_emphasize(self.__current_turn)
         self.toggle_controls(True)
 
-    def assign_player_balls(self, is_striped: bool):
+    def assign_player_balls(self, player: Profile, balls: list[QBall], is_striped):
         # assign the balls that were entered this round to the current player
         # the other balls will be assigned to the other player
-        pass
+        # assuming balls is only the same type as is_striped
+        player.has_striped = is_striped
+        profile_widget = self.get_profile_widget_from_profile(player)
+        player_balls = [
+            ball for ball in balls if ball.ball_style.is_striped == is_striped
+        ]  # list of the ball owned by the player
+        profile_widget.ball_slot_container.set_ball_colors(
+            [ball.ball_style for ball in player_balls]
+        )  # updating the ui
+        for ball in player_balls:
+            player.add_pocketed_ball(ball)
 
     @Slot()
     def on_timer_end(self):
         # fires once the timer ends
-        pass
+        # give the ball to the hand
+        self.toggle_ball_hand(True)
+        self.__ux_manager.prompt_notice.prompt(NoticeType.TIMER_END)
+        self.process_turn(self.other_player)
+        self.__timer.start_count()
 
     @Slot()
     def on_shoot(self):
         # fires once a player shoots
         self.stop_glow()
+        self.__timer.stop_count()
         self.toggle_controls(False)
 
     def on_game_started(self):
@@ -194,6 +323,9 @@ class RuleSet:
         # let him perform the first break
         self.__current_state = GameState.WAITING_FOR_BREAK
 
+        # start the timer
+        self.__timer.start_count()
+
     def toggle_ball_hand(self, is_ball_hand: bool):
         # let the current player grab the ball
         if is_ball_hand:
@@ -202,9 +334,28 @@ class RuleSet:
         self.__qgame.balls_grabber.stop_grab()
 
     def reset_position(self, ball: QBall):
-        ball.ball_object.position = np.zeros(2)
         ball.ball_object.velocity = np.zeros(2)
+        ball.ball_object.angular_velocity = np.zeros(3)
+        ball.ball_object.is_moving = False
+        ball.ball_object.is_pocketed = False
         ball.ball_object.orientation = QQuaternion()
+        ball.ball_object.position = np.zeros(2)
+        self.__cue.update_position()
+
+    def reset_position_after_pocket_animation(self, ball: QBall):
+        if not ball.is_pocket_animation_running:
+            self.reset_position(ball)
+            return
+
+        def reset():
+            try:
+                ball.onPocketFallFinished.disconnect(reset)
+            except RuntimeError:
+                pass
+
+            self.reset_position(ball)
+
+        ball.onPocketFallFinished.connect(reset)
 
     def stop_glow(self):
         # remove the old glow
@@ -222,6 +373,13 @@ class RuleSet:
         self.__cue.visible = value
         self.__qgame.trajectory.is_visible = value
 
+    def get_profile_widget_from_profile(self, profile: Profile):
+        return (
+            self.__qgame.profile_container.player_1
+            if self.player1 is profile
+            else self.__qgame.profile_container.player_2
+        )
+
     @property
     def other_player(self) -> Profile:
         # returns the opposite of self.__current_turn
@@ -237,13 +395,13 @@ class RuleSet:
         return self.__qgame.balls_handler.get_ball("white")  # pyright: ignore
 
     @property
+    def black_ball(self) -> QBall:
+        return self.__qgame.balls_handler.get_ball("black")  # pyright: ignore
+
+    @property
     def current_profile_widget(self) -> QProfileWidget:
         # returns the current player's widget (the one with the balls and name)
-        return (
-            self.__qgame.profile_container.player_1
-            if self.__current_turn == self.__player_1
-            else self.__qgame.profile_container.player_2
-        )
+        return self.get_profile_widget_from_profile(self.__current_turn)
 
     @property
     def player1(self) -> Profile:

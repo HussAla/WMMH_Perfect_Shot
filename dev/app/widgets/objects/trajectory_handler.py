@@ -192,13 +192,10 @@ class QTrajectory(QAbsolutePositionWidget):
             [self.__white_ball.position_2d.x(), self.__white_ball.position_2d.y()]
         )
         # start by converting QPointF to np array
+        available_balls = [ball for ball in self.__balls if ball.is_pocketed == False]
         positions = np.array(
-            [
-                [ball.position_2d.x(), ball.position_2d.y()]
-                for ball in self.__balls
-                if not ball.is_pocketed  # don't take into account pocketed balls
-            ]
-        )
+            [[ball.position_2d.x(), ball.position_2d.y()] for ball in available_balls]
+        )  # pyright: ignore
         if positions.size == 0:
             return RaycastResult()
 
@@ -237,7 +234,7 @@ class QTrajectory(QAbsolutePositionWidget):
 
         return RaycastResult(
             True,
-            self.__balls[hit_index],
+            available_balls[hit_index],
             hit_position,
             hit_distance,
         )

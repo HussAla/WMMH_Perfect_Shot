@@ -101,15 +101,18 @@ class QCountdown(QWidget):
             self.__timer.start(int(1 / 60 * 1000))
         self.update()
 
+    def stop_count(self):
+        self.__timer.stop()
+        self.update()
+
     def end_count(self):
         self.__remaining_time = self.MAX_TIME
         self.__timer.stop()
-        self.onTimerEnd.emit()
         self.update()
 
     @override
     def size_hint(self) -> QSize:
-        return QSize(180, 180)
+        return QSize(200, 200)
 
     @property
     def radius(self) -> int:
