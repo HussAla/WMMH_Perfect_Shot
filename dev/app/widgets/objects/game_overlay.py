@@ -24,6 +24,7 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
 from widgets.components.game.hud import QHud
+from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
@@ -110,6 +111,7 @@ class QGame(QWidget):
         # GAME HUD
         self.__hud = QHud(self.__quick_widget)
         self.__hud.relative_position = QPointF(1 + self.__hud.relative_size.width(), 1)
+        self.__fps_widget = QFPSWidget(self.__quick_widget)
 
         # UX
         self.__ux_manager = UXManager(self)
@@ -119,6 +121,7 @@ class QGame(QWidget):
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
         self.__trajectory_handler.raise_()
+        self.__fps_widget.raise_()
         self.__hud.raise_()
         self.__ux_manager.prompt_notice.raise_()
         self.__ux_manager.prompt_ball_type.raise_()
@@ -195,6 +198,10 @@ class QGame(QWidget):
     @property
     def hud(self) -> QHud:
         return self.__hud
+
+    @property
+    def fps_widget(self) -> QFPSWidget:
+        return self.__fps_widget
 
     @Property(QCue, constant=True)
     def cue(self) -> QCue:

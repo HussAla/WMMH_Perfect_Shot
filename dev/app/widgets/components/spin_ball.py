@@ -2,7 +2,17 @@
 from sys import argv
 from typing import override
 
-from PySide6.QtCore import QMargins, QObject, QPoint, QPointF, QRect, QSize, QSizeF, Signal, Slot
+from PySide6.QtCore import (
+    QMargins,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QSize,
+    QSizeF,
+    Signal,
+    Slot,
+)
 from PySide6.QtGui import (
     QCursor,
     QMouseEvent,
@@ -32,7 +42,7 @@ class QSpinBall(QAbsolutePositionWidget):
         0.5  # the size of the spin ball relatively to its background
     )
     CURSOR_RELATIVE_SIZE: float = (
-        0.1  # the size of the cursor relative to its background
+        0.3  # the size of the cursor relative to its background
     )
 
     def __init__(self, parent: "QSpinBallContainer"):

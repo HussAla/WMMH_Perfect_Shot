@@ -27,6 +27,7 @@ from widgets.components.settings_page.slider import QCustomSliderWidget
 from widgets.components.settings_page.switch import QSwitchWidget
 
 if TYPE_CHECKING:
+    from widgets.components.game.fps_widget import QFPSWidget
     from widgets.objects.game_overlay import QGame
 
 
@@ -121,10 +122,12 @@ class QHud(QAbsolutePositionWidget):
         self.onClicked.emit()
         event.accept()
 
-    def bind_settings(self, settings_manager: SettingsManager):
+    def bind_settings(
+        self, settings_manager: SettingsManager, fps_widget: "QFPSWidget"
+    ):
         self.__physics_widget.bind_settings(settings_manager)
         self.__tablet_widget.bind_settings(settings_manager)
-        self.__assistance_widget.bind_settings(settings_manager)
+        self.__assistance_widget.bind_settings(settings_manager, fps_widget)
         self.__audio_widget.bind_settings(settings_manager)
 
 
@@ -336,17 +339,21 @@ class QAssistWidget(QHudWidget):
         self.__main_layout.add_widget(self.__fps_switch)
         self.__main_layout.add_widget(self.__prediction_length_slider)
 
-    def bind_settings(self, settings_manager: SettingsManager):
+    def bind_settings(
+        self, settings_manager: SettingsManager, fps_widget: "QFPSWidget"
+    ):
         self.__trajectory_switch.switch.checked = settings_manager._show_trajectory
         self.__fouls_switch.switch.checked = settings_manager._show_fouls
         self.__fps_switch.switch.checked = settings_manager._show_fps
         self.__prediction_length_slider.value = settings_manager._prediction_length
+        fps_widget.set_enabled(settings_manager._show_fps)
 
         self.__trajectory_switch.onValueChanged.connect(
             settings_manager.set_show_trajectory
         )
         self.__fouls_switch.onValueChanged.connect(settings_manager.set_show_fouls)
         self.__fps_switch.onValueChanged.connect(settings_manager.set_show_fps)
+        self.__fps_switch.onValueChanged.connect(fps_widget.set_enabled)
         self.__prediction_length_slider.onValueChanged.connect(
             settings_manager.set_prediction_length
         )

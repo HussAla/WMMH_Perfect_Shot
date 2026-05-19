@@ -18,7 +18,7 @@ from engine.managers.sound_manager import SoundManager
 from engine.pool_table import Table
 from network.server import QBridge
 from objects.ipad_controller import QIPadController
-from PySide6.QtCore import QMargins, QTimer, Slot
+from PySide6.QtCore import QElapsedTimer, QMargins, QTimer, Signal, Slot
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QVBoxLayout
 from widgets.objects.game_overlay import QGame
@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 
 class QGamePage(QPage):
+    onFPSChanged: Signal = Signal(int)
+
     return_id = "main_page"
     page_id = "game_page"
     FRAME_INTERVAL_MS = 10
@@ -39,6 +41,11 @@ class QGamePage(QPage):
         self.__profile_manager = ProfileManager()
 
         super().__init__(parent)
+
+        self.__fps = 0
+        self.__current_fps = 0
+        self.__fps_timer = QElapsedTimer()
+        self.__fps_timer.start()
 
     def _render_ui(self):
         # this renders only general components.
@@ -84,7 +91,10 @@ class QGamePage(QPage):
         )
         self.__game_overlay.rule_set = self.__rule_set
 
-        game_overlay.hud.bind_settings(self.__settings_manager)
+        game_overlay.hud.bind_settings(
+            self.__settings_manager, game_overlay.fps_widget
+        )
+        self.onFPSChanged.connect(game_overlay.fps_widget.set_fps)
 
         self._game: Game = Game(
             self.profile_manager,
@@ -107,7 +117,7 @@ class QGamePage(QPage):
         )
 
         self.__game_overlay.cue.onCueShoot.connect(self.__take_shot)
-        self.__timer.timeout.connect(lambda: self._game.update(self.FRAME_DT_SECONDS))
+        self.__timer.timeout.connect(self.update_physics)
         self.__timer.start(self.FRAME_INTERVAL_MS)  # 60 fps
 
     @Slot(float)
@@ -182,4 +192,18 @@ class QGamePage(QPage):
         pass
 
     def update_physics(self):
+        self.__fps += 1
+
+        if self.__fps_timer.elapsed() >= 1000:
+            # we have passed 1 second so we restart
+            self.__current_fps = self.__fps
+            self.__fps = 0
+            self.__fps_timer.restart()
+
+            self.onFPSChanged.emit(self.__current_fps)
+
         self._game.update(self.FRAME_DT_SECONDS)
+
+    @property
+    def fps(self) -> int:
+        return int(self.__current_fps)
