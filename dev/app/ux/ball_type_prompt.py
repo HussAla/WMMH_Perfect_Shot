@@ -64,17 +64,17 @@ class PromptBallType(QAbsolutePositionWidget):
 
         grow = QPropertyAnimation(self, b"prompt_size")
         grow.set_property("duration", 650)
-        grow.set_start_value(QSize(0, 0))
-        grow.set_end_value(self.parent().size())
-        grow.set_easing_curve(QEasingCurve.Type.OutBack)
+        grow.start_value = (QSize(0, 0))
+        grow.end_value = (self.parent().size())
+        grow.easing_curve = (QEasingCurve.Type.OutBack)
 
         pause = QPauseAnimation(2000)
 
         fade = QPropertyAnimation(self, b"prompt_opacity")
         fade.set_property("duration", 450)
-        fade.set_start_value(1)
-        fade.set_end_value(0)
-        fade.set_easing_curve(QEasingCurve.Type.InQuad)
+        fade.start_value = (1)
+        fade.end_value = (0)
+        fade.easing_curve = (QEasingCurve.Type.InQuad)
 
         self.__animation = QSequentialAnimationGroup(self)
         self.__animation.add_animation(grow)
@@ -90,10 +90,10 @@ class PromptBallType(QAbsolutePositionWidget):
         self.absolute_size = value
 
     def get_prompt_opacity(self) -> float:
-        return self.__opacity_effect.opacity()
+        return self.__opacity_effect.opacity
 
     def set_prompt_opacity(self, value: float):
-        self.__opacity_effect.set_opacity(value)
+        self.__opacity_effect.opacity = (value)
 
     prompt_size = Property(QSize, get_prompt_size, set_prompt_size)
     prompt_opacity = Property(float, get_prompt_opacity, set_prompt_opacity)
