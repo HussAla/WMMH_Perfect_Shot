@@ -41,20 +41,20 @@ class PromptBallType(QAbsolutePositionWidget):
     def __render_ui(self):
 
         self.__layout = QHBoxLayout(self)
-        self.__layout.setContentsMargins(QMargins(0, 0, 0, 0))
+        self.__layout.contents_margins = (QMargins(0, 0, 0, 0))
 
         self.__image_label = QAspectRatioLabel(self, self.__image_url)
-        self.__image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.__image_label.alignment =(Qt.AlignmentFlag.AlignCenter)
         self.__opacity_effect = QGraphicsOpacityEffect(self)
-        self.__opacity_effect.setOpacity(0)
-        self.setGraphicsEffect(self.__opacity_effect)
+        self.__opacity_effect.opacity = (0)
+        self.set_graphics_effect(self.__opacity_effect)
 
-        self.__layout.addWidget(self.__image_label)
+        self.__layout.add_widget(self.__image_label)
 
     def prompt(self, ball_type: BallType):
         if self.__animation:
             self.__animation.stop()
-            self.__animation.deleteLater()
+            self.__animation.delete_later()
 
         self.__image_label.pixmap_original = ball_type.to_image()
         self.prompt_size = QSize(0, 0)
@@ -63,23 +63,23 @@ class PromptBallType(QAbsolutePositionWidget):
         self.raise_()
 
         grow = QPropertyAnimation(self, b"prompt_size")
-        grow.setDuration(650)
-        grow.setStartValue(QSize(0, 0))
-        grow.setEndValue(self.parent().size())
-        grow.setEasingCurve(QEasingCurve.Type.OutBack)
+        grow.set_property("duration", 650)
+        grow.set_start_value(QSize(0, 0))
+        grow.set_end_value(self.parent().size())
+        grow.set_easing_curve(QEasingCurve.Type.OutBack)
 
         pause = QPauseAnimation(2000)
 
         fade = QPropertyAnimation(self, b"prompt_opacity")
-        fade.setDuration(450)
-        fade.setStartValue(1)
-        fade.setEndValue(0)
-        fade.setEasingCurve(QEasingCurve.Type.InQuad)
+        fade.set_property("duration", 450)
+        fade.set_start_value(1)
+        fade.set_end_value(0)
+        fade.set_easing_curve(QEasingCurve.Type.InQuad)
 
         self.__animation = QSequentialAnimationGroup(self)
-        self.__animation.addAnimation(grow)
-        self.__animation.addAnimation(pause)
-        self.__animation.addAnimation(fade)
+        self.__animation.add_animation(grow)
+        self.__animation.add_animation(pause)
+        self.__animation.add_animation(fade)
         self.__animation.finished.connect(self.hide)
         self.__animation.start()
 
@@ -93,7 +93,7 @@ class PromptBallType(QAbsolutePositionWidget):
         return self.__opacity_effect.opacity()
 
     def set_prompt_opacity(self, value: float):
-        self.__opacity_effect.setOpacity(value)
+        self.__opacity_effect.set_opacity(value)
 
     prompt_size = Property(QSize, get_prompt_size, set_prompt_size)
     prompt_opacity = Property(float, get_prompt_opacity, set_prompt_opacity)
