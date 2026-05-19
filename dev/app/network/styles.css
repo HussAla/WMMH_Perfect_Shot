@@ -1,0 +1,305 @@
+:root {
+  --ink: #f8f3dc;
+  --muted: rgba(248, 243, 220, 0.72);
+  --panel: rgba(15, 9, 8, 0.52);
+  --panel-strong: rgba(15, 9, 8, 0.76);
+  --gold: #d7b36a;
+  --felt: #0f4b3d;
+  --danger: #c75b45;
+  --ok: #6fcf97;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #100b09;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  touch-action: none;
+  user-select: none;
+}
+
+button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-width: 100vw;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(11, 7, 6, 0.86), rgba(14, 58, 48, 0.42)),
+    url("assets/pattern.png") center / cover no-repeat;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.015);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.page.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.page-main {
+  place-items: center;
+  padding: max(28px, env(safe-area-inset-top))
+    max(30px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
+    max(30px, env(safe-area-inset-left));
+}
+
+.main-action {
+  display: grid;
+  place-items: center;
+  width: min(76vw, 690px);
+  aspect-ratio: 1.72;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.46));
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.connection-pill {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  right: calc(20px + env(safe-area-inset-right));
+  z-index: 5;
+  min-width: 118px;
+  padding: 8px 14px;
+  border: 1px solid rgba(215, 179, 106, 0.44);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+}
+
+.connection-pill.is-connected {
+  color: var(--ok);
+}
+
+.connection-pill.is-offline {
+  color: var(--danger);
+}
+
+.page-controller {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(150px, 25vh, 250px);
+  gap: clamp(10px, 2vh, 24px);
+  align-items: stretch;
+  padding: max(30px, env(safe-area-inset-top))
+    max(38px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+    max(70px, env(safe-area-inset-left));
+  background:
+    radial-gradient(
+      circle at 52% 50%,
+      rgba(24, 105, 84, 0.42),
+      transparent 52%
+    ),
+    linear-gradient(90deg, rgba(8, 6, 5, 0.96), rgba(20, 43, 35, 0.9)),
+    url("assets/pattern.png") center / cover no-repeat;
+}
+
+.icon-button {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.46);
+  box-shadow: var(--shadow);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.back-button {
+  top: calc(18px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
+}
+
+.controller-status {
+  right: calc(28px + env(safe-area-inset-right));
+}
+
+.gyro-button {
+  position: absolute;
+  top: calc(62px + env(safe-area-inset-top));
+  right: calc(28px + env(safe-area-inset-right));
+  z-index: 5;
+  min-width: 132px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(215, 179, 106, 0.44);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gyro-button.is-ready {
+  display: none;
+}
+
+.cue-pad {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(30px, 5vw, 58px) 0 clamp(8px, 2vh, 20px);
+}
+
+.cue-track {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: min(46vh, 360px);
+  min-height: 260px;
+  border-top: 1px solid rgba(215, 179, 106, 0.24);
+  border-bottom: 1px solid rgba(215, 179, 106, 0.24);
+}
+
+.cue-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(248, 243, 220, 0.48),
+    transparent
+  );
+  transform: translateY(-50%);
+}
+
+.cue-image {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1180px);
+  height: auto;
+  max-height: clamp(90px, 16vh, 150px);
+  justify-self: center;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.52));
+}
+
+.angle-readout,
+.power-readout {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  min-width: 82px;
+  height: 36px;
+  border: 1px solid rgba(215, 179, 106, 0.34);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.angle-readout {
+  left: 50%;
+  top: clamp(20px, 5vh, 48px);
+  transform: translateX(-50%);
+}
+
+.shoot-pad {
+  position: relative;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 28px);
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  padding: 4px 0 0;
+}
+
+.power-readout {
+  position: static;
+  transform: none;
+  justify-self: stretch;
+}
+
+.power-widget {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 62vh, 780px);
+  aspect-ratio: 635 / 248;
+  min-width: 0;
+  touch-action: none;
+}
+
+.power-bg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 39.055%;
+  height: 256.048%;
+  object-fit: contain;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.48));
+}
+
+.power-handle {
+  position: absolute;
+  top: 58%;
+  width: auto;
+  height: clamp(72px, 12vw, 116px);
+  transform: translate(-50%, -50%) rotate(90deg);
+  filter: drop-shadow(0 9px 12px rgba(0, 0, 0, 0.46));
+  cursor: grab;
+  transform-origin: center;
+  z-index: 2;
+}
+
+.power-widget.is-dragging .power-handle {
+  cursor: grabbing;
+}

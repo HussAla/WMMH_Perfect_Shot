@@ -9,6 +9,10 @@ from engine.paths import PROFILES_FILE
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from widgets.objects.ball import QBall
+
 
 class Profile:
     def __init__(self, name: str) -> None:
@@ -20,6 +24,7 @@ class Profile:
         self._games_lost: int = 0
         self._games_won: int = 0
         self._games_played: int = 0
+        self._assigned_balls : list["QBall"] = []
 
     @property
     def name(self):
@@ -40,6 +45,14 @@ class Profile:
     @property
     def games_lost(self):
         return self._games_lost
+    
+    @property
+    def assigned_balls(self):
+        return self._assigned_balls
+    
+    @assigned_balls.setter
+    def assigned_balls(self, ball_group : list[QBall]) -> None:
+        self._assigned_balls = ball_group
 
     def increment_games_won(self) -> None:
         self._games_won += 1

@@ -22,7 +22,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         self._player2 : Profile = None
         self._table : Table = table
         self._current_turn : int = 0
-        self._current_turn_player : Profile = self.players[np.random.randint(0, 2)]
+        self._current_turn_player : Profile = None
         self._winner_index : int = -1
         self._qgame : QGame = qgame
         self._all_balls = self._qgame.balls_handler.get_all_balls()
@@ -87,6 +87,8 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     @Slot() 
     def on_game_started(self):
         self._bet_amount = self.place_bet(self._bet_amount)
+        self._current_turn_player = self.players[np.random.randint(0, 2)]
+
 
     def is_legal_break(self, collisions_this_turn : list[Collision]) -> bool:
         if any(bp._ball.is_pocketed for bp in self._object_balls) :
@@ -130,13 +132,6 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     def check_scratch(self, collisions_this_turn : list[Collision]):
         if self._cue_ball._ball._is_pocketed:
             return True
-        
-        if not collisions_this_turn:
-            return True
-            
-        if not isinstance(collisions_this_turn[0]._other_object, Ball):
-            return True
-            
         return False
         
 
@@ -148,16 +143,26 @@ class RuleSet: # WPA Rules for 8-Ball Pool
         if self.check_scratch(collisions_this_turn):
             return True
         
+        first_ball_hit = None
+        for c in collisions_this_turn:
+            if c._ball == self._cue_ball._ball and isinstance(c._other_object, Ball):
+                first_ball_hit = c._other_object
+                break
+
+        if first_ball_hit is None:
+            return True
+        
         if self.is_open_table():
-            if collisions_this_turn[0]._other_object == self._8_ball:
+            if first_ball_hit == self._8_ball._ball:
                 return True
             return False
         
-        current_turn_assigned_balls = self.current_turn_player._assigned_balls
-        if collisions_this_turn[0]._other_object not in current_turn_assigned_balls:
+        current_turn_assigned_balls = [b._ball for b in self.current_turn_player._assigned_balls]
+        if first_ball_hit not in current_turn_assigned_balls:
             return True
+        
         elif collisions_this_turn[0]._other_object in current_turn_assigned_balls:
-            if not any(b._ball.is_pocketed for b in current_turn_assigned_balls):
+            if not any(b.is_pocketed for b in current_turn_assigned_balls):
                 balls_collided_with_wall = []
                 for c in collisions_this_turn:
                     if isinstance(c._other_object, WallSegment):
@@ -169,13 +174,16 @@ class RuleSet: # WPA Rules for 8-Ball Pool
     
 
     def handle_foul(self):
-        self._cue_ball._ball.is_draggable = True            
-        self._current_turn_player = self.players[(self.players.index(self.current_turn_player) + 1) % 2]
-        self._sound_manager.play_sound("Foul_Alert")
+        if self.current_turn_player not in self.players:
+            self._current_turn_player = self.player1
+        else:
+            self._cue_ball._ball.is_draggable = True            
+            self._current_turn_player = self.players[(self.players.index(self.current_turn_player) + 1) % 2]
+            self._sound_manager.play_sound("Foul_Alert")
 
 
     def handle_win(self, collisions_this_turn : list[Collision]):
-        assigned_pocketed = len(self.current_turn_player._assigned_balls) > 0 and all(b._ball.is_pocketed for b in self.current_turn_player._assigned_balls)
+        assigned_pocketed = len(self.current_turn_player.assigned_balls) > 0 and all(b._ball.is_pocketed for b in self.current_turn_player.assigned_balls)
         if self._8_ball._ball.is_pocketed:
             if assigned_pocketed and not self.check_foul(collisions_this_turn):
                 self.current_turn_player.money += 2 * self._bet_amount
@@ -184,7 +192,7 @@ class RuleSet: # WPA Rules for 8-Ball Pool
             elif not assigned_pocketed:
                 self.handle_loss()
             elif self.check_foul(collisions_this_turn):
-                self.handle_foul()
+                self.handle_loss()
             elif assigned_pocketed and self.check_scratch(collisions_this_turn):
                 self.handle_loss()
         

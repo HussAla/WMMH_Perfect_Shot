@@ -1,4 +1,5 @@
 # PySide imports
+from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
 from engine.managers.profile_manager import Profile
@@ -30,10 +31,14 @@ from widgets.objects.trajectory_handler import QTrajectory
 if TYPE_CHECKING:
     from widgets.pages.game_page import QGamePage
 
+QML_MAIN_FILE = Path(__file__).resolve().parents[2] / "qt-quick" / "main.qml"
+
 
 class QGame(QWidget):
     # the main 3d game
     onResized: Signal = Signal()
+    debugWallSegmentsChanged: Signal = Signal()
+    debugPocketsChanged: Signal = Signal()
 
     def __init__(self, parent: "QGamePage"):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -41,11 +46,18 @@ class QGame(QWidget):
         super().__init__(parent)
         # creating game hierarchy
         self.__quick_widget = None
+        self.__debug_wall_segments: list[dict[str, float]] = []
+        self.__debug_pockets: list[dict[str, float]] = []
         self._create_game_hierarchy()
         self.__render_ui()
 
     def __render_ui(self):
         print("Once the app closes, there will be tons of errors, ignore them.")
+
+        def _on_length_changed(v):
+            self.__trajectory_handler.set_max_cue_frames(int(v))
+            self.__trajectory_handler.refresh()
+            self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
@@ -55,7 +67,7 @@ class QGame(QWidget):
         self.__quick_widget = QQuickWidget(self)
         self.__quick_widget.root_context().set_context_property("backend", self)
         self.__quick_widget.resize_mode = QQuickWidget.ResizeMode.SizeRootObjectToView  # pyright: ignore
-        self.__quick_widget.source = QUrl("./dev/app/qt-quick/main.qml")
+        self.__quick_widget.source = QUrl.from_local_file(str(QML_MAIN_FILE))
         self.__cue.root = self.__quick_widget.root_object()
 
         # EVENT FILTERS
@@ -97,8 +109,9 @@ class QGame(QWidget):
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
-            self.__cue.cue_object.set_spin_position
+            self.__cue.set_spin_position
         )
+        self.__cue.onSpinChanged.connect(lambda _ : self.__trajectory_handler.refresh())
 
     def _create_game_hierarchy(self):
 
@@ -141,6 +154,39 @@ class QGame(QWidget):
     @Property(QCamera, constant=True)
     def camera(self) -> QCamera:
         return self.__camera
+
+    @Property("QVariantList", notify=debugWallSegmentsChanged)
+    def debug_wall_segments(self) -> list[dict[str, float]]:  # pyright: ignore
+        return self.__debug_wall_segments
+
+    def set_debug_wall_segments(self, wall_segments) -> None:
+        self.__debug_wall_segments = [
+            {
+                "x1": float(wall.p1[0]),
+                "z1": float(wall.p1[1]),
+                "x2": float(wall.p2[0]),
+                "z2": float(wall.p2[1]),
+                "nx": float(wall.normal[0]),
+                "nz": float(wall.normal[1]),
+            }
+            for wall in wall_segments
+        ]
+        self.debugWallSegmentsChanged.emit()
+
+    @Property("QVariantList", notify=debugPocketsChanged)
+    def debug_pockets(self) -> list[dict[str, float]]:  # pyright: ignore
+        return self.__debug_pockets
+
+    def set_debug_pockets(self, pockets) -> None:
+        self.__debug_pockets = [
+            {
+                "x": float(pocket.pocket_position[0]),
+                "z": float(pocket.pocket_position[1]),
+                "radius": float(pocket.POCKET_RADIUS),
+            }
+            for pocket in pockets
+        ]
+        self.debugPocketsChanged.emit()
 
     @property
     def power_widget(self) -> QShootWidgetContainer:

@@ -107,6 +107,150 @@ Item {
             objectName: "pool_table"
         }
     }
+
+    Canvas {
+        id: wall_segment_debug
+        anchors.fill: parent
+        z: 6
+
+        property real debugY: 0.795254
+
+        function requestDebugPaint() {
+            requestPaint();
+        }
+
+        Connections {
+            target: backend
+            function onDebugWallSegmentsChanged() {
+                wall_segment_debug.requestDebugPaint();
+            }
+
+            function onDebugPocketsChanged() {
+                wall_segment_debug.requestDebugPaint();
+            }
+        }
+
+        Connections {
+            target: game_view_3d
+            function onWhiteBallScreenPositionChanged() {
+                wall_segment_debug.requestDebugPaint();
+            }
+        }
+
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+
+            var segments = backend.debug_wall_segments;
+            if (!segments || segments.length === 0)
+                return;
+
+            ctx.save();
+
+            var pockets = backend.debug_pockets;
+            if (pockets) {
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "rgba(255, 210, 0, 0.95)";
+                ctx.fillStyle = "rgba(255, 210, 0, 0.18)";
+
+                for (var p = 0; p < pockets.length; ++p) {
+                    var pocket = pockets[p];
+                    var center = game_view_3d.mapFrom3DScene(Qt.vector3d(pocket.x, debugY, pocket.z));
+                    var edgeX = game_view_3d.mapFrom3DScene(Qt.vector3d(pocket.x + pocket.radius, debugY, pocket.z));
+                    var edgeZ = game_view_3d.mapFrom3DScene(Qt.vector3d(pocket.x, debugY, pocket.z + pocket.radius));
+                    var radiusX = Math.hypot(edgeX.x - center.x, edgeX.y - center.y);
+                    var radiusZ = Math.hypot(edgeZ.x - center.x, edgeZ.y - center.y);
+                    var radius = (radiusX + radiusZ) / 2;
+
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+                    ctx.fill();
+                    ctx.fillText("P" + String(p + 1), center.x + radius + 4, center.y);
+                    ctx.fillStyle = "rgba(255, 210, 0, 0.18)";
+                }
+            }
+
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "rgba(0, 220, 255, 0.9)";
+            ctx.fillStyle = "rgba(255, 70, 70, 0.95)";
+            ctx.font = "12px sans-serif";
+            ctx.textBaseline = "middle";
+
+            for (var i = 0; i < segments.length; ++i) {
+                var segment = segments[i];
+                var p1 = game_view_3d.mapFrom3DScene(Qt.vector3d(segment.x1, debugY, segment.z1));
+                var p2 = game_view_3d.mapFrom3DScene(Qt.vector3d(segment.x2, debugY, segment.z2));
+
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(p1.x, p1.y, 4, 0, Math.PI * 2);
+                ctx.arc(p2.x, p2.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                var midX = (p1.x + p2.x) / 2;
+                var midY = (p1.y + p2.y) / 2;
+
+                var normalStart = game_view_3d.mapFrom3DScene(Qt.vector3d(
+                    (segment.x1 + segment.x2) / 2,
+                    debugY,
+                    (segment.z1 + segment.z2) / 2
+                ));
+                var normalEnd = game_view_3d.mapFrom3DScene(Qt.vector3d(
+                    (segment.x1 + segment.x2) / 2 + segment.nx * 0.08,
+                    debugY,
+                    (segment.z1 + segment.z2) / 2 + segment.nz * 0.08
+                ));
+                var normalAngle = Math.atan2(
+                    normalEnd.y - normalStart.y,
+                    normalEnd.x - normalStart.x
+                );
+                var arrowLength = 9;
+
+                ctx.strokeStyle = "rgba(255, 80, 210, 0.95)";
+                ctx.fillStyle = "rgba(255, 80, 210, 0.95)";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(normalStart.x, normalStart.y);
+                ctx.lineTo(normalEnd.x, normalEnd.y);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(normalEnd.x, normalEnd.y);
+                ctx.lineTo(
+                    normalEnd.x - arrowLength * Math.cos(normalAngle - Math.PI / 6),
+                    normalEnd.y - arrowLength * Math.sin(normalAngle - Math.PI / 6)
+                );
+                ctx.lineTo(
+                    normalEnd.x - arrowLength * Math.cos(normalAngle + Math.PI / 6),
+                    normalEnd.y - arrowLength * Math.sin(normalAngle + Math.PI / 6)
+                );
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = "rgba(0, 220, 255, 0.9)";
+                ctx.fillStyle = "rgba(255, 70, 70, 0.95)";
+                ctx.lineWidth = 4;
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+                ctx.fillText(String(i + 1), midX + 6, midY);
+                ctx.fillStyle = "rgba(255, 70, 70, 0.95)";
+            }
+
+            ctx.restore();
+        }
+    }
+
     Rectangle {
         width: label.implicitWidth + 24
         height: label.implicitHeight + 12

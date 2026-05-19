@@ -9,13 +9,13 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
-from engine.physics_objects import Ball, Cue
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
+from engine.physics_objects import Ball, Cue
 
 
 class Pocket:
-    POCKET_RADIUS: float = 0.04
+    POCKET_RADIUS: float = 0.07
 
     def __init__(self, position: np.ndarray) -> None:
         self._pocket_position: np.ndarray = position
@@ -83,26 +83,81 @@ class WallSegment:
 
 
 class Table:
-    DEFAULT_WORLD_MIN_X: Final[float] = -1.1102
-    DEFAULT_WORLD_MAX_X: Final[float] = 1.1155
-    DEFAULT_WORLD_MIN_Z: Final[float] = -0.5855
-    DEFAULT_WORLD_MAX_Z: Final[float] = 0.5886
+    DEFAULT_WORLD_MIN_X: Final[float] = -1.15088
+    DEFAULT_WORLD_MAX_X: Final[float] = 1.15133
+    DEFAULT_WORLD_MIN_Z: Final[float] = -0.634354
+    DEFAULT_WORLD_MAX_Z: Final[float] = 0.63589
+
+    DEFAULT_POCKET_POSITIONS: Final[dict[str, tuple[float, float]]] = {
+        "TR": (1.12001, 0.597866),
+        "BR": (1.12001, -0.597032),
+        "BC": (0.004439, -0.634354),
+        "BL": (-1.1206, -0.60135),
+        "TL": (-1.1206, 0.596585),
+        "TC": (0.004439, 0.63589),
+    }
+
+    DEFAULT_WALL_POINTS: Final[dict[str, tuple[float, float]]] = {
+        "BRT1": (1.14806, -0.547167),
+        "BRT2": (1.11579, -0.514397),
+        "BRB1": (1.07962, -0.626114),
+        "BRB2": (1.03773, -0.585545),
+        "BCR1": (0.057326, -0.626114),
+        "BCR2": (0.097484, -0.586348),
+        "BCL1": (-0.056499, -0.626114),
+        "BCL2": (-0.097566, -0.586348),
+        "BLB2": (-1.03863, -0.586348),
+        "BLB1": (-1.07879, -0.626114),
+        "BLT1": (-1.15088, -0.555035),
+        "BLT2": (-1.11111, -0.513969),
+        "TLL2": (-1.11262, 0.517314),
+        "TLL1": (-1.14338, 0.551402),
+        "TLR2": (-1.04, 0.588582),
+        "TLR1": (-1.07927, 0.626835),
+        "TCL2": (-0.095382, 0.588582),
+        "TCL1": (-0.056979, 0.626835),
+        "TCR2": (0.096122, 0.588582),
+        "TCR1": (0.056845, 0.626835),
+        "TRT1": (1.07914, 0.626835),
+        "TRT2": (1.04074, 0.588582),
+        "TRB2": (1.11731, 0.51692),
+        "TRB1": (1.15133, 0.55071),
+    }
+
+    DEFAULT_WALL_SEGMENTS: Final[tuple[tuple[str, str], ...]] = (
+        # Bottom rail and pocket jaws.
+        ("BLB2", "BCL2"),
+        ("BCR2", "BRB2"),
+        ("BLB1", "BLB2"),
+        ("BCL1", "BCL2"),
+        ("BCR1", "BCR2"),
+        ("BRB1", "BRB2"),
+        # Top rail and pocket jaws.
+        ("TLR2", "TCL2"),
+        ("TCR2", "TRT2"),
+        ("TLR1", "TLR2"),
+        ("TCL1", "TCL2"),
+        ("TCR1", "TCR2"),
+        ("TRT1", "TRT2"),
+        # Left and right rails and corner pocket jaws.
+        ("TLL2", "BLT2"),
+        ("BRT2", "TRB2"),
+        ("BLT1", "BLT2"),
+        ("TLL1", "TLL2"),
+        ("BRT1", "BRT2"),
+        ("TRB1", "TRB2"),
+    )
 
     def __init__(
-        self, sound_manager : SoundManager, width: float = 2.0, height: float = 1.0) -> None:  # 2:1 ratio of width:height
+        self, sound_manager: SoundManager, width: float = 2.0, height: float = 1.0
+    ) -> None:  # 2:1 ratio of width:height
         self._width: float = width
         self._height: float = height
         self._balls: list[Ball] = []
         self._pockets: list[Pocket] = []
         self._wall_segments: list[WallSegment] = []
         self._elapsed_ms: int = 0
-        self._sound_manager : SoundManager = sound_manager
-        self.set_world_bounds(
-            self.DEFAULT_WORLD_MIN_X,
-            self.DEFAULT_WORLD_MAX_X,
-            self.DEFAULT_WORLD_MIN_Z,
-            self.DEFAULT_WORLD_MAX_Z,
-        )
+        self._sound_manager: SoundManager = sound_manager
 
     @property
     def balls(self) -> list[Ball]:
@@ -122,11 +177,25 @@ class Table:
         self._width = max_x - min_x
         self._height = max_z - min_z
 
+        if self._uses_default_world_bounds(min_x, max_x, min_z, max_z):
+            self._set_default_measured_geometry()
+            return
+
         bottom_left = np.array([min_x, min_z])
         bottom_right = np.array([max_x, min_z])
         top_right = np.array([max_x, max_z])
         top_left = np.array([min_x, max_z])
 
+        center_bottom = np.array([(min_x + max_x) / 2, min_z])
+        center_top = np.array([(min_x + max_x) / 2, max_z])
+        self._pockets = [
+            Pocket(bottom_left),
+            Pocket(center_bottom),
+            Pocket(bottom_right),
+            Pocket(top_left),
+            Pocket(center_top),
+            Pocket(top_right),
+        ]
         self._wall_segments = [
             WallSegment(bottom_left, bottom_right),
             WallSegment(bottom_right, top_right),
@@ -134,12 +203,63 @@ class Table:
             WallSegment(top_left, bottom_left),
         ]
 
+    def _uses_default_world_bounds(
+        self, min_x: float, max_x: float, min_z: float, max_z: float
+    ) -> bool:
+        return (
+            np.isclose(min_x, self.DEFAULT_WORLD_MIN_X)
+            and np.isclose(max_x, self.DEFAULT_WORLD_MAX_X)
+            and np.isclose(min_z, self.DEFAULT_WORLD_MIN_Z)
+            and np.isclose(max_z, self.DEFAULT_WORLD_MAX_Z)
+        )
+
+    def _set_default_measured_geometry(self) -> None:
+        center = np.array([0.0, 0.0])
+
+        self._pockets = [
+            Pocket(np.array(position))
+            for position in self.DEFAULT_POCKET_POSITIONS.values()
+        ]
+        # TODO: fix small segment having a wrong normal
+        self._wall_segments = [
+            self._make_inward_wall_segment(
+                np.array(self.DEFAULT_WALL_POINTS[p1_key]),
+                np.array(self.DEFAULT_WALL_POINTS[p2_key]),
+                center,
+                p1_key,
+                p2_key,
+            )
+            for p1_key, p2_key in self.DEFAULT_WALL_SEGMENTS
+        ]
+
+    def _make_inward_wall_segment(
+        self, p1: np.ndarray, p2: np.ndarray, center: np.ndarray, key1: str, key2: str
+    ) -> WallSegment:
+        is_small_segment = key1.endswith("1") and key2.endswith("2")
+        segment = WallSegment(p1, p2)
+        midpoint = (p1 + p2) / 2
+        if is_small_segment:
+            # find the nearest pocket
+            nearest_pos = self.DEFAULT_POCKET_POSITIONS[key1[0:2]]
+            # check if the direction is okay
+            pocket_dir = nearest_pos - midpoint
+
+            if np.dot(pocket_dir, segment.normal) <= 0:
+                # they are not facing the same direction
+                print("fixed")
+                return WallSegment(p2, p1)
+            return segment
+        if np.dot(segment.normal, center - midpoint) < 0:
+            return WallSegment(p2, p1)
+        return segment
+
     def update(self, dt: float) -> list[Collision]:
+        # calcule de 0 a dt la physique
         remaining_time = dt
         all_new_collisions = []
 
         iterations = 0
-        MAX_ITERATIONS = 40
+        MAX_ITERATIONS = 500
 
         while remaining_time > 1e-6:
             iterations += 1
@@ -152,7 +272,7 @@ class Table:
                         ball.apply_friction(remaining_time)
 
                         STOP_VELOCITY = 0.005
-                        STOP_ANGULAR = 0.05
+                        STOP_ANGULAR = 1.5
 
                         if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
                             ball.velocity = np.zeros(2)
@@ -163,18 +283,22 @@ class Table:
                 break
 
             for ball in self._balls:
+                # pocket logic, if the ball's distance is smaller than POCKET_RADIUS
+                # it will therefore be considered pocketed
                 if ball.is_pocketed or not ball.is_moving:
                     continue
                 for pocket in self._pockets:
                     distance = np.linalg.norm(ball.position - pocket.pocket_position)
-                    if distance < Pocket.POCKET_RADIUS:
+                    if distance < Pocket.POCKET_RADIUS / 2:
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)
+            # +================================
 
             # Find earliest ball-ball collision in this time step
             for b1, b2 in combinations(self._balls, 2):
                 if b1.is_pocketed or b2.is_pocketed:
+                    # if one of the balls are pocketed then we dont include it
                     continue
                 toi = Collision.find_toi_ball_ball(b1, b2)
                 if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
@@ -189,7 +313,9 @@ class Table:
                     toi = Collision.find_toi_ball_wall(ball, wall)
                     if 0 <= toi <= remaining_time and 0 <= toi < min_toi:
                         min_toi = toi
-                        target_collision = Collision(self._sound_manager, ball, wall, toi)
+                        target_collision = Collision(
+                            self._sound_manager, ball, wall, toi
+                        )
 
             # Update positions to until impact and apply friction
             step_dt = min_toi
@@ -200,9 +326,12 @@ class Table:
                 ball.apply_friction(step_dt)
 
                 STOP_VELOCITY = 0.005
-                STOP_ANGULAR = 0.05
+                STOP_ANGULAR = 1.5
 
-                if np.linalg.norm(ball.velocity) < STOP_VELOCITY and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR:
+                if (
+                    np.linalg.norm(ball.velocity) < STOP_VELOCITY
+                    and np.linalg.norm(ball.angular_velocity) < STOP_ANGULAR
+                ):
                     ball.velocity = np.zeros(2)
                     ball.angular_velocity = np.zeros(3)
                     ball.is_moving = False
@@ -219,7 +348,7 @@ class Table:
             safe_dt = max(step_dt, 1e-5) if target_collision else step_dt
             remaining_time -= safe_dt
             self._elapsed_ms += int(safe_dt * 1000)
-                        
+
         return all_new_collisions
 
     def all_balls_stopped(self) -> bool:
@@ -232,7 +361,7 @@ class Table:
             "balls": [b.to_dict() for b in self._balls],
             "pockets": [p.to_dict() for p in self._pockets],
             "wall_segments": [w.to_dict() for w in self._wall_segments],
-            "elapsed_ms": self._elapsed_ms
+            "elapsed_ms": self._elapsed_ms,
         }
         return table_dict
 

@@ -105,6 +105,10 @@ class QHud(QAbsolutePositionWidget):
         self.__audio_widget = QAudioWidget(self.parent())
         self.__audio_btn.link(self.__audio_widget)
 
+    @property
+    def assist_widget(self) -> QAssistWidget:
+        return self.__assistance_widget
+
     @Slot("QIconBtn")
     def __toggle_widget(self, widget: "QIconBtn"):
         active = widget.is_activated
@@ -311,6 +315,7 @@ class QTabletWidget(QHudWidget):
 
 
 class QAssistWidget(QHudWidget):
+    onLengthChanged: Signal = Signal(float)
     def __init__(self, parent: QWidget | QObject):
         super().__init__(cast(QWidget, parent), ":/assistance_widget")
 
@@ -350,6 +355,7 @@ class QAssistWidget(QHudWidget):
         self.__prediction_length_slider.onValueChanged.connect(
             settings_manager.set_prediction_length
         )
+        self.__prediction_length_slider.onValueChanged.connect(self.onLengthChanged)
 
 
 class QAudioWidget(QHudWidget):
@@ -368,16 +374,20 @@ class QAudioWidget(QHudWidget):
         # content
 
         self.__master_volume_slider = QCustomSliderWidget(
-            self, "Volume principal", 100, True
+            self._content_widget, "Volume principal", 100, True
         )
 
         self.__music_volume_slider = QCustomSliderWidget(
-            self, "Volume Musique", 100, True
+            self._content_widget, "Volume Musique", 100, True
         )
 
-        self.__sfx_volume_slider = QCustomSliderWidget(self, "Volume SFX", 100, True)
+        self.__sfx_volume_slider = QCustomSliderWidget(
+            self._content_widget, "Volume SFX", 100, True
+        )
 
-        self.__master_volume_switch = QSwitchWidget(self, "Volume principal")
+        self.__master_volume_switch = QSwitchWidget(
+            self._content_widget, "Volume principal"
+        )
 
         self.__main_layout.add_widget(self.__master_volume_slider)
         self.__main_layout.add_widget(self.__music_volume_slider)

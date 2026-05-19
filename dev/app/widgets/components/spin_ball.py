@@ -28,7 +28,7 @@ from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRati
 
 
 class QSpinBall(QAbsolutePositionWidget):
-    onCursorPositionChanged: Signal = Signal(QPoint)
+    onCursorPositionChanged: Signal = Signal(QPointF)
     SPIN_BALL_RELATIVE_SIZE: float = (
         0.5  # the size of the spin ball relatively to its background
     )
@@ -69,12 +69,12 @@ class QSpinBall(QAbsolutePositionWidget):
 
         vec = ratio * vec.normalized()
         self.__cursor_position = vec.to_point_f()
+        self.onCursorPositionChanged.emit(self.__cursor_position)
         self.update()
 
     @cursor_position.setter
     def cursor_position(self, value: QPoint):
         self.set_cursor_position(value)
-        self.onCursorPositionChanged.emit(value)
 
     def __render_ui(self):
         self.relative_size = QSize(1, 1)  # make it take the full parent's size

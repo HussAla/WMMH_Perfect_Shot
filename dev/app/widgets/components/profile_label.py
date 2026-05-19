@@ -9,9 +9,10 @@ from math import pi, sin
 from random import choice
 from typing import cast, override
 
+from engine.managers.profile_manager import Profile, ProfileManager
+
 # engine imports
 from engine.physics_objects import Ball, BallColor, BallStyle
-from engine.managers.profile_manager import Profile, ProfileManager
 
 # pyside6 imports
 from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, QSizeF, QTimer, Slot
@@ -339,3 +340,7 @@ class QProfileContainer(QWidget):
     def update_data(self, profile_manager: ProfileManager):
         self.__left_profile.set_profile(profile_manager.profiles[0])
         self.__right_profile.set_profile(profile_manager.profiles[1])
+
+    @Slot()
+    def set_bet(self, value: int):
+        self.__timer.betting_amount = value

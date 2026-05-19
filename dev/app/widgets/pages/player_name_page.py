@@ -117,6 +117,7 @@ class QPlayerNamePage(QPage):
         game_page.init_game(
             Profile(self.__player_1_label.profile_name),
             Profile(self.__player_2_label.profile_name),
+            # int(self.bet)
         )
 
         QTimer.single_shot(1000, lambda: self.go_to_page_from_id("game_page"))
