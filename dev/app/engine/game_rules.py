@@ -535,7 +535,9 @@ class RuleSet:
         loser = self.player1 if winner is self.player2 else self.player2
         winner.increment_games_won()
         loser.increment_games_lost()
-        self.__ux_manager.prompt_winner()
+        animation = self.__ux_manager.prompt_winner()
+        animation.finished.connect(self.show_heatmap)
+
         self.__current_state = GameState.GAME_OVER
         self.__timer.stop_count()
         self.toggle_ball_hand(False)
@@ -543,6 +545,11 @@ class RuleSet:
         self.stop_glow()
         self.get_profile_widget_from_profile(winner).start_glow()
         self.__sound_manager.play_sound("Game_End")
+
+    @Slot()
+    def show_heatmap(self):
+        self.__qgame.close_ui()
+        self.__qgame.heatmap_overlay.show_heatmap()
 
     @property
     def object_balls(self) -> list[QBall]:

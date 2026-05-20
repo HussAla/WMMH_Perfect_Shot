@@ -1,227 +1,150 @@
-import sys
-import random
+from typing import TYPE_CHECKING, override
+
 import numpy as np
-from cv2 import resize, GaussianBlur, normalize, INTER_LINEAR, NORM_MINMAX
-from typing import override
+from cv2 import INTER_LINEAR, NORM_MINMAX, GaussianBlur, normalize, resize
+from engine.pool_table import Table
+from PySide6.QtCore import QObject, QRectF, QSizeF, Qt, Slot
+from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPixmap
+from widgets.components.absolute_position import QAbsolutePositionWidget
 
-from PySide6.QtCore import Qt, QMargins
-from PySide6.QtGui import QImage, QPixmap, QPainter, QPaintEvent, QColor
-from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, 
-    QHBoxLayout, QSlider, QCheckBox, QLabel
-)
+if TYPE_CHECKING:
+    from engine.collisions import Collision
+    from widgets.objects.game_overlay import QGame
 
-class QCollisionHeatmap(QWidget):
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        from __feature__ import snake_case, true_property # pyright: ignore
-        
+
+class QTableHeatmapOverlay(QAbsolutePositionWidget):
+    GRID_W = 160
+    GRID_H = 84
+
+    def __init__(self, parent: "QGame"):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
+        super().__init__(parent.quick_widget)
+
+        self.__game = parent
         self.__raw_data: list[dict] = []
-        self.__grid_w = 120
-        self.__grid_h = 60
-        
-        self.__render_ui()
-        self.__init_dynamic_data()
+        self.__pixmap: QPixmap | None = None
+        self.relative_size = QSizeF(1.0, 1.0)
+        self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.hide()
 
-    def __render_ui(self):
-        from __feature__ import snake_case, true_property # pyright: ignore
-        self.__main_layout = QVBoxLayout(self)
-        self.__main_layout.contents_margins = QMargins(15, 15, 15, 15)
-        self.__main_layout.spacing = 20
+    @Slot(object)
+    def add_collision(self, collision: "Collision") -> None:
+        self.__raw_data.append(collision.to_dict())
+        if self.visible:
+            self.__update_pixmap()
 
-        self.__view = QHeatmapView(self)
-        self.__main_layout.add_widget(self.__view, 1)
+    def clear_data(self) -> None:
+        self.__raw_data.clear()
+        self.__pixmap = None
+        self.update()
 
-        self.__controls_layout = QVBoxLayout()
-        
-        self.__time_label = QLabel("Time Lapse", self)
-        self.__time_label.style_sheet = "color: white; font-weight: bold;"
-        
-        self.__time_slider = QSlider(Qt.Orientation.Horizontal, self)
-        self.__time_slider.minimum = 0
-        self.__time_slider.maximum = 5000
-        self.__time_slider.value = 5000
-        
-        self.__time_val_display = QLabel(f"{self.__time_slider.value} ms", self)
-        self.__time_val_display.style_sheet = "color: #aaaaaa;"
+    def show_heatmap(self) -> None:
+        self.__update_pixmap()
+        self.show()
+        self.raise_()
 
-        self.__check_layout = QHBoxLayout()
-        self.__show_balls = QCheckBox("Billes", self)
-        self.__show_walls = QCheckBox("Murs", self)
-        self.__show_pockets = QCheckBox("Poches", self)
-        self.__show_balls.checked = True
-        self.__show_walls.checked = True
-        self.__show_pockets.checked = True
-        self.__show_balls.style_sheet = "color: white;"
-        self.__show_walls.style_sheet = "color: white;"
-        self.__show_pockets.style_sheet = "color: white;"
-        
-        self.__check_layout.add_widget(self.__show_balls)
-        self.__check_layout.add_widget(self.__show_walls)
-        self.__check_layout.add_widget(self.__show_pockets)
-        self.__check_layout.add_stretch()
+    def hide_heatmap(self) -> None:
+        self.hide()
 
-        self.__controls_layout.add_widget(self.__time_label)
-        self.__controls_layout.add_widget(self.__time_slider)
-        self.__controls_layout.add_widget(self.__time_val_display)
-        self.__controls_layout.add_layout(self.__check_layout)
-        
-        self.__main_layout.add_layout(self.__controls_layout)
+    @property
+    def table_dimensions_2d(self) -> QRectF:
+        if not self.__game.quick_widget:
+            return QRectF()
 
-        self.__time_slider.valueChanged.connect(self.__on_filters_changed)
-        self.__show_balls.stateChanged.connect(self.__on_filters_changed)
-        self.__show_walls.stateChanged.connect(self.__on_filters_changed)
-        self.__show_pockets.stateChanged.connect(self.__on_filters_changed)
+        view = self.__game.quick_widget.root_object().find_child(
+            QObject, "game_view_3d"
+        )
+        if view is None:
+            return QRectF()
 
-    def set_data(self, data: list[dict]):
-        self.__raw_data = data
-        self.__update_display()
+        dimensions = view.property("table_dimensions_2d")
+        return dimensions if isinstance(dimensions, QRectF) else QRectF()
 
-    def __on_filters_changed(self):
-        from __feature__ import snake_case, true_property # pyright: ignore
-        self.__time_val_display.text = f"{self.__time_slider.value} ms"
-        self.__update_display()
-
-    def __update_display(self):
-        from __feature__ import snake_case, true_property # pyright: ignore
-        limit = self.__time_slider.value
-        balls_on = self.__show_balls.checked
-        walls_on = self.__show_walls.checked
-        pockets_on = self.__show_pockets.checked
-        
-        filtered = [
-            d for d in self.__raw_data 
-            if d["time_of_collision"] <= limit and 
-            ((d["other_object"] == "Ball" and balls_on) or 
-             (d["other_object"] == "WallSegment" and walls_on) or
-             (d["other_object"] == "Pocket" and pockets_on))
-        ]
-
-        if not filtered:
-            self.__view.update_pixmap(None)
+    def __update_pixmap(self) -> None:
+        if not self.__raw_data:
+            self.__pixmap = None
+            self.update()
             return
 
-        x = [d["position"][0] for d in filtered]
-        y = [d["position"][1] for d in filtered]
-        
+        positions = []
+        for data in self.__raw_data:
+            position = data.get("position")
+            if not isinstance(position, list) or len(position) < 2:
+                continue
+            positions.append(
+                self.__world_to_normalized(float(position[0]), float(position[1]))
+            )
+
+        if not positions:
+            self.__pixmap = None
+            self.update()
+            return
+
+        points = np.array(positions)
         matrix, _, _ = np.histogram2d(
-            y, x, bins=[self.__grid_h, self.__grid_w], range=[[0.0, 1.0], [0.0, 1.0]]
+            points[:, 1],
+            points[:, 0],
+            bins=[self.GRID_H, self.GRID_W],
+            range=[[0.0, 1.0], [0.0, 1.0]],
         )
         matrix = matrix.astype(np.float32)
-        matrix = GaussianBlur(matrix, (0,0), 2)
+        matrix = GaussianBlur(matrix, (0, 0), 2)
         matrix = resize(matrix, None, fx=2.5, fy=2.5, interpolation=INTER_LINEAR)
+        self.__pixmap = self.__matrix_to_pixmap(matrix)
+        self.update()
 
-        pixmap = self.__matrix_to_pixmap(matrix)
-        self.__view.update_pixmap(pixmap)
-
-    def __get_color(self, intensity: float) -> QColor:
-        if intensity < 0.01:
-            return QColor(0, 0, 0, 0)
-            
-        alpha = int(100 + 155 * intensity) 
-        
-        if intensity < 0.2: 
-            t = intensity / 0.2
-            r, g, b = 0, int(255 * t), 255
-        elif intensity < 0.5: 
-            t = (intensity - 0.2) / 0.3
-            r, g, b = int(255 * t), 255, int(255 * (1 - t))
-        else: 
-            t = (intensity - 0.5) / 0.5
-            r, g, b = 255, int(255 * (1 - t)), 0
-            
-        return QColor(r, g, b, alpha)
+    def __world_to_normalized(self, x: float, z: float) -> tuple[float, float]:
+        nx = (x - Table.DEFAULT_WORLD_MIN_X) / (
+            Table.DEFAULT_WORLD_MAX_X - Table.DEFAULT_WORLD_MIN_X
+        )
+        ny = (Table.DEFAULT_WORLD_MAX_Z - z) / (
+            Table.DEFAULT_WORLD_MAX_Z - Table.DEFAULT_WORLD_MIN_Z
+        )
+        return float(np.clip(nx, 0.0, 1.0)), float(np.clip(ny, 0.0, 1.0))
 
     def __matrix_to_pixmap(self, matrix: np.ndarray) -> QPixmap:
-        from __feature__ import snake_case, true_property # pyright: ignore
         h, w = matrix.shape
         img = QImage(w, h, QImage.Format.Format_ARGB32)
         img.fill(Qt.GlobalColor.transparent)
-        
+
         matrix = normalize(matrix, None, 0, 1.0, NORM_MINMAX)
-        max_val = 1.0
 
         for row in range(h):
             for col in range(w):
-                val = matrix[row, col]
-                if val > 0:
-                    intensity = val / max_val
-                    color = self.__get_color(intensity)
-                    img.set_pixel_color(col, row, color)
-        
+                intensity = float(matrix[row, col])
+                if intensity <= 0:
+                    continue
+                img.set_pixel_color(col, row, self.__get_color(intensity))
+
         return QPixmap.from_image(img)
 
-    def __init_dynamic_data(self):
-        data = []
-        
-        # 1. Balle-Balle (Casse)
-        for _ in range(30):
-            data.append({
-                "other_object": "Ball",
-                "position": [random.normalvariate(0.75, 0.05), random.normalvariate(0.5, 0.1)],
-                "time_of_collision": random.randint(0, 200)
-            })
+    def __get_color(self, intensity: float) -> QColor:
+        alpha = int(70 + 150 * intensity)
 
-        # 2. Balle-Mur (Bandes)
-        for _ in range(60):
-            side = random.choice(['top', 'bottom', 'left', 'right'])
-            if side == 'top':    pos = [random.random(), 0.0]
-            elif side == 'bottom': pos = [random.random(), 1.0]
-            elif side == 'left':   pos = [0.0, random.random()]
-            else:                  pos = [1.0, random.random()]
-            data.append({
-                "other_object": "WallSegment",
-                "position": pos,
-                "time_of_collision": random.randint(100, 5000)
-            })
+        if intensity < 0.2:
+            t = intensity / 0.2
+            r, g, b = 0, int(255 * t), 255
+        elif intensity < 0.5:
+            t = (intensity - 0.2) / 0.3
+            r, g, b = int(255 * t), 255, int(255 * (1 - t))
+        else:
+            t = (intensity - 0.5) / 0.5
+            r, g, b = 255, int(255 * (1 - t)), 0
 
-        # 3. Balle-Poche (6 points clés)
-        pockets = [[0,0], [0.5,0], [1,0], [0,1], [0.5,1], [1,1]]
-        for _ in range(50):
-            p = random.choice(pockets)
-            # On simule une petite dispersion autour de l'entrée de la poche
-            data.append({
-                "other_object": "Pocket", # Identifiant corrigé
-                "position": [p[0] + random.uniform(-0.02, 0.02), p[1] + random.uniform(-0.02, 0.02)],
-                "time_of_collision": random.randint(500, 5000)
-            })
-
-        for d in data:
-            d["position"] = [max(0, min(1, x)) for x in d["position"]]
-            
-        self.set_data(data)
-
-class QHeatmapView(QWidget):
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        from __feature__ import snake_case, true_property # pyright: ignore
-        self.__pixmap: QPixmap | None = None
-        self.minimum_height = 400
-
-    def update_pixmap(self, pixmap: QPixmap | None):
-        self.__pixmap = pixmap
-        self.update()
+        return QColor(r, g, b, alpha)
 
     @override
     def paint_event(self, event: QPaintEvent):
-        from __feature__ import snake_case, true_property # pyright: ignore
+        if not self.__pixmap:
+            return
+
+        table_rect = self.table_dimensions_2d
+        if table_rect.is_empty():
+            return
+
         painter = QPainter(self)
-        
-        painter.fill_rect(self.rect, QColor("#0a2e0a"))
-
-        if self.__pixmap:
-            painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform)
-            painter.draw_pixmap(self.rect, self.__pixmap)
-        
+        painter.set_render_hint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.draw_pixmap(table_rect, self.__pixmap, self.__pixmap.rect())
         painter.end()
-
-if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    win = QMainWindow()
-    win.setWindowTitle("Heatmap Dynamique - Billard")
-    win.resize(900, 600)
-    win.style_sheet = "background-color: #121212;"
-    heatmap = QCollisionHeatmap()
-    win.set_central_widget(heatmap)
-    win.show()
-    sys.exit(app.exec())

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QSequentialAnimationGroup
 from ux.ball_highlight import BallHighlight
 from ux.ball_type_prompt import PromptBallType, PromptImage
 from ux.notice_prompt import PromptNotice
@@ -28,8 +28,8 @@ class UXManager(QObject):
     def prompt_full(self):
         self.__prompt_ball.prompt(PromptImage.FULL)
 
-    def prompt_winner(self):
-        self.__prompt_ball.prompt(PromptImage.WINNER)
+    def prompt_winner(self) -> QSequentialAnimationGroup:
+        return self.__prompt_ball.prompt(PromptImage.WINNER)
 
     def open_ui(self):
         self.__game.open_ui()

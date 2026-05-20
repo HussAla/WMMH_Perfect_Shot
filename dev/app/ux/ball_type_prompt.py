@@ -49,7 +49,7 @@ class PromptBallType(QAbsolutePositionWidget):
 
         self.__layout.add_widget(self.__image_label)
 
-    def prompt(self, prompt_image: PromptImage):
+    def prompt(self, prompt_image: PromptImage) -> QSequentialAnimationGroup:
 
         if self.__animation:
             self.__animation.stop()
@@ -81,6 +81,7 @@ class PromptBallType(QAbsolutePositionWidget):
         self.__animation.add_animation(fade)
         self.__animation.finished.connect(self.hide)
         self.__animation.start()
+        return self.__animation
 
     def get_prompt_size(self) -> QSize:
         return self.absolute_size

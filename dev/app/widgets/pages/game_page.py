@@ -93,6 +93,7 @@ class QGamePage(QPage):
         self.__table.onBallStopped.connect(
             self.__game_overlay.camera.stop_following_white_ball
         )
+        self.__table.onCollision.connect(self.__game_overlay.heatmap_overlay.add_collision)
 
         game_overlay.hud.bind_settings(self.__settings_manager, game_overlay)
         self.onFPSChanged.connect(game_overlay.fps_widget.set_fps)
@@ -175,6 +176,8 @@ class QGamePage(QPage):
 
         # updating the bet ui
         self.__profile_container.set_bet(self.get_page_from_id("player_name_page").bet)
+        self.__game_overlay.heatmap_overlay.hide_heatmap()
+        self.__game_overlay.heatmap_overlay.clear_data()
 
     def post_init(self):
         # happens after the loading screen finishes

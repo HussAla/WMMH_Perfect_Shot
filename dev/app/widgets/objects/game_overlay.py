@@ -28,6 +28,7 @@ from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
+from widgets.components.heatmaps import QTableHeatmapOverlay
 
 # local imports
 from widgets.components.profile_label import QProfileContainer
@@ -130,6 +131,7 @@ class QGame(QWidget):
 
         self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
+        self.__heatmap_overlay = QTableHeatmapOverlay(self)
 
         # GAME OVERLAY
         self.__quick_layout.add_widget(self.__last_widget_test)
@@ -147,6 +149,7 @@ class QGame(QWidget):
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
+        self.__heatmap_overlay.raise_()
         self.__trajectory_handler.raise_()
         self.__fps_widget.raise_()
         self.__ux_manager.ball_highlight.raise_()
@@ -160,41 +163,77 @@ class QGame(QWidget):
         )
 
     def open_ui(self):
-        if self.__ui_animation:
-            self.__ui_animation.stop()
-            self.__ui_animation.delete_later()
-
-        self.__ui_animation = QParallelAnimationGroup(self)
-
-        animations = [
-            self.__make_ui_animation(self.__profile_container, QPointF(0, 0)),
-            self.__make_ui_animation(
-                self.__power_widget, QCentralWidget.SHOOT_POSITION
-            ),
-            self.__make_ui_animation(
-                self.__central_widget.spin_container, QCentralWidget.SPIN_POSITION
-            ),
-            self.__make_ui_animation(self.__hud, QPointF(1, 1)),
-        ]
-
-        for animation in animations:
-            self.__ui_animation.add_animation(animation)
+        self.__animate_ui(
+            [
+                (self.__profile_container, QPointF(0, 0)),
+                (self.__power_widget, QCentralWidget.SHOOT_POSITION),
+                (self.__central_widget.spin_container, QCentralWidget.SPIN_POSITION),
+                (self.__hud, QPointF(1, 1)),
+            ],
+            QEasingCurve.Type.OutExpo,
+        )
 
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__power_widget.raise_()
         self.__central_widget.spin_container.raise_()
         self.__hud.raise_()
+
+    def close_ui(self):
+        self.__animate_ui(
+            [
+                (self.__profile_container, QPointF(0, -0.3)),
+                (
+                    self.__power_widget,
+                    QPointF(
+                        -QCentralWidget.SHOOT_SIZE.width(),
+                        QCentralWidget.SHOOT_POSITION.y(),
+                    ),
+                ),
+                (
+                    self.__central_widget.spin_container,
+                    QPointF(1, QCentralWidget.SPIN_POSITION.y()),
+                ),
+                (
+                    self.__hud,
+                    QPointF(
+                        1,
+                        1 + self.__hud.relative_size.height(),
+                    ),
+                ),
+            ],
+            QEasingCurve.Type.InExpo,
+        )
+
+    def __animate_ui(
+        self,
+        targets: list[tuple[QWidget, QPointF]],
+        easing_curve: QEasingCurve.Type,
+    ):
+        if self.__ui_animation:
+            self.__ui_animation.stop()
+            self.__ui_animation.delete_later()
+
+        self.__ui_animation = QParallelAnimationGroup(self)
+
+        for widget, end_position in targets:
+            self.__ui_animation.add_animation(
+                self.__make_ui_animation(widget, end_position, easing_curve)
+            )
+
         self.__ui_animation.start()
 
     def __make_ui_animation(
-        self, widget: QWidget, end_position: QPointF
+        self,
+        widget: QWidget,
+        end_position: QPointF,
+        easing_curve: QEasingCurve.Type = QEasingCurve.Type.OutExpo,
     ) -> QPropertyAnimation:
         animation = QPropertyAnimation(widget, b"relative_position_prop", self)
         animation.set_property("duration", 2000)
         animation.start_value = widget.relative_position  # pyright: ignore
         animation.end_value = end_position
-        animation.easing_curve = QEasingCurve.Type.OutExpo
+        animation.easing_curve = easing_curve
         return animation
 
     def _create_game_hierarchy(self):
@@ -230,6 +269,10 @@ class QGame(QWidget):
     @property
     def fps_widget(self) -> QFPSWidget:
         return self.__fps_widget
+
+    @property
+    def heatmap_overlay(self) -> QTableHeatmapOverlay:
+        return self.__heatmap_overlay
 
     @Property(QCue, constant=True)
     def cue(self) -> QCue:
