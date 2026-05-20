@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 class QCustomSliderWidget(QWidget):
     onValueChanged: Signal = Signal(float)
+    onValueCommitted: Signal = Signal(float)
     ROW_HEIGHT = 74
 
     def __init__(
@@ -53,11 +54,13 @@ class QCustomSliderWidget(QWidget):
             self, self.__is_percentage, self.__min, self.__max, self.__step
         )
         # set the default value
+        distance = self.__max - self.__min
         self.__slider.value = (
             self.__default_value / 100
             if self.__is_percentage
-            else (abs(self.__min) + self.__default_value)
-            / (abs(self.__min) + abs(self.__max))
+            else (self.__default_value - self.__min) / distance
+            if distance
+            else 0.0
         )  # needed conversion
 
         self.__main_layout.add_stretch(1)
@@ -68,11 +71,16 @@ class QCustomSliderWidget(QWidget):
         self.set_text(self.__text)
 
         self.__slider.onValueChanged.connect(self.__on_slider_value_changed)
+        self.__slider.onValueCommitted.connect(self.__on_slider_value_committed)
 
     @Slot(float)
     def __on_slider_value_changed(self, _value: float):
         self.set_text(self.__text)
         self.onValueChanged.emit(self.value)
+
+    @Slot(float)
+    def __on_slider_value_committed(self, _value: float):
+        self.onValueCommitted.emit(self.value)
 
     @property
     def value(self) -> float:
@@ -121,11 +129,11 @@ class QCustomSliderWidget(QWidget):
     def on_switched(self, value: bool):
         # executes each time a linked switch toggles
         self.enabled = value
-        self.__slider.value *= value
 
 
 class QCustomSlider(QWidget):
     onValueChanged: Signal = Signal(float)
+    onValueCommitted: Signal = Signal(float)
 
     START_POSITION: float = 0.1
     END_POSITION: float = 0.9
@@ -252,6 +260,7 @@ class QCustomSlider(QWidget):
             self.__is_grabbing = False
             self.__drag_offset_x = 0
             self.release_mouse()
+            self.onValueCommitted.emit(self.__value)
             event.accept()
             return
 

@@ -295,6 +295,8 @@ class QProfileWidget(QAspectRatioLabel):
 
 class QProfileContainer(QAbsolutePositionWidget):
     def __init__(self, parent: QWidget, profile_manager: ProfileManager | None):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         super().__init__(parent)
         self.__profile_manager = profile_manager
 

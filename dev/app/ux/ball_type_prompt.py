@@ -1,5 +1,3 @@
-# THIS FILE DOES NOT USE FEATURE PYTHONIC SEMANTICS DUE TO IT NOT WORKING WITH ANIMATIONS
-# it is normal that your code editor flag it as errors.
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -28,6 +26,8 @@ class BallType:
 
 class PromptBallType(QAbsolutePositionWidget):
     def __init__(self, parent: QWidget, image_url: str = ""):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         super().__init__(parent)
 
         self.anchor_point = QPointF(0.5, 0.5)
@@ -41,17 +41,18 @@ class PromptBallType(QAbsolutePositionWidget):
     def __render_ui(self):
 
         self.__layout = QHBoxLayout(self)
-        self.__layout.contents_margins = (QMargins(0, 0, 0, 0))
+        self.__layout.contents_margins = QMargins(0, 0, 0, 0)
 
         self.__image_label = QAspectRatioLabel(self, self.__image_url)
-        self.__image_label.alignment =(Qt.AlignmentFlag.AlignCenter)
+        self.__image_label.alignment = Qt.AlignmentFlag.AlignCenter
         self.__opacity_effect = QGraphicsOpacityEffect(self)
-        self.__opacity_effect.opacity = (0)
-        self.set_graphics_effect(self.__opacity_effect)
+        self.__opacity_effect.opacity = 0
+        self.graphics_effect = self.__opacity_effect
 
         self.__layout.add_widget(self.__image_label)
 
     def prompt(self, ball_type: BallType):
+
         if self.__animation:
             self.__animation.stop()
             self.__animation.delete_later()
@@ -64,17 +65,17 @@ class PromptBallType(QAbsolutePositionWidget):
 
         grow = QPropertyAnimation(self, b"prompt_size")
         grow.set_property("duration", 650)
-        grow.start_value = (QSize(0, 0))
-        grow.end_value = (self.parent().size())
-        grow.easing_curve = (QEasingCurve.Type.OutBack)
+        grow.start_value = QSize(0, 0)
+        grow.end_value = self.parent().size()
+        grow.easing_curve = QEasingCurve.Type.OutBack
 
         pause = QPauseAnimation(2000)
 
         fade = QPropertyAnimation(self, b"prompt_opacity")
         fade.set_property("duration", 450)
-        fade.start_value = (1)
-        fade.end_value = (0)
-        fade.easing_curve = (QEasingCurve.Type.InQuad)
+        fade.start_value = 1
+        fade.end_value = 0
+        fade.easing_curve = QEasingCurve.Type.InQuad
 
         self.__animation = QSequentialAnimationGroup(self)
         self.__animation.add_animation(grow)
@@ -93,7 +94,7 @@ class PromptBallType(QAbsolutePositionWidget):
         return self.__opacity_effect.opacity
 
     def set_prompt_opacity(self, value: float):
-        self.__opacity_effect.opacity = (value)
+        self.__opacity_effect.opacity = value
 
     prompt_size = Property(QSize, get_prompt_size, set_prompt_size)
     prompt_opacity = Property(float, get_prompt_opacity, set_prompt_opacity)

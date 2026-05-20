@@ -1,10 +1,12 @@
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
+from ux.ball_highlight import BallHighlight
 from ux.ball_type_prompt import BallType, PromptBallType
 from ux.notice_prompt import PromptNotice
 
 if TYPE_CHECKING:
+    from widgets.objects.ball import QBall
     from widgets.objects.game_overlay import QGame
 
 
@@ -18,6 +20,7 @@ class UXManager(QObject):
 
         self.__prompt_ball = PromptBallType(parent.quick_widget, "")
         self.__prompt_notice = PromptNotice(parent.quick_widget)
+        self.__ball_highlight = BallHighlight(parent.quick_widget)
 
     def prompt_striped(self):
         self.__prompt_ball.prompt(BallType(True))
@@ -28,6 +31,9 @@ class UXManager(QObject):
     def open_ui(self):
         self.__game.open_ui()
 
+    def highlight_balls(self, balls: list["QBall"]):
+        self.__ball_highlight.highlight(balls)
+
     @property
     def prompt_ball_type(self) -> PromptBallType:
         return self.__prompt_ball
@@ -35,3 +41,7 @@ class UXManager(QObject):
     @property
     def prompt_notice(self) -> PromptNotice:
         return self.__prompt_notice
+
+    @property
+    def ball_highlight(self) -> BallHighlight:
+        return self.__ball_highlight

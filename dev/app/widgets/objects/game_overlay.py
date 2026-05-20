@@ -23,8 +23,8 @@ from PySide6.QtGui import QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
-from widgets.components.game.hud import QHud
 from widgets.components.game.fps_widget import QFPSWidget
+from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
@@ -122,6 +122,7 @@ class QGame(QWidget):
         self.__last_widget_test.raise_()
         self.__trajectory_handler.raise_()
         self.__fps_widget.raise_()
+        self.__ux_manager.ball_highlight.raise_()
         self.__hud.raise_()
         self.__ux_manager.prompt_notice.raise_()
         self.__ux_manager.prompt_ball_type.raise_()
@@ -171,8 +172,8 @@ class QGame(QWidget):
 
     def _create_game_hierarchy(self):
 
-        self.__camera = QCamera(self)
         self.__balls_handler = QBallHandler(self)
+        self.__camera = QCamera(self, self.__balls_handler.get_ball("white"))
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
         self.__ball_grabber = QBallGrabber(self, self.__balls_handler.get_ball("white"))
 

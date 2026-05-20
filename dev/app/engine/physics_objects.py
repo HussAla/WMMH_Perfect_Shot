@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy import cos, floor, pi, sin
@@ -7,6 +8,10 @@ from PySide6.QtGui import QPainter, QPixmap, QQuaternion, QVector3D
 from shibokensupport import (
     feature,  # type: ignore[import-not-found]  # type: ignore[import-not-found]
 )
+
+if TYPE_CHECKING:
+    from widgets.objects.ball import QBall
+
 
 feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
@@ -356,11 +361,12 @@ class QCamera(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
 
-    def __init__(self, parent):
+    def __init__(self, parent, white_ball: QBall):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)
         # initial transforms
+        self.__white_ball = white_ball
         self.__position = QVector3D(0, 2.7, -0.2)
         self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
 

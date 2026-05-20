@@ -5,6 +5,7 @@ from typing import cast
 import numpy as np
 from engine.collisions import Collision
 from engine.managers.profile_manager import Profile
+from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
 from engine.physics_objects import BallColor, BallStyle
 from engine.pool_table import Ball, Table, WallSegment
@@ -72,6 +73,7 @@ class RuleSet:
         self.__timer = qgame.profile_container.timer
         self.__balls_handler = qgame.balls_handler
         self.__ux_manager = qgame.ux_manager
+        self.__settings_manager: SettingsManager = qgame.parent().settings_manager  # pyright: ignore
 
         self.__num_turns = 0
 
@@ -352,8 +354,8 @@ class RuleSet:
                 ball.onPocketFallFinished.disconnect(reset)
             except RuntimeError:
                 pass
-
             self.reset_position(ball)
+            self.__ux_manager.highlight_balls([self.white_ball])
 
         ball.onPocketFallFinished.connect(reset)
 
@@ -371,7 +373,8 @@ class RuleSet:
     def toggle_controls(self, value: bool):
         # it will enable/disable the controls according to value
         self.__cue.visible = value
-        self.__qgame.trajectory.is_visible = value
+        if self.__settings_manager._show_trajectory:
+            self.__qgame.trajectory.is_visible = value
 
     def get_profile_widget_from_profile(self, profile: Profile):
         return (

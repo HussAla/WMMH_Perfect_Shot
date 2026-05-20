@@ -203,7 +203,9 @@ class Game:
         self._balls_pocketed_this_turn = [b for b in self.table._balls if b.is_pocketed]
         self._cue.power = power
         self._cue.orientation = np.array([np.cos(angle), np.sin(angle)])
-        self._cue.hit_offset = hit_offset
+        self._cue.hit_offset = (
+            hit_offset if self._settings_manager._spin_enabled else np.zeros(2)
+        )
 
         self._cue.strike(self._sound_manager, cue_ball)
         self._is_simulating = True
@@ -227,7 +229,7 @@ class Game:
             self._is_simulating = False
             self._qgame.cue.reset_aim()
             self._qgame.cue.visible = True
-            self._qgame.trajectory.is_visible = True
+            self._qgame.trajectory.is_visible = self._settings_manager._show_trajectory
             #           self._qgame.trajectory.refresh()
             self.process_turn()
 

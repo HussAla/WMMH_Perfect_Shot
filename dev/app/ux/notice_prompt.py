@@ -1,5 +1,6 @@
 from enum import Enum
 
+from engine.managers.settings_manager import SettingsManager
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -36,6 +37,9 @@ class PromptNotice(QAbsolutePositionWidget):
         super().__init__(parent)
 
         self.__animation = None
+        self.__settings_manager: SettingsManager = (
+            parent.parent().parent().settings_manager  # pyright: ignore
+        )
         self.__render_ui()
 
     def __render_ui(self):
@@ -56,6 +60,9 @@ class PromptNotice(QAbsolutePositionWidget):
         self.__main_layout.add_widget(self.__label)
 
     def prompt(self, notice_type: NoticeType):
+
+        if not self.__settings_manager._show_fouls:
+            return
 
         if self.__animation:
             self.__animation.stop()

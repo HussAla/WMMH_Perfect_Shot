@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, cast, override
 
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
+from engine.physics_objects import Ball
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -23,12 +24,13 @@ from widgets.components.absolute_position import (
     QAbsolutePositionWidget,
 )
 from widgets.components.aspect_ratio_label import QAspectRatioLabel
+from widgets.components.image_button import QImageButton
 from widgets.components.settings_page.slider import QCustomSliderWidget
 from widgets.components.settings_page.switch import QSwitchWidget
 
 if TYPE_CHECKING:
-    from widgets.components.game.fps_widget import QFPSWidget
     from widgets.objects.game_overlay import QGame
+    from widgets.objects.trajectory_handler import QTrajectory
 
 
 class QHud(QAbsolutePositionWidget):
@@ -42,7 +44,6 @@ class QHud(QAbsolutePositionWidget):
         self.anchor_point = QPointF(1, 1)
         self.absolute_size = QSize(1380, 345) * 0.2
         self.relative_position = QPointF(1, 1)
-        self.__game_overlay = self.parent()
         self.__render_ui()
 
     def __render_ui(self):
@@ -122,12 +123,10 @@ class QHud(QAbsolutePositionWidget):
         self.onClicked.emit()
         event.accept()
 
-    def bind_settings(
-        self, settings_manager: SettingsManager, fps_widget: "QFPSWidget"
-    ):
-        self.__physics_widget.bind_settings(settings_manager)
+    def bind_settings(self, settings_manager: SettingsManager, game_overlay: "QGame"):
+        self.__physics_widget.bind_settings(settings_manager, game_overlay)
         self.__tablet_widget.bind_settings(settings_manager)
-        self.__assistance_widget.bind_settings(settings_manager, fps_widget)
+        self.__assistance_widget.bind_settings(settings_manager, game_overlay)
         self.__audio_widget.bind_settings(settings_manager)
 
 
@@ -317,6 +316,7 @@ class QAssistWidget(QHudWidget):
     def __init__(self, parent: QWidget | QObject):
         super().__init__(cast(QWidget, parent), ":/assistance_widget")
 
+        self.__trajectory: QTrajectory = parent.parent().trajectory  # pyright: ignore
         self.__render_ui()
 
     def __render_ui(self):
@@ -339,24 +339,27 @@ class QAssistWidget(QHudWidget):
         self.__main_layout.add_widget(self.__fps_switch)
         self.__main_layout.add_widget(self.__prediction_length_slider)
 
-    def bind_settings(
-        self, settings_manager: SettingsManager, fps_widget: "QFPSWidget"
-    ):
+    def bind_settings(self, settings_manager: SettingsManager, game_overlay: "QGame"):
         self.__trajectory_switch.switch.checked = settings_manager._show_trajectory
         self.__fouls_switch.switch.checked = settings_manager._show_fouls
         self.__fps_switch.switch.checked = settings_manager._show_fps
         self.__prediction_length_slider.value = settings_manager._prediction_length
-        fps_widget.set_enabled(settings_manager._show_fps)
+        game_overlay.trajectory.is_visible = settings_manager._show_trajectory
+        game_overlay.fps_widget.set_enabled(settings_manager._show_fps)
 
         self.__trajectory_switch.onValueChanged.connect(
             settings_manager.set_show_trajectory
         )
+        self.__trajectory_switch.onValueChanged.connect(
+            lambda enabled: setattr(game_overlay.trajectory, "is_visible", enabled)
+        )
         self.__fouls_switch.onValueChanged.connect(settings_manager.set_show_fouls)
         self.__fps_switch.onValueChanged.connect(settings_manager.set_show_fps)
-        self.__fps_switch.onValueChanged.connect(fps_widget.set_enabled)
+        self.__fps_switch.onValueChanged.connect(game_overlay.fps_widget.set_enabled)
         self.__prediction_length_slider.onValueChanged.connect(
             settings_manager.set_prediction_length
         )
+        self.__prediction_length_slider.onValueChanged.connect(self.__trajectory.update)
 
 
 class QAudioWidget(QHudWidget):
@@ -415,6 +418,10 @@ class QAudioWidget(QHudWidget):
 
 
 class QPhysicsWidget(QHudWidget):
+    FRICTION_SLIDING_SCALE = 100
+    FRICTION_ROLLING_SCALE = 1000
+    RESTITUTION_SCALE = 100
+
     def __init__(self, parent: QWidget | QObject):
         super().__init__(cast(QWidget, parent), ":/physics_widget")
 
@@ -440,29 +447,68 @@ class QPhysicsWidget(QHudWidget):
             self._content_widget, "Puissance max", 5, False, 1, 10, 9
         )
 
-        self.__friction_slider.link(self.__spin_switch)
+        self.__reset_btn = QImageButton(self, ":/reset_default")
 
         self.__main_layout.add_widget(self.__spin_switch)
         self.__main_layout.add_widget(self.__friction_slider)
         self.__main_layout.add_widget(self.__ball_restitution_slider)
         self.__main_layout.add_widget(self.__wall_restitution_slider)
         self.__main_layout.add_widget(self.__power_slider)
+        self.__main_layout.add_widget(self.__reset_btn)
 
-    def bind_settings(self, settings_manager: SettingsManager):
+    def bind_settings(self, settings_manager: SettingsManager, game_overlay: "QGame"):
         self.__spin_switch.switch.checked = settings_manager._spin_enabled
         self.__friction_slider.value = settings_manager._cloth_friction
         self.__ball_restitution_slider.value = settings_manager._ball_restitution
         self.__wall_restitution_slider.value = settings_manager._wall_restitution
         self.__power_slider.value = settings_manager._max_shot_power
+        self.__apply_physics_settings(settings_manager, game_overlay)
 
         self.__spin_switch.onValueChanged.connect(settings_manager.set_spin_enabled)
-        self.__friction_slider.onValueChanged.connect(
+        self.__spin_switch.onValueChanged.connect(
+            lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
+        )
+        self.__friction_slider.onValueCommitted.connect(
             settings_manager.set_cloth_friction
         )
-        self.__ball_restitution_slider.onValueChanged.connect(
+        self.__friction_slider.onValueCommitted.connect(
+            lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
+        )
+        self.__ball_restitution_slider.onValueCommitted.connect(
             settings_manager.set_ball_restitution
         )
-        self.__wall_restitution_slider.onValueChanged.connect(
+        self.__ball_restitution_slider.onValueCommitted.connect(
+            lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
+        )
+        self.__wall_restitution_slider.onValueCommitted.connect(
             settings_manager.set_wall_restitution
         )
-        self.__power_slider.onValueChanged.connect(settings_manager.set_max_shot_power)
+        self.__wall_restitution_slider.onValueCommitted.connect(
+            lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
+        )
+        self.__power_slider.onValueCommitted.connect(
+            settings_manager.set_max_shot_power
+        )
+        self.__power_slider.onValueCommitted.connect(
+            lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
+        )
+
+    def __apply_physics_settings(
+        self, settings_manager: SettingsManager, game_overlay: "QGame"
+    ) -> None:
+        Ball.MU_SLIDING = settings_manager._cloth_friction / self.FRICTION_SLIDING_SCALE
+        Ball.MU_ROLLING = settings_manager._cloth_friction / self.FRICTION_ROLLING_SCALE
+        Ball.RESTITUTION_BALL = (
+            settings_manager._ball_restitution / self.RESTITUTION_SCALE
+        )
+        Ball.RESTITUTION_WALL = (
+            settings_manager._wall_restitution / self.RESTITUTION_SCALE
+        )
+        Ball.MAX_SHOT_SPEED = settings_manager._max_shot_power
+
+        for qball in game_overlay.balls_handler.get_all_balls():
+            ball = qball.ball_object
+            ball.MU_SLIDING = Ball.MU_SLIDING
+            ball.MU_ROLLING = Ball.MU_ROLLING
+            ball.RESTITUTION_BALL = Ball.RESTITUTION_BALL
+            ball.RESTITUTION_WALL = Ball.RESTITUTION_WALL

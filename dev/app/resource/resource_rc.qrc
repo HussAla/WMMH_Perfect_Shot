@@ -64,5 +64,6 @@
     <file alias="illegal_shot">../assets/illegal_shot.png</file> 
     <file alias="invalid_shot">../assets/invalid_shot.png</file> 
     <file alias="white_ball_pocketed">../assets/white_ball_pocketed.png</file> 
+    <file alias="reset_default">../assets/reset_default.png</file> 
     </qresource>
 </RCC>

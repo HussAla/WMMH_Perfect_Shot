@@ -91,9 +91,7 @@ class QGamePage(QPage):
         )
         self.__game_overlay.rule_set = self.__rule_set
 
-        game_overlay.hud.bind_settings(
-            self.__settings_manager, game_overlay.fps_widget
-        )
+        game_overlay.hud.bind_settings(self.__settings_manager, game_overlay)
         self.onFPSChanged.connect(game_overlay.fps_widget.set_fps)
 
         self._game: Game = Game(

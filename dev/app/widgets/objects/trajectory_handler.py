@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, override
 
 import numpy as np
+from engine.managers.settings_manager import SettingsManager
 from PySide6.QtCore import QObject, QPoint, QRectF, QSizeF, Qt, Slot
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
@@ -55,6 +56,8 @@ class QTrajectory(QAbsolutePositionWidget):
         self.__is_visible = True
         self.__cue_angle = 0.0
         self.__raycast_result = RaycastResult()
+
+        self.__settings: SettingsManager = parent.parent().settings_manager  # pyright: ignore
 
         self.__balls.remove(self.__white_ball)
 
@@ -172,6 +175,8 @@ class QTrajectory(QAbsolutePositionWidget):
 
         start = QPoint(int(start_pos[0]), int(start_pos[1]))
         end = QPoint(int(wall_hit.position[0]), int(wall_hit.position[1]))
+
+        end = (end - start) * self.__settings._prediction_length + start
 
         gradient = QLinearGradient(start, end)
         gradient.set_color_at(0, color)
