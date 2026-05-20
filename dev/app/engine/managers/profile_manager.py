@@ -22,6 +22,7 @@ class Profile:
         self._games_won: int = 0
         self._games_played: int = 0
         self._pocketed_balls: list[QBall] = []
+        self._assigned_balls: list[QBall] = []
         self._has_striped = None
 
     @property
@@ -40,7 +41,17 @@ class Profile:
     def pocketed_balls(self, value: list[QBall]):
         self._pocketed_balls = value
 
+    @property
+    def assigned_balls(self) -> list[QBall]:
+        return self._assigned_balls
+
+    @assigned_balls.setter
+    def assigned_balls(self, value: list[QBall]):
+        self._assigned_balls = value
+
     def add_pocketed_ball(self, value: QBall):
+        if value in self._pocketed_balls:
+            return
         self._pocketed_balls.append(value)
 
     @property

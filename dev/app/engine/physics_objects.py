@@ -2,8 +2,18 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 import numpy as np
-from numpy import cos, floor, pi, sin
-from PySide6.QtCore import Property, QObject, QPoint, QPointF, QTimer, Signal, Slot
+from numpy import arctan2, cos, degrees, floor, pi, sin
+from PySide6.QtCore import (
+    Property,
+    QEasingCurve,
+    QObject,
+    QPoint,
+    QPointF,
+    QPropertyAnimation,
+    QTimer,
+    Signal,
+    Slot,
+)
 from PySide6.QtGui import QPainter, QPixmap, QQuaternion, QVector3D
 from shibokensupport import (
     feature,  # type: ignore[import-not-found]  # type: ignore[import-not-found]
@@ -360,6 +370,10 @@ class Ball(QObject):
 class QCamera(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
+    onAnimationEnded: Signal = Signal()
+    ORIGINAL_ROTATION = QVector3D(270, 0, 0)
+    RETURN_DURATION_MS = 900
+    AMPLITUDE = 0.1
 
     def __init__(self, parent, white_ball: QBall):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -368,7 +382,10 @@ class QCamera(QObject):
         # initial transforms
         self.__white_ball = white_ball
         self.__position = QVector3D(0, 2.7, -0.2)
-        self.__rotation = QVector3D(270, 0, 0)  # order : ZXY
+        self.__rotation = QVector3D(self.ORIGINAL_ROTATION)  # order : ZXY
+        self.__is_following_white_ball = False
+        self.__is_returning_to_original_rotation = False
+        self.__return_animation: QPropertyAnimation | None = None
 
     @Property(QVector3D, notify=onRotationChanged)
     def rotation(self) -> QVector3D:  # pyright: ignore
@@ -392,6 +409,68 @@ class QCamera(QObject):
 
         self.__position = value
         self.onPositionChanged.emit(value)
+
+    @Slot()
+    def start_following_white_ball(self) -> None:
+        if self.__return_animation:
+            self.__return_animation.stop()
+            self.__return_animation.delete_later()
+            self.__return_animation = None
+
+        self.__is_returning_to_original_rotation = False
+        self.__is_following_white_ball = True
+        self.look_at_white_ball()
+
+    @Slot()
+    def stop_following_white_ball(self) -> None:
+        if not self.__is_following_white_ball:
+            return
+
+        self.__is_following_white_ball = False
+        self.__animate_to_original_rotation()
+
+    @Slot()
+    def look_at_white_ball(self) -> None:
+        if not self.__is_following_white_ball:
+            return
+
+        target = self.__white_ball.position
+        direction: QVector3D = target - self.position  # pyright: ignore
+        if direction.length_squared() <= 1e-8:
+            return
+
+        horizontal_distance = np.sqrt(direction.x() ** 2 + direction.z() ** 2)
+        pitch = (
+            270 - degrees(arctan2(horizontal_distance, -direction.y())) * self.AMPLITUDE
+        )
+        yaw = degrees(arctan2(direction.x(), direction.z())) * self.AMPLITUDE
+        self.rotation = QVector3D(pitch, yaw, 0)
+
+    def __animate_to_original_rotation(self) -> None:
+        if self.__return_animation:
+            self.__return_animation.stop()
+            self.__return_animation.delete_later()
+
+        self.__return_animation = QPropertyAnimation(self, b"rotation", self)
+        self.__return_animation.start_value = self.rotation
+        self.__return_animation.end_value = self.ORIGINAL_ROTATION
+        self.__return_animation.set_property("duration", self.RETURN_DURATION_MS)
+        self.__return_animation.easing_curve = QEasingCurve.Type.InOutCubic
+        self.__return_animation.finished.connect(self.__on_return_animation_finished)
+        self.__is_returning_to_original_rotation = True
+        self.__return_animation.start()
+
+    def __on_return_animation_finished(self) -> None:
+        self.__is_returning_to_original_rotation = False
+        self.onAnimationEnded.emit()
+
+    @property
+    def is_following(self) -> bool:
+        return self.__is_following_white_ball
+
+    @property
+    def is_returning_to_original_rotation(self) -> bool:
+        return self.__is_returning_to_original_rotation
 
 
 class Cue(QObject):

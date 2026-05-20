@@ -54,6 +54,7 @@ class QGame(QWidget):
         self.__quick_widget = None
         self.__rule_set = None
         self.__ui_animation: QParallelAnimationGroup | None = None
+        self.__rule_set = None
 
         self._create_game_hierarchy()
         self.__render_ui()

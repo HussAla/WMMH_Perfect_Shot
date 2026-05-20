@@ -90,6 +90,9 @@ class QGamePage(QPage):
             self.__table, self.__game_overlay, self.__sound_manager
         )
         self.__game_overlay.rule_set = self.__rule_set
+        self.__table.onBallStopped.connect(
+            self.__game_overlay.camera.stop_following_white_ball
+        )
 
         game_overlay.hud.bind_settings(self.__settings_manager, game_overlay)
         self.onFPSChanged.connect(game_overlay.fps_widget.set_fps)
@@ -120,6 +123,7 @@ class QGamePage(QPage):
 
     @Slot(float)
     def __take_shot(self, power: float):
+        self.__game_overlay.camera.start_following_white_ball()
         cue = self.__game_overlay.cue.cue_object
         angle = float(np.arctan2(cue.orientation[1], cue.orientation[0]))
         white_ball = self.__game_overlay.balls_handler.get_ball("white").ball_object
@@ -200,6 +204,7 @@ class QGamePage(QPage):
 
             self.onFPSChanged.emit(self.__current_fps)
 
+        self.__game_overlay.camera.look_at_white_ball()
         self._game.update(self.FRAME_DT_SECONDS)
 
     @property

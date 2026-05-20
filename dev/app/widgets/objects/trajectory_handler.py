@@ -9,6 +9,7 @@ from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.objects.ball import QBall
 
 if TYPE_CHECKING:
+    from engine.game_rules import RuleSet
     from widgets.objects.game_overlay import QGame
 
 
@@ -45,6 +46,8 @@ class RaycastResult:
 
 class QTrajectory(QAbsolutePositionWidget):
     MIN_PREDICTION_LENGTH = 1e-3
+    DEFAULT_COLOR = QColor(255, 255, 255)
+    INVALID_COLOR = QColor(255, 0, 0)
 
     def __init__(self, parent: "QGame", widget_parent: QWidget | None = None):
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -58,6 +61,7 @@ class QTrajectory(QAbsolutePositionWidget):
         self.__raycast_result = RaycastResult()
 
         self.__settings: SettingsManager = parent.parent().settings_manager  # pyright: ignore
+        self.__rule_set: RuleSet | None = parent.rule_set
 
         self.__balls.remove(self.__white_ball)
 
@@ -179,8 +183,8 @@ class QTrajectory(QAbsolutePositionWidget):
         end = (end - start) * self.__settings._prediction_length + start
 
         gradient = QLinearGradient(start, end)
-        gradient.set_color_at(0, color)
-        gradient.set_color_at(1, QColor(color.red(), color.green(), color.blue(), 0))
+        gradient.set_color_at(0, self.with_alpha(color, color.alpha()))
+        gradient.set_color_at(1, self.with_alpha(color, 0))
 
         pen = QPen(gradient, 2)
         pen.set_style(Qt.PenStyle.DashLine)
@@ -250,8 +254,30 @@ class QTrajectory(QAbsolutePositionWidget):
         self.__raycast_result = self.raycast()
         self.update()
 
+    def with_alpha(self, color: QColor, alpha: int) -> QColor:
+        return QColor(color.red(), color.green(), color.blue(), alpha)
+
+    def is_invalid_target(self, hit_ball: QBall | None, game_state) -> bool:
+        if hit_ball is None or self.__rule_set is None:
+            return False
+
+        from engine.game_rules import GameState
+
+        if game_state == GameState.OPEN_POOL:
+            return hit_ball is self.__rule_set.black_ball
+
+        if game_state != GameState.PLAYING:
+            return False
+
+        if hit_ball is self.__rule_set.black_ball:
+            return not self.__rule_set.can_current_player_shoot_black()
+
+        return hit_ball not in self.__rule_set.current_player.assigned_balls
+
     @override
     def paint_event(self, event: QPaintEvent):
+        from engine.game_rules import GameState
+
         if not self.__raycast_result.result or not self.__is_visible:
             return
 
@@ -263,8 +289,8 @@ class QTrajectory(QAbsolutePositionWidget):
             did_save = True
 
             start = QPoint(
-                int(self.__white_ball.position_2d.x()),
-                int(self.__white_ball.position_2d.y()),
+                int(self.__white_ball.position_2d.x()),  # pyright: ignore
+                int(self.__white_ball.position_2d.y()),  # pyright: ignore
             )
 
             position = QPoint(
@@ -272,9 +298,20 @@ class QTrajectory(QAbsolutePositionWidget):
                 int(self.__raycast_result.position[1]),
             )
 
+            self.__rule_set = self.parent().parent().rule_set  # pyright: ignore
+            game_state = (
+                self.__rule_set.current_state
+                if self.__rule_set is not None
+                else GameState.WAITING_FOR_PLAYERS
+            )
+            is_invalid_target = self.is_invalid_target(
+                self.__raycast_result.ball, game_state
+            )
+            color = self.INVALID_COLOR if is_invalid_target else self.DEFAULT_COLOR
+
             gradient = QLinearGradient(start, position)
-            gradient.set_color_at(0, QColor(255, 255, 255, 0))
-            gradient.set_color_at(1, QColor(255, 255, 255, 230))
+            gradient.set_color_at(0, self.with_alpha(color, 255))
+            gradient.set_color_at(1, self.with_alpha(color, 0))
 
             painter.set_pen(QPen(gradient, 3))
             painter.draw_line(start, position)
@@ -311,14 +348,14 @@ class QTrajectory(QAbsolutePositionWidget):
                     target_position,
                     hit_normal,
                     radius,
-                    QColor(255, 214, 102, 210),
+                    self.with_alpha(color, 210),
                 )
                 self.draw_path_to_wall(
                     painter,
                     self.__raycast_result.position,
                     white_ball_direction,
                     radius,
-                    QColor(120, 220, 255, 210),
+                    self.with_alpha(color, 160),
                 )
 
                 contact_position = self.__raycast_result.position + hit_normal * radius
@@ -326,18 +363,18 @@ class QTrajectory(QAbsolutePositionWidget):
                     int(contact_position[0]), int(contact_position[1])
                 )
 
-                painter.set_pen(QPen(QColor(255, 255, 255, 210), 2))
+                painter.set_pen(QPen(self.with_alpha(color, 210), 2))
                 painter.set_brush(Qt.BrushStyle.NoBrush)
                 painter.draw_ellipse(position, int(radius), int(radius))
 
                 painter.set_pen(Qt.PenStyle.NoPen)
-                painter.set_brush(QColor(255, 255, 255, 240))
+                painter.set_brush(self.with_alpha(color, 240))
                 painter.draw_ellipse(contact_point, 4, 4)
 
             else:
                 # we hit a wall so draw a small circle at the contact point
                 painter.set_pen(Qt.PenStyle.NoPen)
-                painter.set_brush(QColor(255, 255, 255, 240))
+                painter.set_brush(self.with_alpha(color, 240))
                 painter.draw_ellipse(position, 4, 4)
 
         finally:

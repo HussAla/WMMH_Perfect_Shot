@@ -66,7 +66,7 @@ class PromptBallType(QAbsolutePositionWidget):
         grow = QPropertyAnimation(self, b"prompt_size")
         grow.set_property("duration", 650)
         grow.start_value = QSize(0, 0)
-        grow.end_value = self.parent().size()
+        grow.end_value = self.parent().size
         grow.easing_curve = QEasingCurve.Type.OutBack
 
         pause = QPauseAnimation(2000)

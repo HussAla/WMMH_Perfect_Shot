@@ -152,6 +152,13 @@ class QCue(QObject):
         # if self.__settings_manager._tablet_enabled:
         # disable the mouse controls if the tablet is enabled
         #    return True
+
+        rule_set = self.parent().rule_set
+        if rule_set is None:
+            return False
+        if rule_set.is_moving:
+            return False
+
         result = False
         parent = cast("QGame", self.parent())
         event.set_accepted(False)
