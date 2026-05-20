@@ -39,7 +39,6 @@ class BallHighlight(QAbsolutePositionWidget):
         self.__balls = balls
         self.ring_opacity = 1.0
         self.show()
-        self.raise_()
 
         self.__animation = QSequentialAnimationGroup(self)
         for start, end in ((1.0, 0.25), (0.25, 1.0), (1.0, 0.25), (0.25, 0.0)):

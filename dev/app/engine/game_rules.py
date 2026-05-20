@@ -446,6 +446,16 @@ class RuleSet:
 
         self.current_profile_widget.start_glow()
 
+        # make the balls have a circle around them
+        if self.__current_state == GameState.PLAYING:
+            # means that the balls are already assigned
+            player_balls = [
+                ball
+                for ball in self.object_balls
+                if ball.ball_style.is_striped == self.__current_turn.has_striped
+            ]
+            self.__ux_manager.highlight_balls(player_balls)
+
     def toggle_controls(self, value: bool, force: bool = False):
         # it will enable/disable the controls according to value
 

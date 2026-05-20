@@ -19,10 +19,11 @@ from PySide6.QtCore import (
     QUrl,
     Signal,
 )
-from PySide6.QtGui import QVector3D
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent, QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
+from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
@@ -40,6 +41,27 @@ if TYPE_CHECKING:
     from widgets.pages.game_page import QGamePage
 
 QML_MAIN_FILE = Path(__file__).resolve().parents[2] / "qt-quick" / "main.qml"
+
+
+class QTopGradientBar(QAbsolutePositionWidget):
+    RELATIVE_HEIGHT = 0.22
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent)
+
+        self.relative_position = QPointF(0, 0)
+        self.relative_size = QSizeF(1, self.RELATIVE_HEIGHT)
+        self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
+    @override
+    def paint_event(self, event: QPaintEvent):
+        painter = QPainter(self)
+        gradient = QLinearGradient(0, 0, 0, self.height)
+        gradient.set_color_at(0.0, QColor(0, 0, 0, 255))
+        gradient.set_color_at(1.0, QColor(0, 0, 0, 0))
+        painter.fill_rect(self.rect, gradient)
+        painter.end()
 
 
 class QGame(QWidget):
@@ -84,6 +106,9 @@ class QGame(QWidget):
         self.__main_layout.add_widget(self.__quick_widget)
 
         # CREATING THE WIDGETS
+        self.__top_gradient_bar = QTopGradientBar(self.__quick_widget)
+        self.__top_gradient_bar.lower()
+
         self.__profile_container = QProfileContainer(self.__quick_widget, None)
         self.__profile_container.relative_size = QSizeF(1, 0.3)
         self.__profile_container.relative_position = QPointF(0, -0.3)
@@ -118,6 +143,7 @@ class QGame(QWidget):
         self.__ux_manager = UXManager(self)
 
         # FIXING ZINDEX
+        self.__top_gradient_bar.lower()
         self.__profile_container.raise_()
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
