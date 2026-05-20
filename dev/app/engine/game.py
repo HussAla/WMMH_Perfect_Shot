@@ -378,8 +378,9 @@ class Game:
                 hit_v_after = np.zeros(2)
 
             cue_ang = self._launch_angular_velocity(aim, power)
-            result["post_cue_path"] = self._sim_path(ghost_pos, cue_v_after, cue_ang, max_path_frames)
-            result["post_hit_path"] = self._sim_path(hit_pos, hit_v_after, np.zeros(3), max_path_frames)
+            excluded = [white_qb.ball_object, hit_qball.ball_object]
+            result["post_cue_path"] = self._sim_path(ghost_pos, cue_v_after, cue_ang, max_path_frames, excluded)
+            result["post_hit_path"] = self._sim_path(hit_pos, hit_v_after, np.zeros(3), max_path_frames, excluded)
 
         else:
             ghost_pos = white_pos + aim * wall_t
@@ -406,7 +407,7 @@ class Game:
             impulse_vec = (j_n * n) + (j_t * t_vec)
             v_after = v_cue + impulse_vec / PhysicsBall.MASS
 
-            result["post_cue_path"] = self._sim_path(ghost_pos, v_after, cue_ang, max_path_frames)
+            result["post_cue_path"] = self._sim_path(ghost_pos, v_after, cue_ang, max_path_frames, [white_qb.ball_object])
 
         return result
 
@@ -423,7 +424,9 @@ class Game:
         ang[1] = dw_roll * roll_ax[1]
         return ang
 
-    def _sim_path(self, start_pos: np.ndarray, start_vel: np.ndarray, start_ang: np.ndarray, n_steps: int = 15) -> list[np.ndarray]:
+    def _sim_path(self, start_pos: np.ndarray, start_vel: np.ndarray, start_ang: np.ndarray, n_steps: int = 15, exclude_balls: list | None = None) -> list[np.ndarray]:
+        if exclude_balls is None:
+            exclude_balls = []
         sim = SimBall(self._table.balls[0])
         sim.position = start_pos.copy()
         sim.velocity = start_vel.copy()
@@ -444,6 +447,15 @@ class Game:
                     path.append(sim.position.copy())
                     return path
                 
+            # stop trajectory if ball reaches another ball
+            for ball in self._table.balls:
+                if ball in exclude_balls or ball.is_pocketed:
+                    continue
+                # If distance is less than 2*Radius, we hit another ball
+                if np.linalg.norm(sim.position - ball.position) <= PhysicsBall.BALL_RADIUS * 2.0:
+                    path.append(sim.position.copy())
+                    return path
+
             # find next ball-wall collision
             next_toi = dt
             hit_wall = None
