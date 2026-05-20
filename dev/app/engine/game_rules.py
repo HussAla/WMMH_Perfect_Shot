@@ -210,11 +210,11 @@ class RuleSet:
                 self.end_game(self.other_player)
             return
 
-        if not self.is_legal_shot():
-            return
-
         pocketed_object_balls = self.pocketed_object_balls_this_shot
         self.record_pocketed_balls(pocketed_object_balls)
+
+        if not self.is_legal_shot():
+            return
 
         if any(
             ball in self.__current_turn.assigned_balls for ball in pocketed_object_balls
@@ -359,8 +359,6 @@ class RuleSet:
             )
         else:
             colors.append(empty_slot)
-
-        print(colors)
 
         profile_widget.ball_slot_container.set_ball_colors(colors)
 

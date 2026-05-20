@@ -99,7 +99,11 @@ class QBallSlotContainer(QAbsolutePositionWidget):
 
         for index, child in enumerate(object_list):
             slot = cast(QBallSlot, child)
-            slot.ball_style = ball_colors_list[index]
+            slot.ball_style = BallStyle(
+                ball_colors_list[index].ball_color,
+                ball_colors_list[index].is_striped,
+                self.sprite_sheet,
+            )
 
 
 class QUserNameContainer(QAbsolutePositionWidget):
@@ -135,10 +139,13 @@ class QProfileWidget(QAspectRatioLabel):
     # the actual profile holding the image and the user name container
     GLOW_COLOR = QColor(255, 228, 128)
     GLOW_LAYERS = (
-        (1.08, 0.22),
+        (1.07, 0.2),
         (1.16, 0.12),
-        (1.25, 0.06),
+        (1.28, 0.05),
     )
+    GLOW_PULSE_FRAMES = 60
+    GLOW_SCALE_AMPLITUDE = 0.085
+    GLOW_OPACITY_AMPLITUDE = 0.18
 
     def __init__(self, parent: QWidget, profile: Profile, direction: ProfileDirection):
         # profile direction is the side of the widget, whether you want it on the left or on the right.
@@ -240,14 +247,16 @@ class QProfileWidget(QAspectRatioLabel):
 
             for scale, opacity in self.GLOW_LAYERS:
                 pulse = self.__glow_pulse
-                glow_scale = scale + pulse * 0.035
+                glow_scale = scale + pulse * self.GLOW_SCALE_AMPLITUDE
                 glow_size = pixmap_size * glow_scale
                 glow_position = QPointF(
                     pixmap_center.x() - glow_size.width() / 2,
                     pixmap_center.y() - glow_size.height() / 2,
                 )
 
-                painter.set_opacity(opacity + pulse * 0.08)
+                painter.set_opacity(
+                    min(1.0, opacity + pulse * self.GLOW_OPACITY_AMPLITUDE)
+                )
                 painter.draw_pixmap(glow_position, self.__glow_pixmap(glow_scale))
 
             painter.end()
@@ -256,8 +265,7 @@ class QProfileWidget(QAspectRatioLabel):
 
     def start_glow(self):
         self.__is_glowing = True
-        if not self.__glow_timer.is_active:
-            self.__glow_timer.start(40)
+        self.__glow_timer.start(40)
         self.update()
 
     def stop_glow(self):
@@ -268,7 +276,7 @@ class QProfileWidget(QAspectRatioLabel):
     @property
     def __glow_pulse(self) -> float:
         return (
-            (sin(self.__glow_phase / 50 * 2 * pi) + 1) / 2
+            (sin(self.__glow_phase / self.GLOW_PULSE_FRAMES * 2 * pi) + 1) / 2
         )  # the idea of adding 1 then dividing by 2 was by Chat GPT, it was originally abs(sin(..)) which causes a smoother breathing effect
 
     def __glow_pixmap(self, scale: float) -> QPixmap:
@@ -289,7 +297,7 @@ class QProfileWidget(QAspectRatioLabel):
 
     @Slot()
     def __advance_glow(self):
-        self.__glow_phase = (self.__glow_phase + 1) % 50
+        self.__glow_phase = (self.__glow_phase + 1) % self.GLOW_PULSE_FRAMES
         self.update()
 
 
