@@ -85,8 +85,8 @@ class QGame(QWidget):
 
         # CREATING THE WIDGETS
         self.__profile_container = QProfileContainer(self.__quick_widget, None)
-        self.__profile_container.relative_size = QSizeF(1, 0.22)
-        self.__profile_container.relative_position = QPointF(0, -0.22)
+        self.__profile_container.relative_size = QSizeF(1, 0.3)
+        self.__profile_container.relative_position = QPointF(0, -0.3)
 
         self.__central_widget = QCentralWidget(self.__quick_widget)
         self.__central_widget.power_widget.relative_position = QPointF(

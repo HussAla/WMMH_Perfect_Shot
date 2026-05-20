@@ -65,5 +65,6 @@
     <file alias="invalid_shot">../assets/invalid_shot.png</file> 
     <file alias="white_ball_pocketed">../assets/white_ball_pocketed.png</file> 
     <file alias="reset_default">../assets/reset_default.png</file> 
+    <file alias="winner_prompt">../assets/winner_prompt.png</file> 
     </qresource>
 </RCC>

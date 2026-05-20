@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
 from ux.ball_highlight import BallHighlight
-from ux.ball_type_prompt import BallType, PromptBallType
+from ux.ball_type_prompt import PromptBallType, PromptImage
 from ux.notice_prompt import PromptNotice
 
 if TYPE_CHECKING:
@@ -23,10 +23,13 @@ class UXManager(QObject):
         self.__ball_highlight = BallHighlight(parent.quick_widget)
 
     def prompt_striped(self):
-        self.__prompt_ball.prompt(BallType(True))
+        self.__prompt_ball.prompt(PromptImage.STRIPED)
 
     def prompt_full(self):
-        self.__prompt_ball.prompt(BallType(False))
+        self.__prompt_ball.prompt(PromptImage.FULL)
+
+    def prompt_winner(self):
+        self.__prompt_ball.prompt(PromptImage.WINNER)
 
     def open_ui(self):
         self.__game.open_ui()

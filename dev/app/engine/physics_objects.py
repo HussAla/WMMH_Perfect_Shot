@@ -417,7 +417,7 @@ class QCamera(QObject):
             self.__return_animation.delete_later()
             self.__return_animation = None
 
-        self.__is_returning_to_original_rotation = False
+        self.__is_returning_to_original_rotation = True
         self.__is_following_white_ball = True
         self.look_at_white_ball()
 
@@ -457,7 +457,6 @@ class QCamera(QObject):
         self.__return_animation.set_property("duration", self.RETURN_DURATION_MS)
         self.__return_animation.easing_curve = QEasingCurve.Type.InOutCubic
         self.__return_animation.finished.connect(self.__on_return_animation_finished)
-        self.__is_returning_to_original_rotation = True
         self.__return_animation.start()
 
     def __on_return_animation_finished(self) -> None:

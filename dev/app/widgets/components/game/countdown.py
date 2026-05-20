@@ -31,8 +31,8 @@ class QCountdown(QWidget):
     onTimerEnd: Signal = Signal()
 
     # geometry
-    RELATIVE_POS = QPointF(0.16, 0.53)
-    RELATIVE_SIZE = QSizeF(0.51, 0.12)
+    RELATIVE_POS = QPointF(0.13, 0.51)
+    RELATIVE_SIZE = QSizeF(0.58, 0.14)
 
     MAX_TIME = 30  # max time allowed per turn in seconds (hardcoded)
     INNER_CIRCLE_MAX = 0.1  # in % of the QWidget size
@@ -51,6 +51,7 @@ class QCountdown(QWidget):
         # handling the timer
         self.__timer = QTimer(self)
         self.__remaining_time = self.MAX_TIME
+        self.__has_ended = False
         self.__timer.timeout.connect(self.update_timer)
         self.__render_ui()
 
@@ -66,7 +67,9 @@ class QCountdown(QWidget):
         self.__text_label = QLabel(self.__text_container)
         self.__text_label.text = str(self.__ammount)
         self.__text_label.alignment = Qt.AlignmentFlag.AlignCenter
-        self.__text_label.style_sheet = "color: white; font-weight: bold;"
+        self.__text_label.style_sheet = (
+            "color: white; font-weight: bold; font-size: 20px;"
+        )
 
         self.__text_container.relative_position = self.RELATIVE_POS
         self.__text_container.relative_size = self.RELATIVE_SIZE
@@ -97,6 +100,7 @@ class QCountdown(QWidget):
     def start_count(self):
 
         self.__remaining_time = self.MAX_TIME
+        self.__has_ended = False
         if not self.__timer.active:
             self.__timer.start(int(1 / 60 * 1000))
         self.update()
@@ -106,13 +110,18 @@ class QCountdown(QWidget):
         self.update()
 
     def end_count(self):
+        if self.__has_ended:
+            return
+
+        self.__has_ended = True
         self.__remaining_time = self.MAX_TIME
         self.__timer.stop()
         self.update()
+        self.onTimerEnd.emit()
 
     @override
     def size_hint(self) -> QSize:
-        return QSize(200, 200)
+        return QSize(270, 270)
 
     @property
     def radius(self) -> int:

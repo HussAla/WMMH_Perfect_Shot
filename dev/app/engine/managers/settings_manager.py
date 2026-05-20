@@ -6,6 +6,12 @@ from PySide6.QtCore import Slot
 
 
 class SettingsManager:
+    DEFAULT_SPIN_ENABLED = True
+    DEFAULT_CLOTH_FRICTION = 20.0
+    DEFAULT_BALL_RESTITUTION = 95.0
+    DEFAULT_WALL_RESTITUTION = 85.0
+    DEFAULT_MAX_SHOT_POWER = 5.0
+
     def __init__(self) -> None:
         self._master_enabled : bool = True
         self._music_enabled : bool = True
@@ -23,11 +29,11 @@ class SettingsManager:
         self._tablet_motion_smoothing: float = 0.0
         self._tablet_dead_zone: float = 1.0
         self._tablet_sensitivity: float = 1.0
-        self._spin_enabled: bool = True
-        self._cloth_friction: float = 20.0
-        self._ball_restitution: float = 95.0
-        self._wall_restitution: float = 85.0
-        self._max_shot_power: float = 5.0
+        self._spin_enabled: bool = self.DEFAULT_SPIN_ENABLED
+        self._cloth_friction: float = self.DEFAULT_CLOTH_FRICTION
+        self._ball_restitution: float = self.DEFAULT_BALL_RESTITUTION
+        self._wall_restitution: float = self.DEFAULT_WALL_RESTITUTION
+        self._max_shot_power: float = self.DEFAULT_MAX_SHOT_POWER
         self._prediction_length: float = 100.0
         self._config: ConfigParser = ConfigParser()
         self.load_all()
@@ -124,6 +130,13 @@ class SettingsManager:
         self._prediction_length = value
         self.save("prediction_length", self._prediction_length)
 
+    def reset_physics_settings(self) -> None:
+        self.set_spin_enabled(self.DEFAULT_SPIN_ENABLED)
+        self.set_cloth_friction(self.DEFAULT_CLOTH_FRICTION)
+        self.set_ball_restitution(self.DEFAULT_BALL_RESTITUTION)
+        self.set_wall_restitution(self.DEFAULT_WALL_RESTITUTION)
+        self.set_max_shot_power(self.DEFAULT_MAX_SHOT_POWER)
+
     @Slot(float)
     def set_master_volume(self, value : float) -> None:
         self._master_volume = np.clip(value, 0.0, 1.0)
@@ -180,19 +193,19 @@ class SettingsManager:
             "Settings", "tablet_sensitivity", fallback=1.0
         )
         self._spin_enabled = self._config.getboolean(
-            "Settings", "spin_enabled", fallback=True
+            "Settings", "spin_enabled", fallback=self.DEFAULT_SPIN_ENABLED
         )
         self._cloth_friction = self._config.getfloat(
-            "Settings", "cloth_friction", fallback=20.0
+            "Settings", "cloth_friction", fallback=self.DEFAULT_CLOTH_FRICTION
         )
         self._ball_restitution = self._config.getfloat(
-            "Settings", "ball_restitution", fallback=95.0
+            "Settings", "ball_restitution", fallback=self.DEFAULT_BALL_RESTITUTION
         )
         self._wall_restitution = self._config.getfloat(
-            "Settings", "wall_restitution", fallback=85.0
+            "Settings", "wall_restitution", fallback=self.DEFAULT_WALL_RESTITUTION
         )
         self._max_shot_power = self._config.getfloat(
-            "Settings", "max_shot_power", fallback=5.0
+            "Settings", "max_shot_power", fallback=self.DEFAULT_MAX_SHOT_POWER
         )
         self._prediction_length = self._config.getfloat(
             "Settings", "prediction_length", fallback=100.0

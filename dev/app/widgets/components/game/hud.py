@@ -447,7 +447,7 @@ class QPhysicsWidget(QHudWidget):
             self._content_widget, "Puissance max", 5, False, 1, 10, 9
         )
 
-        self.__reset_btn = QImageButton(self, ":/reset_default")
+        self.__reset_btn = QImageButton(self._content_widget, ":/reset_default")
 
         self.__main_layout.add_widget(self.__spin_switch)
         self.__main_layout.add_widget(self.__friction_slider)
@@ -492,6 +492,22 @@ class QPhysicsWidget(QHudWidget):
         self.__power_slider.onValueCommitted.connect(
             lambda _: self.__apply_physics_settings(settings_manager, game_overlay)
         )
+        self.__reset_btn.clicked.connect(
+            lambda: self.__reset_physics_settings(settings_manager, game_overlay)
+        )
+
+    def __reset_physics_settings(
+        self, settings_manager: SettingsManager, game_overlay: "QGame"
+    ) -> None:
+        settings_manager.reset_physics_settings()
+
+        self.__spin_switch.switch.checked = settings_manager._spin_enabled
+        self.__friction_slider.value = settings_manager._cloth_friction
+        self.__ball_restitution_slider.value = settings_manager._ball_restitution
+        self.__wall_restitution_slider.value = settings_manager._wall_restitution
+        self.__power_slider.value = settings_manager._max_shot_power
+
+        self.__apply_physics_settings(settings_manager, game_overlay)
 
     def __apply_physics_settings(
         self, settings_manager: SettingsManager, game_overlay: "QGame"

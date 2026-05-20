@@ -1,3 +1,5 @@
+from enum import Enum
+
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
@@ -14,14 +16,10 @@ from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioLabel
 
 
-class BallType:
-    def __init__(self, is_striped: bool) -> None:
-        self.__is_striped = is_striped
-
-    def to_image(self) -> QPixmap:
-        if self.__is_striped:
-            return QPixmap(":/striped_prompt")
-        return QPixmap(":/full_prompt")
+class PromptImage(Enum):
+    STRIPED = ":/striped_prompt"
+    FULL = ":/full_prompt"
+    WINNER = ":/winner_prompt"
 
 
 class PromptBallType(QAbsolutePositionWidget):
@@ -47,17 +45,17 @@ class PromptBallType(QAbsolutePositionWidget):
         self.__image_label.alignment = Qt.AlignmentFlag.AlignCenter
         self.__opacity_effect = QGraphicsOpacityEffect(self)
         self.__opacity_effect.opacity = 0
-        self.graphics_effect = self.__opacity_effect
+        self.set_graphics_effect(self.__opacity_effect)
 
         self.__layout.add_widget(self.__image_label)
 
-    def prompt(self, ball_type: BallType):
+    def prompt(self, prompt_image: PromptImage):
 
         if self.__animation:
             self.__animation.stop()
             self.__animation.delete_later()
 
-        self.__image_label.pixmap_original = ball_type.to_image()
+        self.__image_label.pixmap_original = QPixmap(prompt_image.value)
         self.prompt_size = QSize(0, 0)
         self.prompt_opacity = 1
         self.show()
@@ -94,7 +92,8 @@ class PromptBallType(QAbsolutePositionWidget):
         return self.__opacity_effect.opacity
 
     def set_prompt_opacity(self, value: float):
-        self.__opacity_effect.opacity = value
+        self.__opacity_effect.opacity = max(0.0, min(1.0, value))
+        self.update()
 
     prompt_size = Property(QSize, get_prompt_size, set_prompt_size)
     prompt_opacity = Property(float, get_prompt_opacity, set_prompt_opacity)

@@ -27,10 +27,10 @@ class GameState(enum.Enum):
     WAITING_FOR_BREAK = (
         enum.auto()
     )  # means that the game is currently waiting for the player to break
-    OPEN_POOL = enum.auto()  # means that the striped/full are not yet defined.
+    OPEN_POOL = enum.auto()  # means that the striped/full are not yet defined
     PLAYING = (
         enum.auto()
-    )  # means that striped/full are assigned and normal turns are active.
+    )  # means that striped/full are assigned and normal turns are active
     GAME_OVER = enum.auto()
 
 
@@ -65,11 +65,8 @@ class RuleSet:
 
         # break rules
         self.__balls_that_hit_wall: set[QBall] = set()
-        self.__wall_collisions = 0
 
         # general rules
-        self.__has_hit_striped = False
-        self.__has_hit_full = False
         self.__first_white_collision = None
 
         # getting main objects
@@ -173,11 +170,12 @@ class RuleSet:
         self.process_turn(self.other_player)
 
     def resolve_open_pool_turn(self):
-        if not self.is_legal_shot():
-            return
 
         if self.is_black_pocketed:
             self.end_game(self.other_player)
+            return
+
+        if not self.is_legal_shot():
             return
 
         pocketed_object_balls = self.pocketed_object_balls_this_shot
@@ -205,14 +203,14 @@ class RuleSet:
         self.process_turn(self.__current_turn)
 
     def resolve_playing_turn(self):
-        if not self.is_legal_shot():
-            return
-
         if self.is_black_pocketed:
             if self.can_current_player_shoot_black():
                 self.end_game(self.__current_turn)
             else:
                 self.end_game(self.other_player)
+            return
+
+        if not self.is_legal_shot():
             return
 
         pocketed_object_balls = self.pocketed_object_balls_this_shot
@@ -330,6 +328,7 @@ class RuleSet:
         # let the player play
         self.player_emphasize(self.__current_turn)
         self.toggle_controls(True)
+        self.__timer.start_count()
 
     def assign_player_balls(self, player: Profile, is_striped: bool):
         # assign all balls from one group to the player.
@@ -361,16 +360,23 @@ class RuleSet:
         else:
             colors.append(empty_slot)
 
+        print(colors)
+
         profile_widget.ball_slot_container.set_ball_colors(colors)
 
     @Slot()
     def on_timer_end(self):
         # fires once the timer ends
         # give the ball to the hand
+        if self.__current_state in (
+            GameState.WAITING_FOR_PLAYERS,
+            GameState.GAME_OVER,
+        ):
+            return
+
         self.toggle_ball_hand(True)
         self.__ux_manager.prompt_notice.prompt(NoticeType.TIMER_END)
         self.process_turn(self.other_player)
-        self.__timer.start_count()
 
     @Slot()
     def on_shoot(self):
@@ -379,6 +385,7 @@ class RuleSet:
         self.__is_moving = True
         self.__timer.stop_count()
         self.toggle_controls(False)
+        self.toggle_ball_hand(False)
 
     def on_game_started(self):
         # fires each times the game starts
@@ -397,12 +404,10 @@ class RuleSet:
         self.toggle_ball_hand(False)
         self.process_turn(self.__current_turn)
 
-        # start the timer
-        self.__timer.start_count()
-
     def toggle_ball_hand(self, is_ball_hand: bool):
         # let the current player grab the ball
         if is_ball_hand:
+            self.__ux_manager.highlight_balls([self.white_ball])
             self.__qgame.balls_grabber.start_grab()
             return
         self.__qgame.balls_grabber.stop_grab()
@@ -443,13 +448,17 @@ class RuleSet:
 
         self.current_profile_widget.start_glow()
 
-    def toggle_controls(self, value: bool):
+    def toggle_controls(self, value: bool, force: bool = False):
         # it will enable/disable the controls according to value
 
         def reset():
             self.__cue.visible = value
             if self.__settings_manager._show_trajectory:
                 self.__qgame.trajectory.is_visible = value
+
+        if force:
+            reset()
+            return
 
         if value and self.__qgame.camera.is_returning_to_original_rotation:
 
@@ -518,10 +527,11 @@ class RuleSet:
         loser = self.player1 if winner is self.player2 else self.player2
         winner.increment_games_won()
         loser.increment_games_lost()
+        self.__ux_manager.prompt_winner()
         self.__current_state = GameState.GAME_OVER
         self.__timer.stop_count()
         self.toggle_ball_hand(False)
-        self.toggle_controls(False)
+        self.toggle_controls(False, True)
         self.stop_glow()
         self.get_profile_widget_from_profile(winner).start_glow()
         self.__sound_manager.play_sound("Game_End")

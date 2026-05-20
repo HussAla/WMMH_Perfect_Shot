@@ -10,7 +10,7 @@ feature.set_selection(feature.snake_case | feature.true_property)
 assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 from engine.collisions import Collision
-from engine.game_rules import RuleSet
+from engine.game_rules import GameState, RuleSet
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
 from engine.physics_objects import Ball, Cue
@@ -109,6 +109,7 @@ class Game:
         self._settings_manager: SettingsManager = settings_manager
         self._sound_manager: SoundManager = sound_manager
         self._qgame: QGame = game_overlay
+        self._rule_set: RuleSet = rule_set
         self._sound_manager.play_sound("Background_Music")
         if hasattr(self._qgame, "trajectory"):
             self._qgame.trajectory.game = self
@@ -227,9 +228,12 @@ class Game:
 
         if self._table.all_balls_stopped():
             self._is_simulating = False
-            self._qgame.cue.reset_aim()
-            self._qgame.cue.visible = True
-            self._qgame.trajectory.is_visible = self._settings_manager._show_trajectory
+            if self._rule_set.current_state != GameState.GAME_OVER:
+                self._qgame.cue.reset_aim()
+                self._qgame.cue.visible = True
+                self._qgame.trajectory.is_visible = (
+                    self._settings_manager._show_trajectory
+                )
             #           self._qgame.trajectory.refresh()
             self.process_turn()
 

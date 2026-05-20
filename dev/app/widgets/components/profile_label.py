@@ -321,7 +321,7 @@ class QProfileContainer(QAbsolutePositionWidget):
         )
         self.__main_layout.spacing = 0
         self.__main_layout.add_widget(self.__left_profile, 4)
-        self.__main_layout.add_widget(self.__timer, 3)
+        self.__main_layout.add_widget(self.__timer, 4)
         self.__main_layout.add_widget(self.__right_profile, 4)
 
     def update_data(self, profile_manager: ProfileManager):

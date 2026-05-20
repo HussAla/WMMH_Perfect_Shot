@@ -62,6 +62,7 @@ class QCue(QObject):
 
     @visible.setter
     def visible(self, value: bool):
+        print("changed visible")
         self.__is_visible = value
         self.onVisualChanged.emit(value)
 
