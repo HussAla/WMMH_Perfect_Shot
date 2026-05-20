@@ -198,6 +198,18 @@ class QGame(QWidget):
         self.__cue = QCue(self, self.__balls_handler.get_ball("white"))
 
     @property
+    def rule_set(self) -> "RuleSet | None":
+        return self.__rule_set
+
+    @rule_set.setter
+    def rule_set(self, value: 'RuleSet'):
+        self.__rule_set = value
+
+    @property
+    def ux_manager(self) -> UXManager:
+        return self.__ux_manager
+
+    @property
     def quick_widget(self) -> QQuickWidget | None:
         return self.__quick_widget
 
