@@ -304,7 +304,7 @@ class QGame(QWidget):
         return self.__rule_set
 
     @rule_set.setter
-    def rule_set(self, value: RuleSet):
+    def rule_set(self, value: 'RuleSet'):
         self.__rule_set = value
 
     @property
