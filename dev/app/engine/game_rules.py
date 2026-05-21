@@ -534,11 +534,11 @@ class RuleSet:
         return BALL_START_POSITIONS["white"]
 
     def end_game(self, winner: Profile):
-        loser = self.player1 if winner is self.player2 else self.player2
-        winner.increment_games_won()
-        loser.increment_games_lost()
-        animation = self.__ux_manager.prompt_winner()
-        animation.finished.connect(self.show_heatmap)
+        #loser = self.player1 if winner is self.player2 else self.player2
+        #winner.increment_games_won()
+        #loser.increment_games_lost()
+        #animation = self.__ux_manager.prompt_winner()
+        #animation.finished.connect(self.show_heatmap)
 
         self.__current_state = GameState.GAME_OVER
         self.__timer.stop_count()
@@ -748,6 +748,7 @@ class RuleSet:  # WPA Rules for 8-Ball Pool
                 self.other_player.assigned_balls = stripes
 
     def check_scratch(self, collisions_this_turn: list[Collision]):
+        # detect if the ball should be in the hand
         if self._cue_ball._ball._is_pocketed:
             return True
 
@@ -760,6 +761,7 @@ class RuleSet:  # WPA Rules for 8-Ball Pool
         return False
 
     def check_foul(self, collisions_this_turn: list[Collision]):
+        # detect whethet a fool was comitted
         if not collisions_this_turn:
             return True
 
