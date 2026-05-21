@@ -58,7 +58,7 @@ SFX = {
     "General" : {
         "Background_Music" : {
             "path" : "dev/app/assets/sfx/Background_Music.wav",
-            "volume" : 0.1
+            "volume" : 0.3
         }
     }
 }
