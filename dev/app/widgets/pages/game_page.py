@@ -176,6 +176,7 @@ class QGamePage(QPage):
 
         # updating the bet ui
         self.__profile_container.set_bet(self.get_page_from_id("player_name_page").bet)
+        self.__sound_manager.play_sound("Bet_Placed")
         self.__game_overlay.heatmap_overlay.hide_heatmap()
         self.__game_overlay.heatmap_overlay.clear_data()
 

@@ -11,6 +11,11 @@ SFX = {
             "volume" : 0.8
         },
 
+        "Ball_Wall" : {
+            "path" : "dev/app/assets/sfx/Ball_Cushion.wav",
+            "volume" : 0.8
+        },
+
         "Cue_Strike" : {
             "path" : "dev/app/assets/sfx/Cue_Strike.wav",
             "volume" : 0.8

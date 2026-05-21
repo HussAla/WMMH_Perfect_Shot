@@ -308,6 +308,8 @@ class Table(QObject):
                         ball.is_pocketed = True
                         ball.is_moving = False
                         ball.velocity = np.zeros(2)
+                        if self._sound_manager:
+                            self._sound_manager.play_sound("Ball_Pocketed")
                         self.onBallPocketed.emit(ball)
 
             # Find earliest ball-ball collision in this time step

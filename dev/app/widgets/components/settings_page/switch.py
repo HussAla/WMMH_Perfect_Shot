@@ -108,9 +108,21 @@ class QSwitch(QWidget):
         if event.buttons() & Qt.MouseButton.LeftButton:
             # change state
             self.checked = not self.checked
+            sound_manager = self.__find_sound_manager()
+            if sound_manager:
+                sound_manager.play_sound("On_Off_Switched")
             event.accept()
             return
         event.ignore()
+
+    def __find_sound_manager(self):
+        widget = self.parent()
+        while widget is not None:
+            sound_manager = getattr(widget, "sound_manager", None)
+            if sound_manager is not None:
+                return sound_manager
+            widget = widget.parent()
+        return None
 
     @property
     def checked(self) -> bool:

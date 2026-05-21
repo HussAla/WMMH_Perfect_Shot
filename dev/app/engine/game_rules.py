@@ -72,6 +72,7 @@ class RuleSet:
         # getting main objects
         self.__cue = qgame.cue
         self.__timer = qgame.profile_container.timer
+        self.__timer.sound_manager = sound_manager
         self.__balls_handler = qgame.balls_handler
         self.__ux_manager = qgame.ux_manager
         self.__settings_manager: SettingsManager = qgame.parent().settings_manager  # pyright: ignore
@@ -314,6 +315,7 @@ class RuleSet:
         if not is_legal:
             # what happens when there is a illegal shot detected
             # we basically change turn
+            self.__sound_manager.play_sound("Foul_Alert")
             self.__current_turn = self.other_player
             self.toggle_ball_hand(True)
             self.process_turn(self.__current_turn)

@@ -26,6 +26,8 @@ from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
 from widgets.components.aspect_ratio_label import QAspectRatioWidget
 
+TIMER_LOW_THRESHOLD = 5.0
+
 
 class QCountdown(QWidget):
     onTimerEnd: Signal = Signal()
@@ -52,6 +54,8 @@ class QCountdown(QWidget):
         self.__timer = QTimer(self)
         self.__remaining_time = self.MAX_TIME
         self.__has_ended = False
+        self.__timer_low_played = False
+        self.sound_manager = None
         self.__timer.timeout.connect(self.update_timer)
         self.__render_ui()
 
@@ -92,6 +96,13 @@ class QCountdown(QWidget):
     @Slot()
     def update_timer(self):
         self.__remaining_time = max(0, self.__remaining_time - 1 / 60)
+        if (
+            not self.__timer_low_played
+            and self.__remaining_time <= TIMER_LOW_THRESHOLD
+        ):
+            self.__timer_low_played = True
+            if self.sound_manager:
+                self.sound_manager.play_sound("Timer_Low")
         if self.__remaining_time == 0:
             self.end_count()
             return
@@ -101,6 +112,7 @@ class QCountdown(QWidget):
 
         self.__remaining_time = self.MAX_TIME
         self.__has_ended = False
+        self.__timer_low_played = False
         if not self.__timer.active:
             self.__timer.start(int(1 / 60 * 1000))
         self.update()

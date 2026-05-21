@@ -109,6 +109,7 @@ class QHud(QAbsolutePositionWidget):
 
     @Slot("QIconBtn")
     def __toggle_widget(self, widget: "QIconBtn"):
+        self.parent().parent().sound_manager.play_sound("Click")
         active = widget.is_activated
         self.__deactivate_all()
         widget.is_activated = not active
@@ -499,6 +500,7 @@ class QPhysicsWidget(QHudWidget):
     def __reset_physics_settings(
         self, settings_manager: SettingsManager, game_overlay: "QGame"
     ) -> None:
+        game_overlay.sound_manager.play_sound("Click")
         settings_manager.reset_physics_settings()
 
         self.__spin_switch.switch.checked = settings_manager._spin_enabled
