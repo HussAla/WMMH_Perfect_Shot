@@ -15,8 +15,8 @@ from engine.physics_objects import Ball, Cue
 
 
 class Pocket:
-    POCKET_RADIUS: float = 0.08  # 0.07
-    POCKET_RADIUS_SQUARE: float = 0.08**2
+    POCKET_RADIUS: float = 0.07  # 0.07
+    POCKET_RADIUS_SQUARE: float = 0.07**2
 
     def __init__(self, position: np.ndarray) -> None:
         self._pocket_position: np.ndarray = position
@@ -35,6 +35,8 @@ class Pocket:
 
 
 class WallSegment:
+    ENDPOINT_EPSILON: Final[float] = 1e-6
+
     def __init__(self, p1: np.ndarray, p2: np.ndarray) -> None:
         self._p1: np.ndarray = p1
         self._p2: np.ndarray = p2
@@ -61,6 +63,10 @@ class WallSegment:
     def distance_to_wall(
         self, point: np.ndarray
     ) -> float:  # distance between a point and the closest point on the segment
+        closest_point, _ = self.closest_point(point)
+        return float(np.linalg.norm(point - closest_point))
+
+    def closest_point(self, point: np.ndarray) -> tuple[np.ndarray, float]:
         point_vector = point - self._p1
         point_vector_scaled = point_vector / self._segment_length
         t = np.dot(
@@ -69,8 +75,22 @@ class WallSegment:
         # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
         t = np.clip(t, 0, 1)
         closest_point = self._p1 + t * self._segment_vector
-        distance = float(np.linalg.norm(point - closest_point))
-        return distance
+        return closest_point, t
+
+    def normal_at(self, point: np.ndarray) -> np.ndarray:
+        closest_point, t = self.closest_point(point)
+        is_endpoint = (
+            t <= self.ENDPOINT_EPSILON or t >= 1.0 - self.ENDPOINT_EPSILON
+        )
+
+        if not is_endpoint:
+            return self._normal
+
+        endpoint_normal = point - closest_point
+        endpoint_normal_length = np.linalg.norm(endpoint_normal)
+        if endpoint_normal_length < self.ENDPOINT_EPSILON:
+            return self._normal
+        return endpoint_normal / endpoint_normal_length
 
     def to_dict(self):
         wall_segments_dict = {

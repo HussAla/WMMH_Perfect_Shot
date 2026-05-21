@@ -375,7 +375,7 @@ class QCamera(QObject):
     RETURN_DURATION_MS = 900
     AMPLITUDE = 0.1
 
-    def __init__(self, parent, white_ball: 'QBall'):
+    def __init__(self, parent, white_ball: "QBall"):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
         super().__init__(parent)

@@ -24,11 +24,11 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
 from widgets.components.absolute_position import QAbsolutePositionWidget
+from widgets.components.end_game.heatmaps import QTableHeatmapOverlay
 from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
 from widgets.components.game.shoot_widget import QShootWidgetContainer
-from widgets.components.heatmaps import QTableHeatmapOverlay
 
 # local imports
 from widgets.components.profile_label import QProfileContainer
@@ -304,7 +304,7 @@ class QGame(QWidget):
         return self.__rule_set
 
     @rule_set.setter
-    def rule_set(self, value: 'RuleSet'):
+    def rule_set(self, value: "RuleSet"):
         self.__rule_set = value
 
     @property

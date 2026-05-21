@@ -3,7 +3,7 @@ import os
 from engine.data.sfx_paths import SFX
 from engine.managers.settings_manager import SettingsManager
 from PySide6.QtCore import QObject, QUrl, Slot
-from PySide6.QtMultimedia import QSoundEffect
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QSoundEffect
 from shibokensupport import feature  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -15,6 +15,9 @@ class SoundManager(QObject):
         super().__init__()
         self._sfx: dict[str, QSoundEffect] = {}
         self._base_volumes: dict[str, float] = {}
+        self._music_player: QMediaPlayer | None = None
+        self._music_output: QAudioOutput | None = None
+        self._music_base_volume: float = 1.0
         self._settings_manager: SettingsManager = settings_manager
         self._master_volume: float = self._settings_manager._master_volume
         self._sfx_volume: float = self._settings_manager._sfx_volume
@@ -25,19 +28,41 @@ class SoundManager(QObject):
     def _load_sfx(self) -> None:
         for _, sounds in SFX.items():
             for sound_name, sound_config in sounds.items():
+                if sound_name == "Background_Music":
+                    self._load_music(sound_config)
+                    continue
+
                 qsfx = QSoundEffect(self)
                 raw_path = sound_config["path"]
                 abs_path = os.path.abspath(raw_path)
                 qsfx.source = QUrl.from_local_file(abs_path)
-                if sound_name == "Background_Music":
-                    qsfx.set_loop_count(-2)
                 self._base_volumes[sound_name] = sound_config["volume"]
                 qsfx.volume = sound_config["volume"] * self._master_volume
                 self._sfx[sound_name] = qsfx
 
+    def _load_music(self, sound_config: dict[str, str | float]) -> None:
+        self._music_player = QMediaPlayer(self)
+        self._music_output = QAudioOutput(self)
+        self._music_player.audio_output = self._music_output
+        self._music_player.source = QUrl.from_local_file(
+            os.path.abspath(str(sound_config["path"]))
+        )
+        self._music_player.loops = -1
+        self._music_base_volume = float(sound_config["volume"])
+
     def play_sound(self, sound_key: str) -> None:
         if not self._settings_manager.sound_enabled:
             return
+
+        if sound_key == "Background_Music":
+            if (
+                self._music_player
+                and self._music_player.playback_state
+                != QMediaPlayer.PlaybackState.PlayingState
+            ):
+                self._music_player.play()
+            return
+
         sfx = self._sfx.get(sound_key)
         if sfx and sfx.status == QSoundEffect.Status.Ready:
             sfx.play()
@@ -46,22 +71,21 @@ class SoundManager(QObject):
         master_factor = (
             0.0 if not self._settings_manager._master_enabled else self._master_volume
         )
+
+        if self._music_output:
+            music_factor = (
+                0.0 if not self._settings_manager._music_enabled else self._music_volume
+            )
+            self._music_output.volume = (
+                self._music_base_volume * master_factor * music_factor
+            )
+
         for sound_name, sfx in self._sfx.items():
             base_volume = self._base_volumes[sound_name]
-
-            if sound_name == "Background_Music":
-                music_factor = (
-                    0.0
-                    if not self._settings_manager._music_enabled
-                    else self._music_volume
-                )
-                sfx.volume = base_volume * master_factor * music_factor
-
-            else:
-                sfx_factor = (
-                    0.0 if not self._settings_manager._sfx_enabled else self._sfx_volume
-                )
-                sfx.volume = base_volume * master_factor * sfx_factor
+            sfx_factor = (
+                0.0 if not self._settings_manager._sfx_enabled else self._sfx_volume
+            )
+            sfx.volume = base_volume * master_factor * sfx_factor
 
     @Slot(float)
     def update_master_volume(self, volume: float) -> None:
@@ -72,15 +96,19 @@ class SoundManager(QObject):
     @Slot(float)
     def update_music_volume(self, volume: float) -> None:
         self._music_volume = volume
+        self._settings_manager.set_music_volume(volume)
         self.update_all_volumes()
 
     @Slot(float)
     def update_sfx_volume(self, volume: float) -> None:
         self._sfx_volume = volume
+        self._settings_manager.set_sfx_volume(volume)
         self.update_all_volumes()
 
     @Slot()  # Game paused
     def stop_all_sounds(self) -> None:
+        if self._music_player:
+            self._music_player.stop()
         for sfx in self._sfx.values():
             if sfx.playing:
                 sfx.stop()

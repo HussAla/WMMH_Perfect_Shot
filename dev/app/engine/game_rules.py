@@ -534,11 +534,11 @@ class RuleSet:
         return BALL_START_POSITIONS["white"]
 
     def end_game(self, winner: Profile):
-        #loser = self.player1 if winner is self.player2 else self.player2
-        #winner.increment_games_won()
-        #loser.increment_games_lost()
-        #animation = self.__ux_manager.prompt_winner()
-        #animation.finished.connect(self.show_heatmap)
+        loser = self.player1 if winner is self.player2 else self.player2
+        winner.increment_games_won()
+        loser.increment_games_lost()
+        animation = self.__ux_manager.prompt_winner()
+        animation.finished.connect(self.show_heatmap)
 
         self.__current_state = GameState.GAME_OVER
         self.__timer.stop_count()

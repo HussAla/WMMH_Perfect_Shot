@@ -61,8 +61,16 @@ class Collision:
 
     @staticmethod
     def find_toi_ball_wall(ball: Ball, wall: "WallSegment") -> float:
+        side_toi = Collision._find_toi_ball_wall_side(ball, wall)
+        p1_toi = Collision._find_toi_ball_wall_endpoint(ball, wall.p1)
+        p2_toi = Collision._find_toi_ball_wall_endpoint(ball, wall.p2)
+
+        return min(side_toi, p1_toi, p2_toi)
+
+    @staticmethod
+    def _find_toi_ball_wall_side(ball: Ball, wall: "WallSegment") -> float:
         n = wall.normal
-        distance = wall.distance_to_wall(ball.position) - Ball.BALL_RADIUS
+        signed_distance = np.dot(ball.position - wall.p1, n)
         velocity_n = np.dot(
             ball.velocity, n
         )  # scalar projection of the velocity on the normal
@@ -70,13 +78,54 @@ class Collision:
             velocity_n >= 0
         ):  # if not negative, ball moving away from the wall (velocity is relative to the wall)
             return float("inf")
+        distance = signed_distance - Ball.BALL_RADIUS
         if distance < 0:
-            return 1e-9
+            _, segment_t = wall.closest_point(ball.position)
+            if (
+                wall.ENDPOINT_EPSILON
+                < segment_t
+                < 1.0 - wall.ENDPOINT_EPSILON
+            ):
+                return 1e-9
+            return float("inf")
         t = (
             -distance / velocity_n
         )  # velocity_n is negative. we want a positive time. (time = distance / velocity)
         if t < 0 and distance < 0:
             return 0.0
+        if t < 0:
+            return float("inf")
+
+        impact_position = ball.position + ball.velocity * t
+        _, segment_t = wall.closest_point(impact_position)
+        if (
+            wall.ENDPOINT_EPSILON
+            < segment_t
+            < 1.0 - wall.ENDPOINT_EPSILON
+        ):
+            return t
+        return float("inf")
+
+    @staticmethod
+    def _find_toi_ball_wall_endpoint(ball: Ball, endpoint: np.ndarray) -> float:
+        delta_pos = ball.position - endpoint
+        a = np.dot(ball.velocity, ball.velocity)
+        if a < Ball.LIMIT:
+            return float("inf")
+
+        b = 2 * np.dot(delta_pos, ball.velocity)
+        if b >= 0:
+            return float("inf")
+
+        c = np.dot(delta_pos, delta_pos) - Ball.BALL_RADIUS**2
+        if c < 0:
+            return 1e-9
+
+        discriminant = b**2 - 4 * a * c
+        if discriminant < 0:
+            return float("inf")
+
+        t = (-b - np.sqrt(discriminant)) / (2 * a)
         return t
 
     def handle_collision(self) -> None:
@@ -142,7 +191,7 @@ class Collision:
     def handle_ball_wall(self) -> None:
         ball = self._ball
         wall: "WallSegment" = self._other_object
-        n = wall.normal
+        n = wall.normal_at(ball.position)
 
         overlap = Ball.BALL_RADIUS - wall.distance_to_wall(ball.position)
         if overlap > 0:
