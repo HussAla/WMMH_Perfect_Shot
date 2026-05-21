@@ -90,7 +90,7 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
             range=[[0.0, 1.0], [0.0, 1.0]],
         )
         matrix = matrix.astype(np.float32)
-        matrix = GaussianBlur(matrix, (0, 0), 2)
+        matrix = GaussianBlur(matrix, (0, 0), 4)
         matrix = resize(matrix, None, fx=2.5, fy=2.5, interpolation=INTER_LINEAR)
         self.__pixmap = self.__matrix_to_pixmap(matrix)
         self.update()
@@ -121,17 +121,18 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
         return QPixmap.from_image(img)
 
     def __get_color(self, intensity: float) -> QColor:
-        alpha = int(70 + 150 * intensity)
-
         if intensity < 0.2:
             t = intensity / 0.2
             r, g, b = 0, int(255 * t), 255
+            alpha = int(100 * t)
         elif intensity < 0.5:
             t = (intensity - 0.2) / 0.3
             r, g, b = int(255 * t), 255, int(255 * (1 - t))
+            alpha = int(100 + 50 * t)
         else:
             t = (intensity - 0.5) / 0.5
             r, g, b = 255, int(255 * (1 - t)), 0
+            alpha = int(150 + 70 * t)
 
         return QColor(r, g, b, alpha)
 
