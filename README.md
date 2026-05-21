@@ -1,11 +1,11 @@
-![Logo du projet](dev/app/assets/logo.png)
-
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
 ![PySide6](https://img.shields.io/badge/PySide6-Qt%20for%20Python-green)
 ![QML](https://img.shields.io/badge/QML-Qt%20Quick-41CD52)
 ![Blender](https://img.shields.io/badge/Blender-3D-orange)
 ![Figma](https://img.shields.io/badge/Figma-UI%20Design-purple)
+
 ![Photoshop](https://img.shields.io/badge/Photoshop-Image%20Editing-31A8FF)
+![Logo du projet](dev/app/assets/logo.png)
 
 ## Résumé
 
