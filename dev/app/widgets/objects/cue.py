@@ -83,6 +83,10 @@ class QCue(QObject):
     def root(self) -> QQuickItem | None:
         return self.__root
 
+    @root.setter
+    def root(self, value) -> QQuickItem | None:
+        self.__root = value
+
     @property
     def radius(self):
         if not self.__root:

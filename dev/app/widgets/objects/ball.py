@@ -236,11 +236,15 @@ class QBallHandler(QObject):
 
         return balls
 
+    def reset_positions(self):
+        for key, ball in self.__balls.items():
+            ball.position = BALL_START_POSITIONS[key]  # pyright: ignore
+
 
 class QBallGrabber(QObject):
     BALL_RADIUS: float = 0.0285
-    MAX_X = 1
-    MAX_Y = 0.2
+    MAX_X = 1.1102 - 0.0285
+    MAX_Y = 0.58886 - 0.0285
     GRAB_DISTANCE = 40  # from how far of the white ball will the grab be considered
 
     def __init__(self, parent: "QGame", ball: QBall):

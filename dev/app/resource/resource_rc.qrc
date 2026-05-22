@@ -66,5 +66,7 @@
     <file alias="white_ball_pocketed">../assets/white_ball_pocketed.png</file> 
     <file alias="reset_default">../assets/reset_default.png</file> 
     <file alias="winner_prompt">../assets/winner_prompt.png</file> 
+    <file alias="heat_map_widget">../assets/heat_map_widget.png</file> 
+    <file alias="quit_btn">../assets/quit_btn.png</file> 
     </qresource>
 </RCC>

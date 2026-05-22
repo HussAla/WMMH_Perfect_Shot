@@ -1,6 +1,6 @@
 import enum
 from random import choice
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 from engine.collisions import Collision
@@ -15,6 +15,9 @@ from ux.notice_prompt import NoticeType
 from widgets.components.profile_label import QProfileWidget
 from widgets.objects.ball import BALL_START_POSITIONS, QBall
 from widgets.objects.game_overlay import QGame
+
+if TYPE_CHECKING:
+    from widgets.components.end_game.end_game_widget import QEndGameWidget
 
 
 class MaxBetExceededError(Exception):
@@ -50,6 +53,7 @@ class RuleSet:
         self.__table = table
         self.__qgame = qgame
         self.__sound_manager = sound_manager
+        self.__winner = None
 
         # states
         self.__is_moving = False
@@ -386,6 +390,7 @@ class RuleSet:
         self.__timer.stop_count()
         self.toggle_controls(False)
         self.toggle_ball_hand(False)
+        self.end_game(self.current_player)
 
     def on_game_started(self):
         # fires each times the game starts
@@ -534,17 +539,19 @@ class RuleSet:
         return BALL_START_POSITIONS["white"]
 
     def end_game(self, winner: Profile):
-
         self.set_balls_visibility(False)
 
+        self.__winner = winner
         loser = self.player1 if winner is self.player2 else self.player2
         winner.increment_games_won()
         loser.increment_games_lost()
+
         animation = self.__ux_manager.prompt_winner()
         animation.finished.connect(self.show_heatmap)
 
         self.__current_state = GameState.GAME_OVER
         self.__timer.stop_count()
+        self.__qgame.balls_handler.get_all_balls()
         self.toggle_ball_hand(False)
         self.toggle_controls(False, True)
         self.stop_glow()
@@ -558,8 +565,14 @@ class RuleSet:
 
     @Slot()
     def show_heatmap(self):
-        self.__qgame.close_ui()
-        self.__qgame.heatmap_overlay.show_heatmap()
+        animation = self.__qgame.close_ui()
+
+        # setting the name
+        assert self.__winner is not None
+        self.end_game_widget.update_winner_name(self.__winner.name)
+        self.end_game_widget.show_heatmap()
+
+        animation.finished.connect(self.end_game_widget.open_ui)
 
     @property
     def object_balls(self) -> list[QBall]:
@@ -635,4 +648,12 @@ class RuleSet:
 
     @property
     def is_black_pocketed(self):
-        return cast(QBall, self.__balls_handler.get_ball("black")).is_pocketed
+        return cast(QBall, self.__balls_handler.get_ball("black")).is_pocketed  # pyright: ignore
+
+    @property
+    def winner(self) -> Profile | None:
+        return self.__winner
+
+    @property
+    def end_game_widget(self) -> "QEndGameWidget":
+        return cast("QEndGameWidget", self.__qgame.parent().end_game_widget)  # pyright: ignore

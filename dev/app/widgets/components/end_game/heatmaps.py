@@ -5,6 +5,7 @@ from cv2 import INTER_LINEAR, NORM_MINMAX, GaussianBlur, normalize, resize
 from engine.pool_table import Table
 from PySide6.QtCore import QObject, QRectF, QSizeF, Qt, Slot
 from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPixmap
+from PySide6.QtWidgets import QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
 
 if TYPE_CHECKING:
@@ -16,14 +17,18 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
     GRID_W = 160
     GRID_H = 84
 
-    def __init__(self, parent: "QGame"):
+    def __init__(self, game: "QGame", parent: QWidget | None = None):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
-        super().__init__(parent.quick_widget)
+        super().__init__(parent or game.quick_widget)
 
-        self.__game = parent
+        self.__game = game
         self.__raw_data: list[dict] = []
         self.__pixmap: QPixmap | None = None
+        self.__time_limit_ms = 5000.0
+        self.__show_balls = True
+        self.__show_walls = True
+        self.__show_pockets = True
         self.relative_size = QSizeF(1.0, 1.0)
         self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -48,6 +53,26 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
     def hide_heatmap(self) -> None:
         self.hide()
 
+    @Slot(float)
+    def set_time_limit(self, value: float) -> None:
+        self.__time_limit_ms = max(0.0, value)
+        self.__update_pixmap()
+
+    @Slot(bool)
+    def set_show_balls(self, value: bool) -> None:
+        self.__show_balls = value
+        self.__update_pixmap()
+
+    @Slot(bool)
+    def set_show_walls(self, value: bool) -> None:
+        self.__show_walls = value
+        self.__update_pixmap()
+
+    @Slot(bool)
+    def set_show_pockets(self, value: bool) -> None:
+        self.__show_pockets = value
+        self.__update_pixmap()
+
     @property
     def table_dimensions_2d(self) -> QRectF:
         if not self.__game.quick_widget:
@@ -69,7 +94,7 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
             return
 
         positions = []
-        for data in self.__raw_data:
+        for data in self.__filtered_data():
             position = data.get("position")
             if not isinstance(position, list) or len(position) < 2:
                 continue
@@ -94,6 +119,28 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
         matrix = resize(matrix, None, fx=2.5, fy=2.5, interpolation=INTER_LINEAR)
         self.__pixmap = self.__matrix_to_pixmap(matrix)
         self.update()
+
+    def __filtered_data(self) -> list[dict]:
+        if not self.__raw_data:
+            return []
+
+        filtered = []
+        for data in self.__raw_data:
+            if float(data.get("time_of_collision", 0.0)) > self.__time_limit_ms:
+                continue
+
+            other_object = str(data.get("other_object", ""))
+
+            if other_object == "Ball" and not self.__show_balls:
+                continue
+            if other_object == "WallSegment" and not self.__show_walls:
+                continue
+            if other_object == "Pocket" and not self.__show_pockets:
+                continue
+
+            filtered.append(data)
+
+        return filtered
 
     def __world_to_normalized(self, x: float, z: float) -> tuple[float, float]:
         nx = (x - Table.DEFAULT_WORLD_MIN_X) / (

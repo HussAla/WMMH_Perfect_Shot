@@ -21,6 +21,7 @@ from objects.ipad_controller import QIPadController
 from PySide6.QtCore import QElapsedTimer, QMargins, QTimer, Signal, Slot
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QVBoxLayout
+from widgets.components.end_game.end_game_widget import QEndGameWidget
 from widgets.objects.game_overlay import QGame
 from widgets.pages.abstract_page import QPage
 
@@ -93,7 +94,11 @@ class QGamePage(QPage):
         self.__table.onBallStopped.connect(
             self.__game_overlay.camera.stop_following_white_ball
         )
-        self.__table.onCollision.connect(self.__game_overlay.heatmap_overlay.add_collision)
+        # addiing the end game widget
+        self.__end_game_widget = QEndGameWidget(self.__game_overlay)
+
+        # connecting events
+        self.__table.onCollision.connect(self.__end_game_widget.add_collision)
 
         game_overlay.hud.bind_settings(self.__settings_manager, game_overlay)
         self.onFPSChanged.connect(game_overlay.fps_widget.set_fps)
@@ -179,6 +184,9 @@ class QGamePage(QPage):
         self.__sound_manager.play_sound("Bet_Placed")
         self.__game_overlay.heatmap_overlay.hide_heatmap()
         self.__game_overlay.heatmap_overlay.clear_data()
+        self.__end_game_widget.hide_heatmap()
+        self.__end_game_widget.clear_heatmap()
+        self.__end_game_widget.close_ui()
 
     def post_init(self):
         # happens after the loading screen finishes
@@ -214,3 +222,7 @@ class QGamePage(QPage):
     @property
     def fps(self) -> int:
         return int(self.__current_fps)
+
+    @property
+    def end_game_widget(self) -> QEndGameWidget:
+        return self.__end_game_widget

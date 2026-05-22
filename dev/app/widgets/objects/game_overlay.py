@@ -23,6 +23,7 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
 from widgets.components.absolute_position import QAbsolutePositionWidget
+from widgets.components.end_game.end_game_widget import QEndGameWidget
 from widgets.components.end_game.heatmaps import QTableHeatmapOverlay
 from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.hud import QHud
@@ -178,8 +179,8 @@ class QGame(QWidget):
         self.__central_widget.spin_container.raise_()
         self.__hud.raise_()
 
-    def close_ui(self):
-        self.__animate_ui(
+    def close_ui(self) -> QParallelAnimationGroup:
+        return self.__animate_ui(
             [
                 (self.__profile_container, QPointF(0, -0.3)),
                 (
@@ -221,6 +222,7 @@ class QGame(QWidget):
             )
 
         self.__ui_animation.start()
+        return self.__ui_animation
 
     def __make_ui_animation(
         self,

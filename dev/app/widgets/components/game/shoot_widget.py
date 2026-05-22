@@ -40,12 +40,18 @@ class QShootWidgetContainer(QAbsolutePositionWidget):
         self.__handle_px_original = QPixmap(":/power_handle")
         self.__bg_px_original = QPixmap(":/power_bg")
         self.__bg_px = QPixmap(":/power_bg")
-        self.__ruleset: "RuleSet" = cast("RuleSet", self.parent().parent())
+        self.__ruleset: "RuleSet | None" = None
 
         self.__power = 0
         self.__enabled = True
         self.__handle_position = QPoint()
         self.__is_holding = False
+
+    def assign_rule_set(self):
+        self.__ruleset: "RuleSet | None" = cast(
+            "RuleSet",
+            self.parent().parent().parent().rule_set,  # pyright: ignore
+        )
 
     @property
     def enabled(self) -> bool:
@@ -130,10 +136,16 @@ class QShootWidgetContainer(QAbsolutePositionWidget):
 
         power = self.__from_point_to_power(event.local_pos().to_point())
 
+        # if you can release the cue, that implies that rule_set already exists.
+        self.assign_rule_set()
+
+        assert self.__ruleset is not None
+
         if power > self.MINUMUM_POWER and self.__ruleset.are_balls_stopped:
             # shoot only if the power is bigger than the minimum
             # and the balls arent moving
             self.onHandleShoot.emit(self.power)
+
         self.__is_holding = False
         # reset
         self.release_mouse()

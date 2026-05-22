@@ -1,7 +1,16 @@
 # i had trouble making an image without it stretching and thus losing its quality
 
-from PySide6.QtCore import QMargins, QPoint, QPointF, QSize, Qt
-from PySide6.QtGui import QGuiApplication, QPixmap, QResizeEvent
+from PySide6.QtCore import (
+    QMargins,
+    QPoint,
+    QPointF,
+    QRect,
+    QSize,
+    Qt,
+    Signal,
+    SignalInstance,
+)
+from PySide6.QtGui import QGuiApplication, QMouseEvent, QPixmap, QResizeEvent
 from PySide6.QtWidgets import QApplication, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 
@@ -22,6 +31,8 @@ class QAspectRatioWidget(QWidget):
 
 
 class QAspectRatioLabel(QLabel):
+    onClicked: Signal = Signal()
+
     def __init__(self, parent: QWidget, image_url: str):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
@@ -60,8 +71,18 @@ class QAspectRatioLabel(QLabel):
             self.pixmap = scaled
         super().resize_event(event)
 
-    def resizeEvent(self, event: QResizeEvent):
-        self.resize_event(event)
+    def mouse_press_event(self, event: QMouseEvent):
+        image_rect = QRect(self.pixmap_position, self.pixmap.size())
+
+        if (
+            image_rect.contains(event.pos())
+            and event.type() == QMouseEvent.Type.MouseButtonPress
+        ):
+            self.onClicked.emit()
+            event.accept()
+            return
+
+        super().mouse_press_event(event)
 
 
 if __name__ == "__main__":
