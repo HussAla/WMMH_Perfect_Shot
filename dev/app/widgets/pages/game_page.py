@@ -197,8 +197,21 @@ class QGamePage(QPage):
         self.__game_overlay.ux_manager.open_ui()
         self.__rule_set.on_game_started()
 
+    @Slot()
+    def save_and_quit(self):
+        print("a")
+
+        # first change pages
+        self.go_to_page_from_id("main_page")
+
+        self.__game_overlay.balls_handler.reset_positions()  # pyright: ignore
+
+        # write it
+        name = f"{self.__rule_set.player1.name.upper()} VS\n{self.__rule_set.player2.name.upper()}"
+        self.__save_manager.save_game(name, self._game)
+
     @property
-    def quick_widget(self) -> QQuickWidget:
+    def quick_widget(self) -> QQuickWidget | None:
         return self.__game_overlay.quick_widget
 
     @override

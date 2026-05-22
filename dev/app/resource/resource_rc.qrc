@@ -68,5 +68,6 @@
     <file alias="winner_prompt">../assets/winner_prompt.png</file> 
     <file alias="heat_map_widget">../assets/heat_map_widget.png</file> 
     <file alias="quit_btn">../assets/quit_btn.png</file> 
+    <file alias="quit_btn2">../assets/quit_btn2.png</file> 
     </qresource>
 </RCC>

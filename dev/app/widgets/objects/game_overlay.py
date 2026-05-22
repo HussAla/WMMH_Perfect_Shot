@@ -23,11 +23,11 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLayout, QVBoxLayout, QWidget
 from ux.ux_manager import UXManager
 from widgets.components.absolute_position import QAbsolutePositionWidget
-from widgets.components.end_game.end_game_widget import QEndGameWidget
 from widgets.components.end_game.heatmaps import QTableHeatmapOverlay
 from widgets.components.game.fps_widget import QFPSWidget
 from widgets.components.game.hud import QHud
 from widgets.components.game.pool_table import QCentralWidget
+from widgets.components.game.quit_btn import QQuitButton
 from widgets.components.game.shoot_widget import QShootWidgetContainer
 
 # local imports
@@ -125,6 +125,7 @@ class QGame(QWidget):
         self.__last_widget_test.set_attribute(
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
+
         self.__power_widget = self.__central_widget.power_widget
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
@@ -144,6 +145,9 @@ class QGame(QWidget):
         # UX
         self.__ux_manager = UXManager(self)
 
+        # QUIT BUTTOn
+        self.__quit = QQuitButton(self.__quick_widget)
+
         # FIXING ZINDEX
         self.__top_gradient_bar.lower()
         self.__profile_container.raise_()
@@ -156,6 +160,7 @@ class QGame(QWidget):
         self.__hud.raise_()
         self.__ux_manager.prompt_notice.raise_()
         self.__ux_manager.prompt_ball_type.raise_()
+        self.__quit.raise_()
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
