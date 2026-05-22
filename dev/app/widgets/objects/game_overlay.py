@@ -10,7 +10,6 @@ from PySide6.QtCore import (
     Property,
     QEasingCurve,
     QMargins,
-    QObject,
     QParallelAnimationGroup,
     QPointF,
     QPropertyAnimation,

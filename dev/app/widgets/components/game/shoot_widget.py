@@ -1,6 +1,6 @@
 # the widget that handles the shot's power
 
-from typing import override
+from typing import TYPE_CHECKING, cast, override
 
 from numpy import clip
 from PySide6.QtCore import QPoint, QPointF, Signal
@@ -15,6 +15,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 from widgets.components.absolute_position import QAbsolutePositionWidget
+
+if TYPE_CHECKING:
+    from engine.game_rules import RuleSet
 
 
 class QShootWidgetContainer(QAbsolutePositionWidget):
@@ -37,6 +40,7 @@ class QShootWidgetContainer(QAbsolutePositionWidget):
         self.__handle_px_original = QPixmap(":/power_handle")
         self.__bg_px_original = QPixmap(":/power_bg")
         self.__bg_px = QPixmap(":/power_bg")
+        self.__ruleset: "RuleSet" = cast("RuleSet", self.parent().parent())
 
         self.__power = 0
         self.__enabled = True
@@ -126,8 +130,9 @@ class QShootWidgetContainer(QAbsolutePositionWidget):
 
         power = self.__from_point_to_power(event.local_pos().to_point())
 
-        if power > self.MINUMUM_POWER:
+        if power > self.MINUMUM_POWER and self.__ruleset.are_balls_stopped:
             # shoot only if the power is bigger than the minimum
+            # and the balls arent moving
             self.onHandleShoot.emit(self.power)
         self.__is_holding = False
         # reset

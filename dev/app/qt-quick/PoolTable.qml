@@ -271,6 +271,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "yellow_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_003_mesh.mesh"
@@ -281,6 +282,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "blue_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_001_mesh.mesh"
@@ -291,6 +293,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "red_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_004_mesh.mesh"
@@ -301,6 +304,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "blue_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_005_mesh.mesh"
@@ -311,6 +315,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "dark_red_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_008_mesh.mesh"
@@ -321,6 +326,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "yellow_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_010_mesh.mesh"
@@ -331,6 +337,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "green_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_011_mesh.mesh"
@@ -341,6 +348,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "purple_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_012_mesh.mesh"
@@ -351,6 +359,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "orange_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_013_mesh.mesh"
@@ -361,6 +370,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "green_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_014_mesh.mesh"
@@ -371,6 +381,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "purple_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_015_mesh.mesh"
@@ -381,6 +392,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "red_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_016_mesh.mesh"
@@ -391,6 +403,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "orange_striped"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_017_mesh.mesh"
@@ -401,6 +414,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "dark_red_full"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_018_mesh.mesh"
@@ -413,6 +427,7 @@ Node {
             objectName: "white"
             property vector3d modelSize: Qt.vector3d(bounds.maximum.x - bounds.minimum.x, bounds.maximum.y - bounds.minimum.y, bounds.maximum.z - bounds.minimum.z)
             property real radius: Math.max(modelSize.x, modelSize.y, modelSize.z) / 2
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_019_mesh.mesh"
@@ -423,6 +438,7 @@ Node {
             castsShadows: true
             receivesShadows: true
             objectName: "black"
+            visible: backend.balls_handler.get_ball(objectName).visible
             position: backend.balls_handler.get_ball(objectName).position
             rotation: backend.balls_handler.get_ball(objectName).rotation
             source: "meshes/mesh_009_mesh.mesh"

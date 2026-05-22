@@ -67,6 +67,8 @@ class QBall(QObject):
     onRotationChanged: Signal = Signal(QQuaternion)
     onPocketedChanged: Signal = Signal(bool)
     onPocketFallFinished: Signal = Signal()
+    onVisibleChanged: Signal = Signal(bool)
+
     Y_AXIS: float = 0.795254
     POCKET_FALL_DISTANCE: float = 0.28
     POCKET_FALL_DURATION_MS: int = 450
@@ -80,6 +82,7 @@ class QBall(QObject):
         self._ball_style = ball_style
         self._ball = Ball(array([position.x(), position.z()]))
         self._is_pocketed = self._ball.is_pocketed
+        self.__visible = True
         self._fall_animation = QPropertyAnimation(self, b"position", self)
         self._is_fall_animation_running = False
 
@@ -191,6 +194,15 @@ class QBall(QObject):
 
         self._is_fall_animation_running = False
         self.onPocketFallFinished.emit()
+
+    @Property(bool, notify=onVisibleChanged)
+    def visible(self) -> bool:
+        return self.__visible
+
+    @visible.setter
+    def visible(self, value: bool):
+        self.__visible = value
+        self.onVisibleChanged.emit(value)
 
 
 class QBallHandler(QObject):

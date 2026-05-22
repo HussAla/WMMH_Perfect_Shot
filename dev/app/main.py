@@ -19,8 +19,7 @@ except ImportError as err:
         """
 Les images ne sont pas compilées. Veuillez exécuter la commande suivante :
 
-    pyside6-rcc ./dev/app/resource/resource_rc.qrc \
-        -o ./dev/app/resource/compiled_resource_rc.py
+    pyside6-rcc ./dev/app/resource/resource_rc.qrc -o ./dev/app/resource/compiled_resource_rc.py
 
 Assurez-vous également d’être dans le bon répertoire, soit « WMMH_Le_coup_parfait ».
 Pour le vérifier, exécutez la commande suivante :
