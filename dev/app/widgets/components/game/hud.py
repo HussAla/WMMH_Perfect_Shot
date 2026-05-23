@@ -333,7 +333,7 @@ class QAssistWidget(QHudWidget):
         self.__fouls_switch = QSwitchWidget(self._content_widget, "Afficher fautes")
         self.__fps_switch = QSwitchWidget(self._content_widget, "Afficher IPS")
         self.__prediction_length_slider = QCustomSliderWidget(
-            self._content_widget, "Longueur de prédiction"
+            self._content_widget, "Longueur de prédiction", 1, False, 1, 50, 100, True
         )
 
         self.__main_layout.add_widget(self.__trajectory_switch)

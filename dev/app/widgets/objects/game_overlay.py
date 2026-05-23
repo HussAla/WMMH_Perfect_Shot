@@ -57,7 +57,6 @@ class QGame(QWidget):
         def _on_length_changed(v):
             self.__trajectory_handler.set_max_cue_frames(int(v))
             self.__trajectory_handler.refresh()
-            self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
 
         self.__main_layout = QVBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
@@ -91,7 +90,7 @@ class QGame(QWidget):
         self.__cue.power_widget = self.power_widget
         self.__cue.root = self.__quick_widget.root_object()
 
-        self.__trajectory_handler = QTrajectory(self)
+        self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
 
         # GAME OVERLAY
@@ -105,13 +104,14 @@ class QGame(QWidget):
         self.__central_widget.raise_()
         self.__last_widget_test.raise_()
         self.__hud.raise_()
-        self.__trajectory_handler.raise_()
+        # self.__trajectory_handler.lower()
 
         # connecting slots
         self.spin_ball.onCursorPositionChanged.connect(
             self.__cue.set_spin_position
         )
         self.__cue.onSpinChanged.connect(lambda _ : self.__trajectory_handler.refresh())
+        self.__hud.assist_widget.onLengthChanged.connect(_on_length_changed)
 
     def _create_game_hierarchy(self):
 

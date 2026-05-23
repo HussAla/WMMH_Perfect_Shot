@@ -28,7 +28,7 @@ class SettingsManager:
         self._ball_restitution: float = 95.0
         self._wall_restitution: float = 85.0
         self._max_shot_power: float = 5.0
-        self._prediction_length: float = 100.0
+        self._prediction_length: float = 1.0
         self._config: ConfigParser = ConfigParser()
         self.load_all()
 
@@ -195,7 +195,7 @@ class SettingsManager:
             "Settings", "max_shot_power", fallback=5.0
         )
         self._prediction_length = self._config.getfloat(
-            "Settings", "prediction_length", fallback=100.0
+            "Settings", "prediction_length", fallback=1.0
         )
         self._master_volume = self._config.getfloat(
             "Settings", "master_volume", fallback=1.0

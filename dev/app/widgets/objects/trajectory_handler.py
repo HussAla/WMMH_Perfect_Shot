@@ -40,7 +40,7 @@ class QTrajectory(QAbsolutePositionWidget):
         self.set_attribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.set_attribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.relative_size = QSizeF(1.0, 1.0)
-        self._max_cue_frames : int = 15
+        self._max_cue_frames : int = 1
 
     @property
     def game(self) -> "Game | None":
@@ -54,7 +54,7 @@ class QTrajectory(QAbsolutePositionWidget):
 
     @Slot(int)
     def set_max_cue_frames(self, n : int) -> None: # accessible via UI to make path longer/shorter
-        self._max_cue_frames = max(2, n)
+        self._max_cue_frames = max(1, n)
 
     @property
     def is_visible(self) -> bool:
@@ -141,7 +141,7 @@ class QTrajectory(QAbsolutePositionWidget):
 
 
     def refresh(self) -> None:
-        if self.__game is not None:
+        if self.__game is not None and self._max_cue_frames > 0:
             self.__predicted = self.__game.get_predicted_trajectories(self._max_cue_frames)
         else:
             self.__predicted = {}
