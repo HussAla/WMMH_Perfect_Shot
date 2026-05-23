@@ -28,8 +28,6 @@ class QQuitButton(QAbsolutePositionWidget):
         self.relative_position = QPointF(0, 1)
         self.absolute_size = QSize(200, 100)
 
-        self.__tuner = QAbsolutePositionTuner(self)
-
         self.__main_layout = QHBoxLayout(self)
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
 

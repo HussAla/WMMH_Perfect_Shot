@@ -238,7 +238,8 @@ class QBallHandler(QObject):
 
     def reset_positions(self):
         for key, ball in self.__balls.items():
-            ball.position = BALL_START_POSITIONS[key]  # pyright: ignore
+            pos = BALL_START_POSITIONS[key]  # pyright: ignore
+            ball.ball_object.position = array([pos.x(), pos.z()])
 
 
 class QBallGrabber(QObject):

@@ -21,6 +21,7 @@ class SettingsManager:
         self._sfx_volume : float =  0.8
 
         self._show_trajectory: bool = True
+        self._camera_orientation_movement: bool = True
         self._show_fouls: bool = True
         self._show_fps: bool = False
         self._mouse_sensitivity: float = 1.0
@@ -59,6 +60,11 @@ class SettingsManager:
     def set_show_trajectory(self, boolean: bool) -> None:
         self._show_trajectory = boolean
         self.save("show_trajectory", self._show_trajectory)
+
+    @Slot(bool)
+    def set_camera_orientation_movement(self, boolean: bool) -> None:
+        self._camera_orientation_movement = boolean
+        self.save("camera_orientation_movement", self._camera_orientation_movement)
 
     @Slot(bool)
     def set_show_fouls(self, boolean: bool) -> None:
@@ -167,6 +173,9 @@ class SettingsManager:
         )
         self._show_trajectory = self._config.getboolean(
             "Settings", "show_trajectory", fallback=True
+        )
+        self._camera_orientation_movement = self._config.getboolean(
+            "Settings", "camera_orientation_movement", fallback=True
         )
         self._show_fouls = self._config.getboolean(
             "Settings", "show_fouls", fallback=True

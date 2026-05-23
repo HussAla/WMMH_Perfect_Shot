@@ -50,7 +50,7 @@ class QCue(QObject):
 
         self.on2dRotationChanged.connect(self.__cue.set_orientation)
         initial_angle_deg = float(degrees(self.__angle)) * -1  # -180
-        self.rotation = QVector3D(0, initial_angle_deg, 15)
+        self.rotation = QVector3D(0, initial_angle_deg, self.TILT)
 
     @property
     def cue_object(self) -> Cue:

@@ -6,7 +6,8 @@
 # it is therefore normal your intelisense flag it as error
 from typing import TYPE_CHECKING, override
 
-from engine.managers.save_manager import SaveManager
+from engine.managers.save_manager import GameStats, SaveManager
+from PySide6.QtCore import QTimer, Signal, Slot
 from PySide6.QtWidgets import QVBoxLayout
 from widgets.components.input_label import QInputLabel
 from widgets.components.load_page.scrolling_frame import QScrollingFrame
@@ -19,6 +20,8 @@ if TYPE_CHECKING:
 
 
 class QLoadGamePage(QPage):
+    # gets fired once a user wants to load a game.
+    onLoadRequest: Signal = Signal(GameStats)
     return_id = "main_page"
     page_id = "load_game_page"
 
@@ -38,6 +41,7 @@ class QLoadGamePage(QPage):
         # adding the scrolling frame
 
         self.__scrolling_frame = QScrollingFrame(self, self.__save_manager)
+        self.__scrolling_frame.onLoadRequest.connect(self.onLoadRequest.emit)
 
         # adding the return component
         self.__return_comp = QReturnBtn(self, self._parent)
@@ -47,6 +51,25 @@ class QLoadGamePage(QPage):
         self.__main_layout.add_widget(self.__page_title)
         self.__main_layout.add_widget(self.__scrolling_frame, 1)
         self.__main_layout.add_widget(self.__return_comp)
+
+        # connecting
+        self.onLoadRequest.connect(self.load_game)
+
+    @Slot(GameStats)
+    def load_game(self, game_stats: GameStats):
+        self.go_to_page_from_id("loading_page")
+
+        self.get_page_from_id("game_page").init_game(
+            game_stats.player_1_stats.profile,
+            game_stats.player_2_stats.profile,
+            game_stats,
+        )
+
+        QTimer.single_shot(1000, self.get_page_from_id("player_name_page").change_page)
+
+    def refresh_games(self):
+        self.__save_manager.load_games()
+        self.__scrolling_frame.refresh_games()
 
     @override
     def _handle_widgets(self):

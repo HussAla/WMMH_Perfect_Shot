@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
-from PySide6.QtCore import QDateTime
+from PySide6.QtCore import QDateTime, Slot
 from shibokensupport import feature  # type: ignore[import-not-found]
 
 feature.set_selection(feature.snake_case | feature.true_property)
@@ -98,6 +98,7 @@ class Game:
         self._elapsed_turn_time: float = (
             0.0  # time elapsed since start of turn, in seconds
         )
+        self.__start_time: int | None = None
         self._is_paused: bool = False
         self._profiles_manager: ProfileManager = profile_manager
         self._save_manager: SaveManager = save_manager
@@ -113,6 +114,10 @@ class Game:
         self._sound_manager.play_sound("Background_Music")
         if hasattr(self._qgame, "trajectory"):
             self._qgame.trajectory.game = self
+
+    @Slot()
+    def set_start_time(self, start_time: int):
+        self.__start_time = start_time
 
     @property
     def players(self):
@@ -343,22 +348,21 @@ class Game:
         return [c.to_dict() for c in self._all_collisions]
 
     def to_dict(self) -> dict:
+        # if the game is finished we simply do not save it.
         game_dict = {
             "players": [p.to_dict() for p in self.players],
             "table": self.table.to_dict(),
             "current_turn": self.current_turn,
             "all_collisions": self.get_heatmap_data(),
-            "is_finished": self.is_finished,  # if finished, do we still save or remove from saved?
-            "time_of_save": QDateTime.current_date_time().to_string(
-                "dd-MM-yyyy HH:mm:ss"
-            ),
+            "time_of_save": QDateTime.current_secs_since_epoch(),
             "elapsed_game_time": self.elapsed_game_time,
             "is_simulating": self._is_simulating,
             "is_paused": self._is_paused,
             "elapsed_turn_time": self._elapsed_turn_time,
-            "turn_time_limit": self._turn_time_limit,
+            "start_time": self.__start_time,
             "bet": self._bet,
             "cue": self._cue.to_dict(),
+            "is_finished": self._is_finished,
         }
         return game_dict
 
@@ -371,7 +375,7 @@ class Game:
         new_game._all_collisions = [
             Collision.from_dict(c) for c in data["all_collisions"]
         ]
-        new_game._is_finished = data["is_finished"]
+        new_game._is_finished = data.get("is_finished", False)
         elapsed_game_time = data["elapsed_game_time"]
         if isinstance(elapsed_game_time, float) and not elapsed_game_time.is_integer():
             elapsed_game_time = round(elapsed_game_time * 1000)

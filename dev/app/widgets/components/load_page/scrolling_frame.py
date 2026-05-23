@@ -1,7 +1,7 @@
 from typing import cast, override
 
 from engine.managers.save_manager import GameStats, SaveManager
-from PySide6.QtCore import QMargins, QSize, Signal
+from PySide6.QtCore import QDateTime, QLocale, QMargins, QSize, Signal
 from PySide6.QtGui import QFont, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -48,10 +48,17 @@ class QScrollingFrame(QScrollArea):
         self.__main_layout.contents_margins = QMargins(0, 0, 0, 0)  # pyright: ignore
         self.set_widget(self.__content)
 
-        games = self.__save_manager.games[:5]
         # TODO: sort profiles by the most recent
 
-        self.load_games(games)
+        self.load_games(self.get_games())
+
+    def get_games(self):
+        games = self.__save_manager.games[:5]
+        games.sort(key=lambda e: e.time_of_save)
+        return games
+
+    def refresh_games(self):
+        self.load_games(self.get_games())
 
     def clear_games(self):
         for sample in self.__samples:
@@ -109,7 +116,11 @@ class QSampleWidget(QWidget):
 
         self.__date = QLabel(self)
         self.__date.set_property("class", "date")
-        self.__date.text = "26/05/02 - 25 min"  # TODO: make it dynamic
+
+        # getting the time in french canadian
+        locale = QLocale(QLocale.Language.French, QLocale.Country.Canada)
+        dt = QDateTime.from_secs_since_epoch(self.__game_stats.start_time)
+        self.__date.text = locale.to_string(dt, "dddd d MMMM yyyy, HH:mm")
 
         # load button
 

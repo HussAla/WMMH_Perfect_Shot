@@ -125,6 +125,9 @@ class QGame(QWidget):
         self.__last_widget_test.set_attribute(
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
+        self.__last_widget_test.set_attribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )
 
         self.__power_widget = self.__central_widget.power_widget
         self.__cue.power_widget = self.power_widget
@@ -132,6 +135,7 @@ class QGame(QWidget):
 
         self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
         self.__cue.onRotationChanged.connect(self.__update_trajectory_orientation)
+        self.__camera.onRotationChanged.connect(self.__refresh_trajectory)
         self.__heatmap_overlay = QTableHeatmapOverlay(self)
 
         # GAME OVERLAY
@@ -183,6 +187,7 @@ class QGame(QWidget):
         self.__power_widget.raise_()
         self.__central_widget.spin_container.raise_()
         self.__hud.raise_()
+        self.__quit.raise_()
 
     def close_ui(self) -> QParallelAnimationGroup:
         return self.__animate_ui(
@@ -251,6 +256,9 @@ class QGame(QWidget):
 
     def __update_trajectory_orientation(self, rotation: QVector3D):
         self.__trajectory_handler.set_orientation(rotation.y())
+
+    def __refresh_trajectory(self, _: QVector3D):
+        self.__trajectory_handler.set_orientation(self.__cue.rotation.y())
 
     @property
     def sound_manager(self):

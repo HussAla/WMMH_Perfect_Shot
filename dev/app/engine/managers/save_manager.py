@@ -77,7 +77,7 @@ class GameStats:
         player_1_stats: PlayerStats,
         player_2_stats: PlayerStats,
         start_time: int | None = None,
-        time_of_save: str | None = None,
+        time_of_save: int | None = None,
         elapsed_game_time: int = 0,
     ) -> None:
         from __feature__ import snake_case, true_property  # pyright: ignore
@@ -86,9 +86,7 @@ class GameStats:
         self.__start_time = start_time or QDateTime.current_secs_since_epoch()
         self.__player_1_stats = player_1_stats
         self.__player_2_stats = player_2_stats
-        self.__time_of_save = time_of_save or QDateTime.current_date_time().to_string(
-            "dd-MM-yyyy HH:mm:ss"
-        )
+        self.__time_of_save = time_of_save or QDateTime.current_secs_since_epoch()
         self.__elapsed_game_time = elapsed_game_time
 
     @property
@@ -104,8 +102,12 @@ class GameStats:
         return self.__player_2_stats
 
     @property
-    def time_of_save(self) -> str:
+    def time_of_save(self) -> int:
         return self.__time_of_save
+
+    @property
+    def start_time(self) -> int:
+        return self.__start_time
 
     @property
     def elapsed_game_time(self) -> int:
@@ -145,6 +147,7 @@ class GameStats:
             player_2,
             time_of_save=data.get("time_of_save"),
             elapsed_game_time=int(data.get("elapsed_game_time", 0)),
+            start_time=data.get("start_time"),
         )
 
     @classmethod

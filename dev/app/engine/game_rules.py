@@ -390,7 +390,6 @@ class RuleSet:
         self.__timer.stop_count()
         self.toggle_controls(False)
         self.toggle_ball_hand(False)
-        self.end_game(self.current_player)
 
     def on_game_started(self):
         # fires each times the game starts

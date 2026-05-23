@@ -3,14 +3,14 @@
 
 # paths are relative to main.py
 # it is therefore normal your intelisense flag it as error
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 # game physics imports
 import numpy as np
 from engine.game import Game
-from engine.game_rules import RuleSet
+from engine.game_rules import GameState, RuleSet
 from engine.managers.profile_manager import Profile, ProfileManager
-from engine.managers.save_manager import SaveManager
+from engine.managers.save_manager import GameStats, SaveManager
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
 
@@ -18,12 +18,16 @@ from engine.managers.sound_manager import SoundManager
 from engine.pool_table import Table
 from network.server import QBridge
 from objects.ipad_controller import QIPadController
-from PySide6.QtCore import QElapsedTimer, QMargins, QTimer, Signal, Slot
+from PySide6.QtCore import QDateTime, QElapsedTimer, QMargins, QTimer, Signal, Slot
+from PySide6.QtGui import QQuaternion, QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QVBoxLayout
 from widgets.components.end_game.end_game_widget import QEndGameWidget
+from widgets.objects.ball import QBall
+from widgets.objects.cue import QCue
 from widgets.objects.game_overlay import QGame
 from widgets.pages.abstract_page import QPage
+from widgets.pages.load_page import QLoadGamePage
 
 if TYPE_CHECKING:
     from main import QPageHandler
@@ -136,8 +140,19 @@ class QGamePage(QPage):
         self._game.take_shot(white_ball, power, angle, cue.hit_offset)
 
     def __clear_game(self):
-        # TODO: implement a function that clears the objects to the point it will be ready to restart
-        pass
+        # this function depends on rule set profiles, it must therefore be called after their instantiations
+        self.__game_overlay.balls_handler.reset_positions()  # pyright: ignore
+        self.__game_overlay.cue.rotation = QVector3D(
+            0, 180, QCue.TILT
+        )  # reset the cue angle
+        self.__game_overlay.cue.update_position()  # pyright: ignore
+
+        # changing the profile container
+        self.__rule_set.update_profile_widget_balls(self.__rule_set.player1)
+        self.__rule_set.update_profile_widget_balls(self.__rule_set.player2)
+
+        # now for the timer
+        self.__game_overlay.profile_container.timer.end_count()
 
     @property
     def sound_manager(self) -> SoundManager:
@@ -155,10 +170,14 @@ class QGamePage(QPage):
     def save_manager(self) -> SaveManager:
         return self.__save_manager
 
-    def init_game(self, player_1: Profile, player_2: Profile):
+    def init_game(
+        self,
+        player_1: Profile,
+        player_2: Profile,
+        game_stats: "GameStats | None" = None,
+    ):
         # happens during the loading screen
         # called each time a new game starts
-        self.__clear_game()
 
         # add the current players into the profile manager
         self.__profile_manager.player_1 = player_1
@@ -166,7 +185,15 @@ class QGamePage(QPage):
         self.__rule_set.player1 = player_1
         self.__rule_set.player2 = player_2
 
-        # TODO: verify if the name is already taken
+        # after setting the players, we can safely call clear_game method
+        self.__clear_game()
+
+        # verify if we need to load a game instead
+        if game_stats:
+            self.load_game(game_stats)
+        else:
+            # it is a new game, we must set the start time
+            self._game.set_start_time(QDateTime.current_secs_since_epoch())
 
         self.__profile_manager.add_profile(player_1)
         self.__profile_manager.add_profile(player_2)
@@ -188,18 +215,23 @@ class QGamePage(QPage):
         self.__end_game_widget.clear_heatmap()
         self.__end_game_widget.close_ui()
 
-    def post_init(self):
+    def post_init(self, start_rules: bool = True):
         # happens after the loading screen finishes
         # used for visual effects mostly
 
         # we call the game rules
 
         self.__game_overlay.ux_manager.open_ui()
-        self.__rule_set.on_game_started()
+        if start_rules:
+            self.__rule_set.on_game_started()
+
+    @Slot()
+    def __show_loaded_game(self):
+        self.go_to_page_from_id(self.page_id)
+        self.post_init(False)
 
     @Slot()
     def save_and_quit(self):
-        print("a")
 
         # first change pages
         self.go_to_page_from_id("main_page")
@@ -207,16 +239,14 @@ class QGamePage(QPage):
         self.__game_overlay.balls_handler.reset_positions()  # pyright: ignore
 
         # write it
-        name = f"{self.__rule_set.player1.name.upper()} VS\n{self.__rule_set.player2.name.upper()}"
-        self.__save_manager.save_game(name, self._game)
+        if self.__rule_set.current_state != GameState.GAME_OVER:
+            name = f"{self.__rule_set.player1.name.upper()} VS\n{self.__rule_set.player2.name.upper()}"
+            self.__save_manager.save_game(name, self._game, overwrite=True)
+            self.__save_manager.save_games()
 
-    @property
-    def quick_widget(self) -> QQuickWidget | None:
-        return self.__game_overlay.quick_widget
-
-    @override
-    def _handle_widgets(self):
-        pass
+        # update the load game page (refresh it)
+        load_page = cast("QLoadGamePage", self.get_page_from_id("load_game_page"))
+        load_page.refresh_games()
 
     def update_physics(self):
         self.__fps += 1
@@ -229,8 +259,66 @@ class QGamePage(QPage):
 
             self.onFPSChanged.emit(self.__current_fps)
 
-        self.__game_overlay.camera.look_at_white_ball()
+        self.__game_overlay.camera.look_at_white_ball()  # pyright: ignore
         self._game.update(self.FRAME_DT_SECONDS)
+
+    def load_game(self, game_stats: GameStats):
+        # loads an ongoing game
+
+        loaded_game = self.__save_manager.get_game(game_stats.name)
+        loaded_table = loaded_game.table
+
+        self.__table._width = loaded_table._width
+        self.__table._height = loaded_table._height
+        self.__table._pockets = loaded_table._pockets
+        self.__table._wall_segments = loaded_table._wall_segments
+        self.__table._elapsed_ms = loaded_table._elapsed_ms
+
+        balls: list[QBall] = self.__game_overlay.balls_handler.get_all_balls()
+        saved_balls = loaded_table.balls
+        for qball, saved_ball in zip(balls, saved_balls):
+            live_ball = qball.ball_object
+            live_ball._is_pocketed = False
+            live_ball.position = np.array(saved_ball.position)
+            live_ball.velocity = np.array(saved_ball.velocity)
+            live_ball.angular_velocity = np.array(saved_ball.angular_velocity)
+            live_ball.spin = saved_ball.spin
+            live_ball.is_draggable = saved_ball.is_draggable
+            live_ball.is_moving = saved_ball.is_moving
+            live_ball.orientation = QQuaternion(saved_ball.orientation)
+            live_ball.is_pocketed = saved_ball.is_pocketed
+            qball.visible = True  # pyright: ignore
+
+        self._game._players = self.__profile_manager.profiles
+        self._game._current_turn = loaded_game.current_turn
+        self._game._elapsed_game_time = loaded_game.elapsed_game_time
+        self._game._elapsed_turn_time = loaded_game._elapsed_turn_time
+        self._game._turn_time_limit = loaded_game._turn_time_limit
+        self._game._is_paused = loaded_game._is_paused
+        self._game._is_simulating = loaded_game._is_simulating
+        self._game._is_finished = loaded_game.is_finished
+        self._game._all_collisions = loaded_game._all_collisions
+        self._game._bet = loaded_game._bet
+
+        cue = self.__game_overlay.cue.cue_object
+        cue.power = loaded_game.cue.power
+        cue.orientation = np.array(loaded_game.cue.orientation)
+        cue.hit_offset = np.array(loaded_game.cue.hit_offset)
+
+        current_player = (
+            self.__rule_set.player1
+            if loaded_game.current_turn % 2 == 0
+            else self.__rule_set.player2
+        )
+        self.__rule_set._RuleSet__current_turn = current_player
+        self.__rule_set._RuleSet__current_state = (
+            GameState.WAITING_FOR_BREAK
+            if loaded_game.current_turn == 0
+            else GameState.OPEN_POOL
+        )
+        self.__rule_set.process_turn(current_player)
+        self.__game_overlay.cue.update_position()
+        self.__game_overlay.cue.reset_aim()
 
     @property
     def fps(self) -> int:
@@ -239,3 +327,11 @@ class QGamePage(QPage):
     @property
     def end_game_widget(self) -> QEndGameWidget:
         return self.__end_game_widget
+
+    @property
+    def quick_widget(self) -> QQuickWidget | None:
+        return self.__game_overlay.quick_widget
+
+    @override
+    def _handle_widgets(self):
+        pass

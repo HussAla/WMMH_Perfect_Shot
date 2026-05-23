@@ -329,6 +329,9 @@ class QAssistWidget(QHudWidget):
         self.__trajectory_switch = QSwitchWidget(
             self._content_widget, "Afficher trajectoire"
         )
+        self.__camera_orientation_switch = QSwitchWidget(
+            self._content_widget, "Mouvement caméra"
+        )
         self.__fouls_switch = QSwitchWidget(self._content_widget, "Afficher fautes")
         self.__fps_switch = QSwitchWidget(self._content_widget, "Afficher IPS")
         self.__prediction_length_slider = QCustomSliderWidget(
@@ -336,16 +339,23 @@ class QAssistWidget(QHudWidget):
         )
 
         self.__main_layout.add_widget(self.__trajectory_switch)
+        self.__main_layout.add_widget(self.__camera_orientation_switch)
         self.__main_layout.add_widget(self.__fouls_switch)
         self.__main_layout.add_widget(self.__fps_switch)
         self.__main_layout.add_widget(self.__prediction_length_slider)
 
     def bind_settings(self, settings_manager: SettingsManager, game_overlay: "QGame"):
         self.__trajectory_switch.switch.checked = settings_manager._show_trajectory
+        self.__camera_orientation_switch.switch.checked = (
+            settings_manager._camera_orientation_movement
+        )
         self.__fouls_switch.switch.checked = settings_manager._show_fouls
         self.__fps_switch.switch.checked = settings_manager._show_fps
         self.__prediction_length_slider.value = settings_manager._prediction_length
         game_overlay.trajectory.is_visible = settings_manager._show_trajectory
+        game_overlay.camera.set_orientation_movement_enabled(
+            settings_manager._camera_orientation_movement
+        )
         game_overlay.fps_widget.set_enabled(settings_manager._show_fps)
 
         self.__trajectory_switch.onValueChanged.connect(
@@ -353,6 +363,12 @@ class QAssistWidget(QHudWidget):
         )
         self.__trajectory_switch.onValueChanged.connect(
             lambda enabled: setattr(game_overlay.trajectory, "is_visible", enabled)
+        )
+        self.__camera_orientation_switch.onValueChanged.connect(
+            settings_manager.set_camera_orientation_movement
+        )
+        self.__camera_orientation_switch.onValueChanged.connect(
+            game_overlay.camera.set_orientation_movement_enabled
         )
         self.__fouls_switch.onValueChanged.connect(settings_manager.set_show_fouls)
         self.__fps_switch.onValueChanged.connect(settings_manager.set_show_fps)
