@@ -41,6 +41,7 @@ Certaines parties du projet ont été réalisées ou assistées avec des outils 
 - L'IA a également servi à produire un cours accéléré _(crash course)_ sur QML afin de faciliter l'intégration de cette technologie dans le projet.
 - Le fichier [`PoolTable.qml`](dev/app/qt-quick/PoolTable.qml) a été généré avec `pyside6-balsamui`.
 - Le fichier Blender exporté en GLB est situé dans le dossier [`dev/app/qt-quick`](dev/app/qt-quick), plus précisément ici : [`dev/app/qt-quick/pool_table.glb`](dev/app/qt-quick/pool_table.glb).
+- L'IA a eu l'idée d'utiliser `__slots__` dans les classes `PhysicsBall` et `SimBall` dans le fichier [`physics_objects.py`](dev/app/engine/physics_objects.py) pour alléger la charge en mémoire et a assisté à son ajout dans le code.
 
 ## Logiciels utilisés
 
