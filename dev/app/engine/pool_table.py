@@ -11,7 +11,7 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 from engine.collisions import Collision
 from engine.managers.settings_manager import SettingsManager
 from engine.managers.sound_manager import SoundManager
-from engine.physics_objects import Ball, Cue
+from engine.physics_objects import Ball, Cue,SimBall
 
 
 class Pocket:
@@ -153,14 +153,14 @@ class Table:
     ) -> None:  # 2:1 ratio of width:height
         self._width: float = width
         self._height: float = height
-        self._balls: list[Ball] = []
+        self._balls: list[Ball] | list[SimBall] = []
         self._pockets: list[Pocket] = []
         self._wall_segments: list[WallSegment] = []
         self._elapsed_ms: int = 0
         self._sound_manager: SoundManager = sound_manager
 
     @property
-    def balls(self) -> list[Ball]:
+    def balls(self) -> list[Ball] | list[SimBall]:
         return self._balls
 
     @balls.setter
