@@ -184,3 +184,6 @@ Desktop.ini
 # nvim
 lazy.nvim/
 lazy-lock.json
+
+# game_settings.ini
+*.ini
