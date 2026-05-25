@@ -106,7 +106,7 @@ class QHud(QAbsolutePositionWidget):
         self.__audio_btn.link(self.__audio_widget)
 
     @property
-    def assist_widget(self) -> QAssistWidget:
+    def assist_widget(self) -> 'QAssistWidget':
         return self.__assistance_widget
 
     @Slot("QIconBtn")

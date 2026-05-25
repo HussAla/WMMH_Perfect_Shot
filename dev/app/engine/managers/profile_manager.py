@@ -51,7 +51,7 @@ class Profile:
         return self._assigned_balls
     
     @assigned_balls.setter
-    def assigned_balls(self, ball_group : list[QBall]) -> None:
+    def assigned_balls(self, ball_group : list['QBall']) -> None:
         self._assigned_balls = ball_group
 
     def increment_games_won(self) -> None:
