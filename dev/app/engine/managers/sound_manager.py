@@ -1,4 +1,5 @@
 import os
+import time
 
 from engine.data.sfx_paths import SFX
 from engine.managers.settings_manager import SettingsManager
@@ -11,10 +12,17 @@ assert "snake_case" in feature.info() and "true_property" in feature.info()
 
 
 class SoundManager(QObject):
+    SFX_COOLDOWNS_SECONDS: dict[str, float] = {
+        "Ball_Ball": 0.035,
+        "Ball_Wall": 0.025,
+        "Ball_Cushion": 0.025,
+    }
+
     def __init__(self, settings_manager: SettingsManager):
         super().__init__()
         self._sfx: dict[str, QSoundEffect] = {}
         self._base_volumes: dict[str, float] = {}
+        self._last_played_at: dict[str, float] = {}
         self._music_player: QMediaPlayer | None = None
         self._music_output: QAudioOutput | None = None
         self._music_base_volume: float = 1.0
@@ -63,9 +71,21 @@ class SoundManager(QObject):
                 self._music_player.play()
             return
 
+        if self._is_sfx_on_cooldown(sound_key):
+            return
+
         sfx = self._sfx.get(sound_key)
         if sfx and sfx.status == QSoundEffect.Status.Ready:
+            self._last_played_at[sound_key] = time.monotonic()
             sfx.play()
+
+    def _is_sfx_on_cooldown(self, sound_key: str) -> bool:
+        cooldown = self.SFX_COOLDOWNS_SECONDS.get(sound_key)
+        if cooldown is None:
+            return False
+
+        last_played_at = self._last_played_at.get(sound_key, 0.0)
+        return time.monotonic() - last_played_at < cooldown
 
     def update_all_volumes(self):
         master_factor = (

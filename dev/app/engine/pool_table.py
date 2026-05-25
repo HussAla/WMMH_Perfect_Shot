@@ -47,6 +47,10 @@ class WallSegment:
         self._segment_vector_unit = self._segment_vector / self._segment_length
         perp_vector = np.array([-self._segment_vector[1], self._segment_vector[0]])
         self._normal = perp_vector / np.linalg.norm(perp_vector)
+        self._min_x = min(float(p1[0]), float(p2[0]))
+        self._max_x = max(float(p1[0]), float(p2[0]))
+        self._min_y = min(float(p1[1]), float(p2[1]))
+        self._max_y = max(float(p1[1]), float(p2[1]))
 
     @property
     def p1(self) -> np.ndarray:
@@ -73,9 +77,24 @@ class WallSegment:
             self._segment_vector_unit, point_vector_scaled
         )  # projection of point on segment, which point on the segment the ball is aligned with
         # (t=0, at p1 / t=0.5, at middle of segment (halfway between p1 and p2) / t=1, at p2)
-        t = np.clip(t, 0, 1)
+        t = max(0.0, min(float(t), 1.0))
         closest_point = self._p1 + t * self._segment_vector
         return closest_point, t
+
+    def can_intersect_swept_ball(self, position: np.ndarray, velocity: np.ndarray, dt: float) -> bool:
+        end_position = position + velocity * dt
+        radius = Ball.BALL_RADIUS
+        sweep_min_x = min(float(position[0]), float(end_position[0])) - radius
+        sweep_max_x = max(float(position[0]), float(end_position[0])) + radius
+        sweep_min_y = min(float(position[1]), float(end_position[1])) - radius
+        sweep_max_y = max(float(position[1]), float(end_position[1])) + radius
+
+        return not (
+            sweep_max_x < self._min_x
+            or sweep_min_x > self._max_x
+            or sweep_max_y < self._min_y
+            or sweep_min_y > self._max_y
+        )
 
     def normal_at(self, point: np.ndarray) -> np.ndarray:
         closest_point, t = self.closest_point(point)
@@ -106,6 +125,7 @@ class WallSegment:
 
 class Table(QObject):
     TOI_EPSILON: Final[float] = 1e-5
+    MIN_COLLISION_STEP: Final[float] = 2e-3
     onBallPocketed: Signal = Signal(Ball)
     onBallStopped: Signal = Signal()
     onCollision: Signal = Signal(Collision)
@@ -355,6 +375,10 @@ class Table(QObject):
                 if ball.is_pocketed or not ball.is_moving:
                     continue
                 for wall in self._wall_segments:
+                    if not wall.can_intersect_swept_ball(
+                        ball.position, ball.velocity, remaining_time
+                    ):
+                        continue
                     toi = Collision.find_toi_ball_wall(ball, wall)
                     if not 0 <= toi <= remaining_time:
                         continue
@@ -402,12 +426,15 @@ class Table(QObject):
             for collision in target_collisions:
                 collision._time_of_collision = self._elapsed_ms + int(step_dt * 1000)
                 collision.handle_collision()
+                all_new_collisions.append(collision)
                 self.onCollision.emit(collision)
 
             # if step_dt = 0, forces time to advance by small amount to avoid freezing / crash
-            safe_dt = max(step_dt, 1e-5) if target_collisions else step_dt
+            safe_dt = max(step_dt, self.MIN_COLLISION_STEP) if target_collisions else step_dt
             remaining_time -= safe_dt
             self._elapsed_ms += int(safe_dt * 1000)
+
+        return all_new_collisions
 
     def all_balls_stopped(self) -> bool:
         return all(not b.is_moving for b in self._balls if not b.is_pocketed)
