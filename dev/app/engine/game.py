@@ -525,6 +525,7 @@ class Game:
             "players": [p.to_dict() for p in self.players],
             "table": self.table.to_dict(),
             "current_turn": self.current_turn,
+            "all_collisions": self.get_heatmap_data(),
             "time_of_save": QDateTime.current_secs_since_epoch(),
             "elapsed_game_time": self.elapsed_game_time,
             "is_simulating": self._is_simulating,

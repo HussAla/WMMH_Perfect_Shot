@@ -40,6 +40,10 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
         if self.visible:
             self.__update_pixmap()
 
+    def set_collision_data(self, collisions: list[dict]) -> None:
+        self.__raw_data = list(collisions)
+        self.__update_pixmap()
+
     def clear_data(self) -> None:
         self.__raw_data.clear()
         self.__pixmap = None

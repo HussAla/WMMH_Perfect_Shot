@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, cast, override
 
 from PySide6.QtCore import (
+    QDateTime,
     QEvent,
     QMargins,
     QMarginsF,
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from engine.managers.profile_manager import ProfileManager
+from engine.managers.profile_manager import Profile, ProfileManager
 from widgets.components.absolute_position import (
     QAbsolutePositionTuner,
     QAbsolutePositionWidget,
@@ -188,17 +189,11 @@ class QInputLabel(QWidget):
         self.__input.refresh_font()
 
     def _suggest_profile_names(self, profile_pattern: str) -> list[str]:
-        profile_manager = ProfileManager()
-        profiles = profile_manager.profiles
-        if profile_pattern:
-            pattern = profile_pattern.lower()
-            profiles = [p for p in profiles if p.name.lower().startswith(pattern)]
-        return [p.name for p in profiles[-3:]][::-1]
+        return [profile.name for profile in self.__recent_profiles()]
 
     def _update_suggestions(self):
-        profile_manager = ProfileManager()
         names = self._suggest_profile_names(self.profile_name)
-        profiles_by_name = {p.name: p for p in profile_manager.profiles}
+        profiles_by_name = {p.name: p for p in self.__recent_profiles()}
         self.__dropdown.set_samples(
             [
                 (name, f"{profiles_by_name[name].money}$")
@@ -206,3 +201,24 @@ class QInputLabel(QWidget):
                 if name in profiles_by_name
             ]
         )
+
+    def __recent_profiles(self) -> list[Profile]:
+        profile_manager = ProfileManager()
+        indexed_profiles = list(enumerate(profile_manager.profiles))
+        indexed_profiles.sort(
+            key=lambda item: (
+                self.__profile_creation_timestamp(item[1]),
+                item[0],
+            ),
+            reverse=True,
+        )
+        return [profile for _, profile in indexed_profiles[:3]]
+
+    def __profile_creation_timestamp(self, profile: Profile) -> int:
+        creation_time = QDateTime.from_string(
+            profile.creation_time, "dd-MM-yyyy HH:mm:ss"
+        )
+        if creation_time.is_valid():
+            return creation_time.to_secs_since_epoch()
+
+        return 0

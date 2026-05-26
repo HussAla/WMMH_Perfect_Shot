@@ -63,6 +63,10 @@ class Profile:
         return self._money
 
     @property
+    def creation_time(self) -> str:
+        return self._creation_time
+
+    @property
     def games_played(self):
         return self._games_played
 

@@ -385,6 +385,9 @@ class QEndGameWidget(QAbsolutePositionWidget):
     def clear_heatmap(self) -> None:
         self.__heat_map.clear_data()
 
+    def set_heatmap_data(self, collisions: list[dict]) -> None:
+        self.__heat_map.set_collision_data(collisions)
+
     @Slot(object)
     def add_collision(self, collision: object) -> None:
         self.__heat_map.add_collision(collision)

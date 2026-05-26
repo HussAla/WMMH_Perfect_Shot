@@ -188,6 +188,11 @@ class QGamePage(QPage):
 
         # after setting the players, we can safely call clear_game method
         self.__clear_game()
+        self.__game_overlay.heatmap_overlay.hide_heatmap()
+        self.__game_overlay.heatmap_overlay.clear_data()
+        self.__end_game_widget.hide_heatmap()
+        self.__end_game_widget.clear_heatmap()
+        self.__end_game_widget.close_ui()
 
         # verify if we need to load a game instead
         if game_stats:
@@ -210,11 +215,6 @@ class QGamePage(QPage):
         # updating the bet ui
         self.__profile_container.set_bet(self.get_page_from_id("player_name_page").bet)
         self.__sound_manager.play_sound("Bet_Placed")
-        self.__game_overlay.heatmap_overlay.hide_heatmap()
-        self.__game_overlay.heatmap_overlay.clear_data()
-        self.__end_game_widget.hide_heatmap()
-        self.__end_game_widget.clear_heatmap()
-        self.__end_game_widget.close_ui()
 
     def post_init(self, start_rules: bool = True):
         # happens after the loading screen finishes
@@ -308,6 +308,7 @@ class QGamePage(QPage):
         self._game._is_simulating = loaded_game._is_simulating
         self._game._is_finished = loaded_game.is_finished
         self._game._all_collisions = loaded_game._all_collisions
+        self.__end_game_widget.set_heatmap_data(self._game.get_heatmap_data())
         self._game._bet = loaded_game._bet
 
         cue = self.__game_overlay.cue.cue_object
