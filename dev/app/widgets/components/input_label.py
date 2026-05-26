@@ -161,6 +161,8 @@ class QInputLabel(QWidget):
         self.__dropdown.absolute_size = QSize(
             self.__input.width, int(player_page.height * 0.4)
         )
+        self.__dropdown.refresh_click_mask()
+        self.__dropdown.raise_()
 
     @override
     def resize_event(self, event: QResizeEvent):

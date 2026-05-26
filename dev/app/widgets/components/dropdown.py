@@ -359,6 +359,7 @@ class QCustomDropdown(QAbsolutePositionWidget):
         self.__main_layout.add_widget(self.__dropdown_content, 3)
 
         self.__dropdown_btn.onClicked.connect(self.toggle_content)
+        QTimer.single_shot(0, self.refresh_click_mask)
 
     def toggle_content(self):
         self.__is_content_open = not self.__is_content_open
@@ -380,6 +381,9 @@ class QCustomDropdown(QAbsolutePositionWidget):
             return
 
         self.set_mask(QRegion(QRect(0, 0, self.width, self.__dropdown_btn.height)))
+
+    def refresh_click_mask(self):
+        self.__update_click_mask()
 
     @override
     def resize_event(self, event: QResizeEvent):
