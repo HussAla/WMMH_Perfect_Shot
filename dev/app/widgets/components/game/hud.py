@@ -335,7 +335,14 @@ class QAssistWidget(QHudWidget):
         self.__fouls_switch = QSwitchWidget(self._content_widget, "Afficher fautes")
         self.__fps_switch = QSwitchWidget(self._content_widget, "Afficher IPS")
         self.__prediction_length_slider = QCustomSliderWidget(
-            self._content_widget, "Longueur de prédiction"
+            self._content_widget,
+            "Longueur de prédiction",
+            1,
+            False,
+            1,
+            50,
+            100,
+            True,
         )
 
         self.__main_layout.add_widget(self.__trajectory_switch)
@@ -351,8 +358,10 @@ class QAssistWidget(QHudWidget):
         )
         self.__fouls_switch.switch.checked = settings_manager._show_fouls
         self.__fps_switch.switch.checked = settings_manager._show_fps
-        self.__prediction_length_slider.value = settings_manager._prediction_length
+        prediction_length = min(max(settings_manager._prediction_length, 1.0), 50.0)
+        self.__prediction_length_slider.value = prediction_length
         game_overlay.trajectory.is_visible = settings_manager._show_trajectory
+        game_overlay.trajectory.set_max_cue_frames(int(prediction_length))
         game_overlay.camera.set_orientation_movement_enabled(
             settings_manager._camera_orientation_movement
         )
@@ -376,7 +385,9 @@ class QAssistWidget(QHudWidget):
         self.__prediction_length_slider.onValueChanged.connect(
             settings_manager.set_prediction_length
         )
-        self.__prediction_length_slider.onValueChanged.connect(self.__trajectory.update)
+        self.__prediction_length_slider.onValueChanged.connect(
+            lambda value: self.__trajectory.set_max_cue_frames(int(value))
+        )
 
 
 class QAudioWidget(QHudWidget):

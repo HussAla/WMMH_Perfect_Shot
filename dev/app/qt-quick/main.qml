@@ -24,15 +24,16 @@ Item {
         }
 
         function updateTableDimensions2D() {
-            var bottomLeft = mapFrom3DScene(Qt.vector3d(-1.1102, 0.7932, -0.5855));
-            var topRight = mapFrom3DScene(Qt.vector3d(1.1155, 0.7946, 0.5886));
-            var topLeft = mapFrom3DScene(Qt.vector3d(-1.1102, 0.7932, 0.5886));
-            var bottomRight = mapFrom3DScene(Qt.vector3d(1.1155, 0.7946, -0.5855));
+            var tableY = 0.795254;
+            var c1 = mapFrom3DScene(Qt.vector3d(-1.15088, tableY, -0.634354));
+            var c2 = mapFrom3DScene(Qt.vector3d(1.15133, tableY, -0.634354));
+            var c3 = mapFrom3DScene(Qt.vector3d(1.15133, tableY, 0.63589));
+            var c4 = mapFrom3DScene(Qt.vector3d(-1.15088, tableY, 0.63589));
 
-            var left = Math.min(bottomLeft.x, topRight.x, topLeft.x, bottomRight.x);
-            var right = Math.max(bottomLeft.x, topRight.x, topLeft.x, bottomRight.x);
-            var top = Math.min(bottomLeft.y, topRight.y, topLeft.y, bottomRight.y);
-            var bottom = Math.max(bottomLeft.y, topRight.y, topLeft.y, bottomRight.y);
+            var left = Math.min(c1.x, c2.x, c3.x, c4.x);
+            var right = Math.max(c1.x, c2.x, c3.x, c4.x);
+            var top = Math.min(c1.y, c2.y, c3.y, c4.y);
+            var bottom = Math.max(c1.y, c2.y, c3.y, c4.y);
 
             table_dimensions_2d = Qt.rect(left, top, right - left, bottom - top);
         }
@@ -53,9 +54,18 @@ Item {
             return nearPoint.plus(direction.times(distance));
         }
 
-        Component.onCompleted: Qt.callLater(updateWhiteBallScreenPosition)
-        onWidthChanged: updateWhiteBallScreenPosition()
-        onHeightChanged: updateWhiteBallScreenPosition()
+        Component.onCompleted: {
+            Qt.callLater(updateWhiteBallScreenPosition);
+            Qt.callLater(updateTableDimensions2D);
+        }
+        onWidthChanged: {
+            updateWhiteBallScreenPosition();
+            updateTableDimensions2D();
+        }
+        onHeightChanged: {
+            updateWhiteBallScreenPosition();
+            updateTableDimensions2D();
+        }
 
         FrameAnimation {
             running: true
