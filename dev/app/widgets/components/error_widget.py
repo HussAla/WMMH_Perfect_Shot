@@ -83,6 +83,8 @@ class QErrorWidget(QAbsolutePositionWidget):
 
     def pop_up(self, message: ErrorMessage):
         self.visible = True
+        self.parent().raise_()
+        self.raise_()
         self.__text_label.text = message.value
 
     def update_layout(self):
