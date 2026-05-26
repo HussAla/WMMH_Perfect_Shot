@@ -444,8 +444,6 @@ class Table(QObject):
             "width": self._width,
             "height": self._height,
             "balls": [b.to_dict() for b in self._balls],
-            "pockets": [p.to_dict() for p in self._pockets],
-            "wall_segments": [w.to_dict() for w in self._wall_segments],
             "elapsed_ms": self._elapsed_ms,
         }
         return table_dict
@@ -456,10 +454,13 @@ class Table(QObject):
         new_table._width = data["width"]
         new_table._height = data["height"]
         new_table._balls = [Ball.from_dict(b) for b in data["balls"]]
-        new_table._pockets = [Pocket.from_dict(p) for p in data["pockets"]]
-        new_table._wall_segments = [
-            WallSegment.from_dict(w) for w in data["wall_segments"]
-        ]
         new_table._elapsed_ms = data["elapsed_ms"]
+        if "pockets" in data and "wall_segments" in data:
+            new_table._pockets = [Pocket.from_dict(p) for p in data["pockets"]]
+            new_table._wall_segments = [
+                WallSegment.from_dict(w) for w in data["wall_segments"]
+            ]
+        else:
+            new_table._set_default_measured_geometry()
 
         return new_table

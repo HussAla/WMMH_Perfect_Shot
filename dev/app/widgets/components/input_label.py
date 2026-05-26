@@ -9,6 +9,7 @@ from PySide6.QtCore import (
     QPointF,
     QSize,
     QSizeF,
+    Signal,
     Qt,
     QTimer,
 )
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from engine.managers.profile_manager import ProfileManager
 from widgets.components.absolute_position import (
     QAbsolutePositionTuner,
     QAbsolutePositionWidget,
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
 
 
 class QCustomInput(QAspectRatioLabel):
+    onTextChanged: Signal = Signal(str)
     # valeur obtenus par essai erreur
     RELATIVE_SIZE = QSizeF(0.709, 0.45)
     RELATIVE_POSITION = QPointF(0.16, 0.241)
@@ -55,6 +58,7 @@ class QCustomInput(QAspectRatioLabel):
             QSizePolicy.Policy.Expanding,
         )  # pyright: ignore
         self.__input.placeholder_text = placeholder
+        self.__input.textChanged.connect(self.onTextChanged.emit)
 
         self.__container.relative_size = self.RELATIVE_SIZE
         self.__container.relative_position = self.RELATIVE_POSITION
@@ -65,6 +69,9 @@ class QCustomInput(QAspectRatioLabel):
     @property
     def profile_name(self) -> str:
         return self.__input.text
+
+    def set_profile_name(self, value: str) -> None:
+        self.__input.text = value
 
     def update_overlay(self):
         pixmap = self.pixmap
@@ -99,6 +106,7 @@ class QInputLabel(QWidget):
         # private properties
         self.__image_url = image_url
         self.__placeholder = placeholder or "Votre nom ici"
+        self.__parent_widget = parent
         # rendering the ui
         self.__render_ui()
 
@@ -118,6 +126,8 @@ class QInputLabel(QWidget):
 
         self.__input = QCustomInput(self, self.__placeholder)
         self.__dropdown = QCustomDropdown(self.parent().parent())
+        self.__input.onTextChanged.connect(lambda _: self._update_suggestions())
+        self.__dropdown.onSampleSelected.connect(self.__input.set_profile_name)
         # finally adding the widgets
         self.__main_layout.add_widget(self.__label_container, 1)
         self.__main_layout.add_widget(self.__input, 1)
@@ -128,7 +138,7 @@ class QInputLabel(QWidget):
 
     @override
     def event_filter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Resize and watched is self.parent():
+        if event.type() == QEvent.Type.Resize and watched is self.__parent_widget:
             self.schedule_dropdown_update()
         return False
 
@@ -163,6 +173,7 @@ class QInputLabel(QWidget):
         )
         self.__dropdown.refresh_click_mask()
         self.__dropdown.raise_()
+        self._update_suggestions()
 
     @override
     def resize_event(self, event: QResizeEvent):
@@ -177,7 +188,21 @@ class QInputLabel(QWidget):
         self.__input.refresh_font()
 
     def _suggest_profile_names(self, profile_pattern: str) -> list[str]:
-        pass
+        profile_manager = ProfileManager()
+        profiles = profile_manager.profiles
+        if profile_pattern:
+            pattern = profile_pattern.lower()
+            profiles = [p for p in profiles if p.name.lower().startswith(pattern)]
+        return [p.name for p in profiles[-3:]][::-1]
 
     def _update_suggestions(self):
-        pass
+        profile_manager = ProfileManager()
+        names = self._suggest_profile_names(self.profile_name)
+        profiles_by_name = {p.name: p for p in profile_manager.profiles}
+        self.__dropdown.set_samples(
+            [
+                (name, f"{profiles_by_name[name].money}$")
+                for name in names
+                if name in profiles_by_name
+            ]
+        )

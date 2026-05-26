@@ -196,13 +196,13 @@ class SaveManager:
         if not overwrite and name in self.__raw_games:
             raise GameExistsError(name)
 
-        self.__saved_games[name] = game
-        self.__raw_games[name] = game.to_dict()
+        from engine.game import Game
+
+        game_data = game.to_dict()
+        self.__raw_games[name] = game_data
+        self.__saved_games[name] = Game.from_dict(game_data)
 
     def save_games(self) -> None:
-        self.__raw_games = {
-            name: game.to_dict() for name, game in self.__saved_games.items()
-        }
         self.__write_save_file(self.__raw_games)
 
     def get_game(self, name: str) -> Game:
@@ -210,8 +210,10 @@ class SaveManager:
             raise GameNotFoundError(name)
         return self.__saved_games[name]
 
-    def delete_game(self, name: str) -> None:
+    def delete_game(self, name: str, missing_ok: bool = False) -> None:
         if name not in self.__raw_games:
+            if missing_ok:
+                return
             raise GameNotFoundError(name)
 
         self.__raw_games.pop(name, None)

@@ -12,6 +12,7 @@ class QAbsolutePositionWidget(QWidget):
         super().__init__(parent)
         from __feature__ import snake_case, true_property  # pyright: ignore
 
+        self._parent_widget_ref = parent
         self._absolute_position = QPoint(0, 0)
         self._relative_position = QPointF(0.0, 0.0)
         self._reference_size = None
@@ -87,7 +88,7 @@ class QAbsolutePositionWidget(QWidget):
         self.update_geometry()
 
     def update_geometry(self) -> None:
-        parent = self.parent_widget()
+        parent = self._parent_widget_ref
         if parent is None:
             return
 
@@ -120,7 +121,7 @@ class QAbsolutePositionWidget(QWidget):
 
     @override
     def event_filter(self, watched, event):
-        if watched is self.parent_widget() and event.type() == QEvent.Type.Resize:
+        if watched is self._parent_widget_ref and event.type() == QEvent.Type.Resize:
             self.update_geometry()
         return False
 

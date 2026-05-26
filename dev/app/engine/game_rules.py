@@ -328,6 +328,9 @@ class RuleSet:
 
     def process_turn(self, player: Profile):
         # called after a shot, we want to change turn
+        if self.__current_state == GameState.GAME_OVER:
+            self.__timer.stop_count()
+            return
 
         self.__current_turn = player
 
@@ -393,6 +396,7 @@ class RuleSet:
 
     def on_game_started(self):
         # fires each times the game starts
+        self.__qgame.quit_btn.show()
 
         for player in [self.player1, self.player2]:
             player.has_striped = None
@@ -560,9 +564,10 @@ class RuleSet:
 
         animation = self.__ux_manager.prompt_winner()
         animation.finished.connect(self.show_heatmap)
+        self.__qgame.quit_btn.hide()
 
         self.__current_state = GameState.GAME_OVER
-        self.__timer.stop_count()
+        self.__timer.reset_count()
         self.__qgame.balls_handler.get_all_balls()
         self.toggle_ball_hand(False)
         self.toggle_controls(False, True)

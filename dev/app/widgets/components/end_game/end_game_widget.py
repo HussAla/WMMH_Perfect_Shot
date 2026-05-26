@@ -31,6 +31,7 @@ from widgets.components.settings_page.switch import QSwitchWidget
 
 if TYPE_CHECKING:
     from widgets.objects.game_overlay import QGame
+    from widgets.pages.game_page import QGamePage
 
 
 class QUsernameWidget(QAbsolutePositionWidget):
@@ -328,8 +329,11 @@ class QEndGameWidget(QAbsolutePositionWidget):
         self.__winner_widget = QUsernameWidget(self, "")
         self.__winner_widget.relative_position = QUsernameWidget.HIDDEN_POSITION
 
-        # self.__quit_btn = QQuitButton(self)
-        # self.__quit_btn.relative_position = QQuitButton.HIDDEN_POSITION
+        self.__quit_btn = QQuitButton(self)
+        self.__quit_btn.relative_position = QQuitButton.HIDDEN_POSITION
+        self.__quit_btn.onClicked.connect(
+            cast("QGamePage", self.parent().parent()).save_and_quit
+        )
 
         self.__heat_map_widget = QHeatmapWidget(self)
         self.__heat_map_widget.bind_heatmap(self.__heat_map)
@@ -342,12 +346,12 @@ class QEndGameWidget(QAbsolutePositionWidget):
         self.__heat_map.raise_()
         self.__heat_map_widget.raise_()
         self.__winner_widget.raise_()
-        # self.__quit_btn.raise_()
+        self.__quit_btn.raise_()
 
         self.__animate_ui(
             [
                 (self.__winner_widget, QUsernameWidget.RELATIVE_POSITION),
-                #        (self.__quit_btn, QQuitButton.RELATIVE_POSITION),
+                (self.__quit_btn, QQuitButton.RELATIVE_POSITION),
                 (
                     self.__heat_map_widget,
                     self.__heat_map_widget.closed_position,
@@ -360,7 +364,7 @@ class QEndGameWidget(QAbsolutePositionWidget):
         self.__animate_ui(
             [
                 (self.__winner_widget, QUsernameWidget.HIDDEN_POSITION),
-                #        (self.__quit_btn, QQuitButton.HIDDEN_POSITION),
+                (self.__quit_btn, QQuitButton.HIDDEN_POSITION),
                 (
                     self.__heat_map_widget,
                     self.__heat_map_widget.HIDDEN_POSITION,

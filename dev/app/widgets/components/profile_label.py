@@ -337,8 +337,8 @@ class QProfileContainer(QAbsolutePositionWidget):
         # it would be ugly make it so that the ball gets pocketed and it sudenly appears on the profile widget
         # i prefer for it to appear once the balls stopped moving
 
-        self.__left_profile.set_profile(profile_manager.profiles[0])
-        self.__right_profile.set_profile(profile_manager.profiles[1])
+        self.__left_profile.set_profile(profile_manager.player_1)
+        self.__right_profile.set_profile(profile_manager.player_2)
 
     @Slot()
     def set_bet(self, value: int):

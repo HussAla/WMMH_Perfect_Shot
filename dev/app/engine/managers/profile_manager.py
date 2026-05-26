@@ -167,6 +167,7 @@ class ProfileManager:
             json.dump([p.to_dict() for p in self.profiles], write_file, indent=2)
 
     def add_profile(self, profile: Profile) -> None:
+        self.profiles = [p for p in self.profiles if p.name != profile.name]
         self.profiles.append(profile)
 
     def get_profile(self, name: str) -> Profile:

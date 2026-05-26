@@ -142,6 +142,7 @@ class QDropdownButton(QAspectRatioLabel):
 
 
 class QDropdownSample(QAspectRatioLabel):
+    onSelected: Signal = Signal(str)
     MONEY_RELATIVE_POSITION = QPointF(0.674, 0.427)
     MONEY_RELATIVE_SIZE = QSizeF(0.116, 0.150)
 
@@ -149,12 +150,15 @@ class QDropdownSample(QAspectRatioLabel):
     USERNAME_RELATIVE_SIZE = QSizeF(0.498, 0.150)
 
     def __init__(self, parent: QWidget, username: str, money: str):
+        from __feature__ import snake_case, true_property  # pyright: ignore
+
         super().__init__(parent, ":/dropdown_sample")
 
         self.__username = username
         self.__money = money
 
         self.__render_ui()
+        self.onClicked.connect(lambda: self.onSelected.emit(self.__username))
 
     def __render_ui(self):
         self.__username_widget = QAbsolutePositionWidget(self)
@@ -272,18 +276,19 @@ class QDropdownContent(QWidget):
         self.__animation.easing_curve = QEasingCurve.Type.InOutCubic
         self.__animation.finished.connect(self.__handle_animation_finished)
 
-        # test
-        self.add_sample("Wassim", "200$")
-        self.add_sample("Wassim", "200$")
-        self.add_sample("Wassim", "200$")
         self.schedule_content_geometry_update()
 
-    def add_sample(self, username: str, money: str):
+    def add_sample(self, username: str, money: str) -> QDropdownSample:
         sample = QDropdownSample(self.__content, username, money)
         self.__content_layout.add_widget(sample, 1)
+        return sample
 
     def clear_samples(self):
-        childrens: list[QDropdownSample] = self.__content.children()
+        while self.__content_layout.count():
+            item = self.__content_layout.take_at(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.delete_later()
 
     @override
     def resize_event(self, event: QResizeEvent):
@@ -330,6 +335,8 @@ class QDropdownContent(QWidget):
 
 
 class QCustomDropdown(QAbsolutePositionWidget):
+    onSampleSelected: Signal = Signal(str)
+
     def __init__(self, parent: QWidget):
         from __feature__ import snake_case, true_property  # pyright: ignore
 
@@ -360,6 +367,18 @@ class QCustomDropdown(QAbsolutePositionWidget):
 
         self.__dropdown_btn.onClicked.connect(self.toggle_content)
         QTimer.single_shot(0, self.refresh_click_mask)
+
+    def set_samples(self, samples: list[tuple[str, str]]) -> None:
+        self.__dropdown_content.clear_samples()
+        for username, money in samples:
+            sample = self.__dropdown_content.add_sample(username, money)
+            sample.onSelected.connect(self.__select_sample)
+        self.__dropdown_content.schedule_content_geometry_update()
+
+    def __select_sample(self, username: str) -> None:
+        self.onSampleSelected.emit(username)
+        if self.__is_content_open:
+            self.toggle_content()
 
     def toggle_content(self):
         self.__is_content_open = not self.__is_content_open

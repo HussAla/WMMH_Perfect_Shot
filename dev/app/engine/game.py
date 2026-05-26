@@ -116,8 +116,12 @@ class Game:
             self._qgame.trajectory.game = self
 
     @Slot()
-    def set_start_time(self, start_time: int):
+    def set_start_time(self, start_time: int | None):
         self.__start_time = start_time
+
+    @property
+    def start_time(self) -> int | None:
+        return self.__start_time
 
     @property
     def players(self):
@@ -521,7 +525,6 @@ class Game:
             "players": [p.to_dict() for p in self.players],
             "table": self.table.to_dict(),
             "current_turn": self.current_turn,
-            "all_collisions": self.get_heatmap_data(),
             "time_of_save": QDateTime.current_secs_since_epoch(),
             "elapsed_game_time": self.elapsed_game_time,
             "is_simulating": self._is_simulating,
@@ -542,7 +545,7 @@ class Game:
         new_game._table = Table.from_dict(data["table"])
         new_game._current_turn = data["current_turn"]
         new_game._all_collisions = [
-            Collision.from_dict(c) for c in data["all_collisions"]
+            Collision.from_dict(c) for c in data.get("all_collisions", [])
         ]
         new_game._is_finished = data.get("is_finished", False)
         elapsed_game_time = data["elapsed_game_time"]
@@ -554,6 +557,7 @@ class Game:
         new_game._is_paused = data["is_paused"]
         new_game._elapsed_turn_time = float(data.get("elapsed_turn_time", 0.0))
         new_game._turn_time_limit = float(data.get("turn_time_limit", 0.0))
+        new_game.__start_time = data.get("start_time")
         new_game._bet = data["bet"]
 
         return new_game

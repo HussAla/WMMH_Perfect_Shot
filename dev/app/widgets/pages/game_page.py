@@ -184,6 +184,7 @@ class QGamePage(QPage):
         self.__profile_manager.player_2 = player_2
         self.__rule_set.player1 = player_1
         self.__rule_set.player2 = player_2
+        self._game._players = [player_1, player_2]
 
         # after setting the players, we can safely call clear_game method
         self.__clear_game()
@@ -233,16 +234,17 @@ class QGamePage(QPage):
     @Slot()
     def save_and_quit(self):
 
+        name = f"{self.__rule_set.player1.name.upper()} VS\n{self.__rule_set.player2.name.upper()}"
+        if self.__rule_set.current_state != GameState.GAME_OVER:
+            self.__save_manager.save_game(name, self._game, overwrite=True)
+            self.__save_manager.save_games()
+        else:
+            self.__save_manager.delete_game(name, missing_ok=True)
+
         # first change pages
         self.go_to_page_from_id("main_page")
 
         self.__game_overlay.balls_handler.reset_positions()  # pyright: ignore
-
-        # write it
-        if self.__rule_set.current_state != GameState.GAME_OVER:
-            name = f"{self.__rule_set.player1.name.upper()} VS\n{self.__rule_set.player2.name.upper()}"
-            self.__save_manager.save_game(name, self._game, overwrite=True)
-            self.__save_manager.save_games()
 
         # update the load game page (refresh it)
         load_page = cast("QLoadGamePage", self.get_page_from_id("load_game_page"))
@@ -265,19 +267,22 @@ class QGamePage(QPage):
     def load_game(self, game_stats: GameStats):
         # loads an ongoing game
 
+        self.__save_manager.load_games()
         loaded_game = self.__save_manager.get_game(game_stats.name)
         loaded_table = loaded_game.table
 
         self.__table._width = loaded_table._width
         self.__table._height = loaded_table._height
-        self.__table._pockets = loaded_table._pockets
-        self.__table._wall_segments = loaded_table._wall_segments
         self.__table._elapsed_ms = loaded_table._elapsed_ms
 
         balls: list[QBall] = self.__game_overlay.balls_handler.get_all_balls()
         saved_balls = loaded_table.balls
         for qball, saved_ball in zip(balls, saved_balls):
             live_ball = qball.ball_object
+            qball._fall_animation.stop()
+            qball._is_fall_animation_running = False
+            qball.is_pocketed = False
+            qball.visible = not saved_ball.is_pocketed  # pyright: ignore
             live_ball._is_pocketed = False
             live_ball.position = np.array(saved_ball.position)
             live_ball.velocity = np.array(saved_ball.velocity)
@@ -286,14 +291,19 @@ class QGamePage(QPage):
             live_ball.is_draggable = saved_ball.is_draggable
             live_ball.is_moving = saved_ball.is_moving
             live_ball.orientation = QQuaternion(saved_ball.orientation)
-            live_ball.is_pocketed = saved_ball.is_pocketed
-            qball.visible = True  # pyright: ignore
+            if saved_ball.is_pocketed:
+                live_ball._is_pocketed = True
+                qball.is_pocketed = True
 
-        self._game._players = self.__profile_manager.profiles
+        self._game._players = [
+            self.__profile_manager.player_1,
+            self.__profile_manager.player_2,
+        ]
         self._game._current_turn = loaded_game.current_turn
         self._game._elapsed_game_time = loaded_game.elapsed_game_time
         self._game._elapsed_turn_time = loaded_game._elapsed_turn_time
         self._game._turn_time_limit = loaded_game._turn_time_limit
+        self._game.set_start_time(loaded_game.start_time)
         self._game._is_paused = loaded_game._is_paused
         self._game._is_simulating = loaded_game._is_simulating
         self._game._is_finished = loaded_game.is_finished

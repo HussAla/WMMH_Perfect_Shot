@@ -1,8 +1,8 @@
-from typing import cast, override
+from typing import cast
 
 from engine.managers.save_manager import GameStats, SaveManager
-from PySide6.QtCore import QDateTime, QLocale, QMargins, QSize, Signal
-from PySide6.QtGui import QFont, QPainter, QPaintEvent, QPixmap, QResizeEvent, Qt
+from PySide6.QtCore import QDateTime, QLocale, QMargins, Signal
+from PySide6.QtGui import QFont, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -19,6 +19,7 @@ class QScrollingFrame(QScrollArea):
     from __feature__ import snake_case, true_property  # pyright: ignore
 
     def __init__(self, parent: QWidget, save_manager: SaveManager):
+        from __feature__ import snake_case, true_property  # pyright: ignore
         super().__init__(parent)
         self.object_name = "scrolling_frame"
 
@@ -54,7 +55,7 @@ class QScrollingFrame(QScrollArea):
 
     def get_games(self):
         games = self.__save_manager.games[:5]
-        games.sort(key=lambda e: e.time_of_save)
+        games.sort(key=lambda e: e.time_of_save,reverse=True)
         return games
 
     def refresh_games(self):
@@ -75,7 +76,7 @@ class QScrollingFrame(QScrollArea):
             sample.onLoadRequest.connect(self.onLoadRequest.emit)
             self.__samples.append(sample)
             self.__main_layout.add_widget(
-                sample, alignment=Qt.AlignmentFlag.AlignHCenter
+                sample , alignment=Qt.AlignmentFlag.AlignCenter
             )
         self.__main_layout.add_stretch()
 
@@ -87,9 +88,6 @@ class QSampleWidget(QWidget):
 
     def __init__(self, parent: "QScrollingFrame", game: GameStats):
         super().__init__(parent)
-
-        self.__original_pixmap = QPixmap(":/load_bg")  # TODO: change the url
-        self.__pixmap = QPixmap()
 
         self.__profile_1 = game.player_1_stats.profile
         self.__profile_2 = game.player_2_stats.profile
@@ -138,26 +136,3 @@ class QSampleWidget(QWidget):
         self.__load_btn.clicked.connect(
             lambda: self.onLoadRequest.emit(self.__game_stats)
         )
-
-    @override
-    def size_hint(self, /) -> QSize:  # pyright: ignore
-        return self.__pixmap.size()
-
-    @override
-    def resize_event(self, event: QResizeEvent):
-        super().resize_event(event)
-        parent: QScrollingFrame = cast(QScrollingFrame, self.parent())
-        self.__pixmap = self.__original_pixmap.scaled_to_width(
-            int(parent.width * self.RELATIVE_WIDTH),
-            Qt.TransformationMode.SmoothTransformation,
-        )
-
-    @override
-    def paint_event(self, event: QPaintEvent):
-        super().paint_event(event)
-
-        painter = QPainter(self)
-
-        # draw the background image
-
-        painter.draw_pixmap(0, 0, self.__pixmap)

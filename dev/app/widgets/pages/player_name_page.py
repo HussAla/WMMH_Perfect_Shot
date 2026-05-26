@@ -123,11 +123,17 @@ class QPlayerNamePage(QPage):
 
         self.go_to_page_from_id("loading_page")
 
+        player_1 = Profile(self.__player_1_label.profile_name)
+        player_2 = Profile(self.__player_2_label.profile_name)
+        self.__profile_manager.add_profile(player_1)
+        self.__profile_manager.add_profile(player_2)
+        self.__profile_manager.save_profiles()
+
         game_page: QGamePage = self.get_page_from_id("game_page")
 
         game_page.init_game(
-            Profile(self.__player_1_label.profile_name),
-            Profile(self.__player_2_label.profile_name),
+            player_1,
+            player_2,
         )
 
         QTimer.single_shot(1000, self.change_page)

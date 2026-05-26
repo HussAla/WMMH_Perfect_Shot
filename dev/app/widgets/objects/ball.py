@@ -239,6 +239,14 @@ class QBallHandler(QObject):
     def reset_positions(self):
         for key, ball in self.__balls.items():
             pos = BALL_START_POSITIONS[key]  # pyright: ignore
+            ball._fall_animation.stop()
+            ball._is_fall_animation_running = False
+            ball.is_pocketed = False
+            ball.visible = True
+            ball.ball_object.is_pocketed = False
+            ball.ball_object.velocity = array([0.0, 0.0])
+            ball.ball_object.angular_velocity = array([0.0, 0.0, 0.0])
+            ball.ball_object.is_moving = False
             ball.ball_object.position = array([pos.x(), pos.z()])
 
 

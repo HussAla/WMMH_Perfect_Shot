@@ -340,3 +340,7 @@ class QGame(QWidget):
     def resize_event(self, event):
         super().resize_event(event)
         self.onResized.emit()
+
+    @property
+    def quit_btn(self):
+        return self.__quit

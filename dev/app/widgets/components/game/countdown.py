@@ -121,6 +121,13 @@ class QCountdown(QWidget):
         self.__timer.stop()
         self.update()
 
+    def reset_count(self):
+        self.__timer.stop()
+        self.__has_ended = True
+        self.__remaining_time = self.MAX_TIME
+        self.__timer_low_played = False
+        self.update()
+
     def end_count(self):
         if self.__has_ended:
             return
