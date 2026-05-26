@@ -69,5 +69,9 @@
     <file alias="heat_map_widget">../assets/heat_map_widget.png</file> 
     <file alias="quit_btn">../assets/quit_btn.png</file> 
     <file alias="quit_btn2">../assets/quit_btn2.png</file> 
+    <file alias="dropdown_bg">../assets/dropdown_bg.png</file> 
+    <file alias="dropdown_btn">../assets/dropdown_button.png</file> 
+    <file alias="dropdown_sample">../assets/player_sample_bg.png</file> 
+    <file alias="arrow">../assets/arrow.png</file> 
     </qresource>
 </RCC>

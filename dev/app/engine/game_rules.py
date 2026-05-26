@@ -512,6 +512,19 @@ class RuleSet:
 
         return self.__first_white_collision in self.__current_turn.assigned_balls
 
+    def can_touch_ball_first(self, ball: QBall) -> bool:
+        match self.__current_state:
+            case GameState.WAITING_FOR_BREAK:
+                return True
+            case GameState.OPEN_POOL:
+                return ball is not self.black_ball
+            case GameState.PLAYING:
+                if ball is self.black_ball:
+                    return self.can_current_player_shoot_black()
+                return ball in self.__current_turn.assigned_balls
+            case _:
+                return True
+
     def can_current_player_shoot_black(self) -> bool:
         if not self.__current_turn.assigned_balls:
             return False

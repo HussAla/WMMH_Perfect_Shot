@@ -1,6 +1,17 @@
-from typing import override
+from typing import TYPE_CHECKING, cast, override
 
-from PySide6.QtCore import QMargins, QMarginsF, QPoint, QPointF, QSizeF, Qt, QTimer
+from PySide6.QtCore import (
+    QEvent,
+    QMargins,
+    QMarginsF,
+    QObject,
+    QPoint,
+    QPointF,
+    QSize,
+    QSizeF,
+    Qt,
+    QTimer,
+)
 from PySide6.QtGui import QFont, QResizeEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -15,8 +26,12 @@ from widgets.components.absolute_position import (
     QAbsolutePositionWidget,
 )
 from widgets.components.aspect_ratio_label import QAspectRatioLabel, QAspectRatioWidget
+from widgets.components.dropdown import QCustomDropdown
 
 MAX_NAME_SIZE = 10  # the maximum supported name length (in characters)
+
+if TYPE_CHECKING:
+    from widgets.pages.player_name_page import QPlayerNamePage
 
 
 class QCustomInput(QAspectRatioLabel):
@@ -102,14 +117,55 @@ class QInputLabel(QWidget):
         # the parent of the input will be a normal widget
 
         self.__input = QCustomInput(self, self.__placeholder)
+        self.__dropdown = QCustomDropdown(self.parent().parent())
         # finally adding the widgets
         self.__main_layout.add_widget(self.__label_container, 1)
         self.__main_layout.add_widget(self.__input, 1)
+
+        self.parent().install_event_filter(self)
+
+        self.schedule_dropdown_update()
+
+    @override
+    def event_filter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Resize and watched is self.parent():
+            self.schedule_dropdown_update()
+        return False
 
     def validate_name(self) -> bool:
         # a method that validates if the input matches the name constraint
         # we won't need regex for now since we are only accepting alpha characters (Aa-Zz)
         return self.__input.profile_name.isalpha()
+
+    def schedule_dropdown_update(self):
+        QTimer.single_shot(0, self.update_dropdown)
+
+    def update_dropdown(self):
+        pixmap = self.__input.pixmap
+        if (
+            pixmap is None
+            or pixmap.is_null()
+            or self.__input.width == 0
+            or self.__input.height == 0
+        ):
+            self.schedule_dropdown_update()
+            return
+
+        pos = self.__input.map_to_global(QPoint(0, 0)) + QPoint(
+            0, pixmap.size().height()
+        )
+        player_page: "QPlayerNamePage" = cast("QPlayerNamePage", self.parent().parent())
+        pos = player_page.map_from_global(pos)
+
+        self.__dropdown.absolute_position = pos
+        self.__dropdown.absolute_size = QSize(
+            self.__input.width, int(player_page.height * 0.4)
+        )
+
+    @override
+    def resize_event(self, event: QResizeEvent):
+        super().resize_event(event)
+        self.schedule_dropdown_update()
 
     @property
     def profile_name(self) -> str:

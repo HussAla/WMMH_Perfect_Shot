@@ -198,6 +198,8 @@ class QPlayerNamePage(QPage):
         self.__error_widget = QErrorWidget(self.__overlay)
         QTimer.single_shot(0, self.refresh_font)
 
+        self.__overlay.raise_()
+
     def refresh_font(self):
         self.__player_1_label.refresh_font()
         self.__versus_label.refresh_font()

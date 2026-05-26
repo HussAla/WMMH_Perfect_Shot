@@ -108,6 +108,7 @@ Item {
             id: main_camera
             position: backend.camera.position
             eulerRotation: backend.camera.rotation
+            fieldOfView: backend.camera.fieldOfView
             clipNear: 0.1
             clipFar: 100
         }

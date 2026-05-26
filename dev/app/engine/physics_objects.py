@@ -370,9 +370,12 @@ class Ball(QObject):
 class QCamera(QObject):
     onPositionChanged: Signal = Signal(QVector3D)
     onRotationChanged: Signal = Signal(QVector3D)
+    onFieldOfViewChanged: Signal = Signal(float)
     onAnimationEnded: Signal = Signal()
-    ORIGINAL_POSITION = QVector3D(0, 2.7, -0.2)
+    ORIGINAL_POSITION = QVector3D(0, 3, -0.2)
     ORIGINAL_ROTATION = QVector3D(270, 0, 0)
+    DEFAULT_FIELD_OF_VIEW = 45.0
+    MAX_POWER_FIELD_OF_VIEW = 55.0
     RETURN_DURATION_MS = 900
     FOLLOW_STRENGTH = 0.45
 
@@ -384,6 +387,7 @@ class QCamera(QObject):
         self.__white_ball = white_ball
         self.__position = QVector3D(self.ORIGINAL_POSITION)
         self.__rotation = QVector3D(self.ORIGINAL_ROTATION)  # order : ZXY
+        self.__field_of_view = self.DEFAULT_FIELD_OF_VIEW
         self.__is_following_white_ball = False
         self.__is_returning_to_original_rotation = False
         self.__orientation_movement_enabled = True
@@ -401,6 +405,18 @@ class QCamera(QObject):
         self.__rotation = value
         self.onRotationChanged.emit(value)
 
+    @Property(float, notify=onFieldOfViewChanged)
+    def fieldOfView(self) -> float:  # pyright: ignore
+        return self.__field_of_view
+
+    @fieldOfView.setter
+    def fieldOfView(self, value: float) -> None:
+        if self.__field_of_view == value:
+            return
+
+        self.__field_of_view = value
+        self.onFieldOfViewChanged.emit(value)
+
     @Property(QVector3D, notify=onPositionChanged)
     def position(self) -> QVector3D:  # pyright: ignore
         return self.__position
@@ -412,6 +428,14 @@ class QCamera(QObject):
 
         self.__position = value
         self.onPositionChanged.emit(value)
+
+    @Slot(float)
+    def set_field_of_view_from_power(self, power: float) -> None:
+        power = max(0.0, min(1.0, power))
+        self.fieldOfView = (
+            self.DEFAULT_FIELD_OF_VIEW
+            + (self.MAX_POWER_FIELD_OF_VIEW - self.DEFAULT_FIELD_OF_VIEW) * power
+        )
 
     @Slot()
     def start_following_white_ball(self) -> None:
@@ -440,7 +464,10 @@ class QCamera(QObject):
 
     @Slot()
     def look_at_white_ball(self) -> None:
-        if not self.__is_following_white_ball or not self.__orientation_movement_enabled:
+        if (
+            not self.__is_following_white_ball
+            or not self.__orientation_movement_enabled
+        ):
             return
 
         target: QVector3D = self.__white_ball.position

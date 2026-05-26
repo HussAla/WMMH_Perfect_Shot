@@ -275,6 +275,7 @@ class Game:
             "post_cue_path": [],
             "post_hit_path": [],
             "hit_color": None,
+            "hit_ball": None,
             "contact_norm": None,
         }
 
@@ -368,6 +369,7 @@ class Game:
             result["ghost_pos"] = ghost_pos
             result["contact_norm"] = collision_normal
             result["hit_color"] = hit_qball.ball_style.ball_color
+            result["hit_ball"] = hit_qball
 
             relative_normal_velocity = float(np.dot(cue_velocity, collision_normal))
             if relative_normal_velocity > 0:

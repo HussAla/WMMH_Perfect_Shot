@@ -122,7 +122,7 @@ class QAbsolutePositionWidget(QWidget):
     def event_filter(self, watched, event):
         if watched is self.parent_widget() and event.type() == QEvent.Type.Resize:
             self.update_geometry()
-        return super().event_filter(watched, event)
+        return False
 
     relative_position_prop = Property(
         QPointF, get_relative_position_prop, set_relative_position_prop

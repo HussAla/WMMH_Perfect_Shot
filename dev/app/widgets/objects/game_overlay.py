@@ -131,6 +131,9 @@ class QGame(QWidget):
 
         self.__power_widget = self.__central_widget.power_widget
         self.__cue.power_widget = self.power_widget
+        self.__power_widget.onPowerChanged.connect(
+            self.__camera.set_field_of_view_from_power
+        )
         self.__cue.root = self.__quick_widget.root_object()
 
         self.__trajectory_handler = QTrajectory(self, self.__quick_widget)
