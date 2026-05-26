@@ -525,6 +525,7 @@ class Game:
             "is_simulating": self._is_simulating,
             "is_paused": self._is_paused,
             "elapsed_turn_time": self._elapsed_turn_time,
+            "turn_time_limit": self._turn_time_limit,
             "start_time": self.__start_time,
             "bet": self._bet,
             "cue": self._cue.to_dict(),
@@ -549,8 +550,8 @@ class Game:
         new_game._is_simulating = data["is_simulating"]
         new_game._cue = Cue.from_dict(data["cue"])
         new_game._is_paused = data["is_paused"]
-        new_game._elapsed_turn_time = float(data["elapsed_turn_time"])
-        new_game._turn_time_limit = float(data["turn_time_limit"])
+        new_game._elapsed_turn_time = float(data.get("elapsed_turn_time", 0.0))
+        new_game._turn_time_limit = float(data.get("turn_time_limit", 0.0))
         new_game._bet = data["bet"]
 
         return new_game
