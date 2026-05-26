@@ -25,7 +25,7 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
         self.__game = game
         self.__raw_data: list[dict] = []
         self.__pixmap: QPixmap | None = None
-        self.__time_limit_ms = 5000.0
+        self.__time_limit_ms: float | None = None
         self.__show_balls = True
         self.__show_walls = True
         self.__show_pockets = True
@@ -130,7 +130,10 @@ class QTableHeatmapOverlay(QAbsolutePositionWidget):
 
         filtered = []
         for data in self.__raw_data:
-            if float(data.get("time_of_collision", 0.0)) > self.__time_limit_ms:
+            if (
+                self.__time_limit_ms is not None
+                and float(data.get("time_of_collision", 0.0)) > self.__time_limit_ms
+            ):
                 continue
 
             other_object = str(data.get("other_object", ""))
