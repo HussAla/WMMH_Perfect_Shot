@@ -24,7 +24,7 @@ class QCustomInput(QAspectRatioLabel):
     RELATIVE_SIZE = QSizeF(0.709, 0.45)
     RELATIVE_POSITION = QPointF(0.16, 0.241)
 
-    def __init__(self, parent: QWidget):
+    def __init__(self, parent: QWidget, placeholder: str):
         super().__init__(parent, ":/input_bg")
         self.alignment = Qt.AlignmentFlag.AlignTop
         self.__container = QAbsolutePositionWidget(self)
@@ -39,7 +39,7 @@ class QCustomInput(QAspectRatioLabel):
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Expanding,
         )  # pyright: ignore
-        self.__input.text = "Votre nom içi"
+        self.__input.placeholder_text = placeholder
 
         self.__container.relative_size = self.RELATIVE_SIZE
         self.__container.relative_position = self.RELATIVE_POSITION
@@ -57,10 +57,17 @@ class QCustomInput(QAspectRatioLabel):
             return
 
         self.__container.reference_size = pixmap.size()
-        font = self.__input.font
-        font.set_pixel_size(12)
-        self.__input.font = font
+        self.refresh_font()
         self.__container.absolute_position = QPoint(0, 0)
+
+    def refresh_font(self):
+        pixmap = self.pixmap
+        if pixmap is None or pixmap.is_null():
+            return
+
+        font = self.__input.font
+        font.set_pixel_size(max(12, int(pixmap.height() * 0.18)))
+        self.__input.font = font
 
     @override
     def resize_event(self, event: QResizeEvent):
@@ -76,6 +83,7 @@ class QInputLabel(QWidget):
 
         # private properties
         self.__image_url = image_url
+        self.__placeholder = placeholder or "Votre nom ici"
         # rendering the ui
         self.__render_ui()
 
@@ -93,7 +101,7 @@ class QInputLabel(QWidget):
         # i didn't use qss so that i could keep the aspect ratio of the image.
         # the parent of the input will be a normal widget
 
-        self.__input = QCustomInput(self)
+        self.__input = QCustomInput(self, self.__placeholder)
         # finally adding the widgets
         self.__main_layout.add_widget(self.__label_container, 1)
         self.__main_layout.add_widget(self.__input, 1)
@@ -106,6 +114,9 @@ class QInputLabel(QWidget):
     @property
     def profile_name(self) -> str:
         return self.__input.profile_name
+
+    def refresh_font(self):
+        self.__input.refresh_font()
 
     def _suggest_profile_names(self, profile_pattern: str) -> list[str]:
         pass

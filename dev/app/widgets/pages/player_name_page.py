@@ -51,6 +51,16 @@ class QVersusLabel(QAspectRatioLabel):
         self.__container.reference_size = self.pixmap.size()
         self.__container.absolute_position = self.pixmap_position
 
+    def refresh_font(self):
+        # permet de refresh le font a partir du height du parent
+        pixmap = self.pixmap
+        if pixmap is None or pixmap.is_null():
+            return
+
+        font = self.__mise_label.font
+        font.set_pixel_size(max(14, int(pixmap.height() * 0.10)))
+        self.__mise_label.font = font
+
     @property
     def money(self) -> str | bool:
         # we could have used regex to handle the money parsing, but this is a school project so we don't need to be that concise
@@ -72,6 +82,7 @@ class QVersusLabel(QAspectRatioLabel):
     def resize_event(self, event: QResizeEvent):
         super().resize_event(event)
         self.update_overlay()
+        self.refresh_font()
 
 
 class QPlayerNamePage(QPage):
@@ -185,6 +196,17 @@ class QPlayerNamePage(QPage):
 
         # adding the error widget lastly
         self.__error_widget = QErrorWidget(self.__overlay)
+        QTimer.single_shot(0, self.refresh_font)
+
+    def refresh_font(self):
+        self.__player_1_label.refresh_font()
+        self.__versus_label.refresh_font()
+        self.__player_2_label.refresh_font()
+
+    @override
+    def resize_event(self, event: QResizeEvent):
+        super().resize_event(event)
+        self.refresh_font()
 
     @property
     def bet(self) -> str:
