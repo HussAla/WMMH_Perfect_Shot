@@ -55,6 +55,11 @@ Les images situées dans [`dev/app/assets`](dev/app/assets) et [`dev/app/network
 
 Le modèle de table de billard utilisé dans la scène Qt Quick, incluant [`dev/app/qt-quick/pool_table.glb`](dev/app/qt-quick/pool_table.glb), est soumis à sa licence propre. Celle-ci est disponible dans [`docs/LICENSE/pool_table_license.pdf`](docs/LICENSE/pool_table_license.pdf).
 
+## Bogues persistents / Fonctionnalités non implémentées
+- **Affichage des heatmap** : Lorsqu'une partie est sauvegardée et chargée ou que l'on crée une nouvelle partie après en avoir déjà créé une, le heatmap ne s'affiche plus.
+- **Mise à jour des profils** : À la fin d'une partie, la mise, le nombre de victoires et de défaites des profils joueurs ne sont pas mis à jour.
+- **Menu de réglages** : Le menu des réglages dans le menu principal n'est pas implémenté.
+
 ## Membres de l'équipe
 
 | Nom, Prénom      | Adresse courriel            | Responsabilité attitrée |
