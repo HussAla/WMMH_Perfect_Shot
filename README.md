@@ -41,6 +41,9 @@ Certaines parties du projet ont été réalisées ou assistées avec des outils 
 - L'IA a également servi à produire un cours accéléré _(crash course)_ sur QML afin de faciliter l'intégration de cette technologie dans le projet.
 - Le fichier [`PoolTable.qml`](dev/app/qt-quick/PoolTable.qml) a été généré avec `pyside6-balsamui`.
 - Le fichier Blender exporté en GLB est situé dans le dossier [`dev/app/qt-quick`](dev/app/qt-quick), plus précisément ici : [`dev/app/qt-quick/pool_table.glb`](dev/app/qt-quick/pool_table.glb).
+- Assistance pour l'évolution de la logique des collisions (coefficient de restitution).
+- Ajustement autonome des documents de conception.
+
 
 ## Logiciels utilisés
 
