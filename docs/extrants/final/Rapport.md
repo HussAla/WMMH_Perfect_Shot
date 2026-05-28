@@ -25,13 +25,13 @@ Décrivez les méthodes de validation utilisées : tests, comparaison avec des d
 *(Décrivez la nature du problème, les pistes explorées et la solution retenue.)*
 
 - **Mathématiques :** 
-
+Un des problèmes techniques les plus difficiles à résoudre a été l’implémentation des poches. Au début, les normales ne pointaient pas toujours vers le centre de la table, ce qui faisait que certaines billes pénétraient dans les murs ou rebondissaient dans une mauvaise direction. De plus, les sommets entre les petits segments et les grands segments n’étaient pas bien pris en compte, ce qui causait parfois un mauvais choix de normale. Comme la direction de rebond dépend directement de cette normale, cela donnait des trajectoires incorrectes. La solution a été de mieux définir les segments près des poches et de gérer plus précisément les points de contact pour que les collisions donnent une direction plus réaliste. Ce bogue nous a pris beaucoup de temps à résoudre, mais il était essentiel pour rendre la simulation cohérente.
   <br><br> 
 * **Sciences :**
 Le plus gros problème scientifique rencontré a été la physique, sourtout la physique de friction entre les boules de billard et le tapis de la table. Pendant longtemps, cette friction semblait inexistante et les boules ne faisaient que glisser sans jamais s'arrêter. N'arrivant pas, au départ, à trouver ce qui causait le problème, nous avons recommencé plusieurs fois des grosses parties du moteur physique pour finalement constater que le problème ne s'y trouvait pas. Par exemple, nous croyons au départ que le problème se trouvait dans le calcul de la conservation des forces entre les collisions entre boules et avons maintes et maintes fois retravaillé la méthode qui calcule celle-ci, en vain. Finalement, lorsque l'issue a été reperée par moyen de déboguage informatique soit avec le débogueur de VSCode ou en ajoutant plusieurs print de valeurs et données pour voir lesquelles n'ont pas de sens ou sont inexactes. Finalement, après avoir réécrit la partie problématique du problème en portant attention au signes et à l'intégration avec le reste du programme, le glissement et roulement des balles fonctionne.
   <br><br>
 * **Informatique :**
-
+En informatique, l'un des problèmes techniques les plus difficiles à résoudre a été l'affichage des images dans l'interface. Comme notre jeu dépend beaucoup de son aspect visuel, il ne suffisait pas simplement d'afficher les images, il fallait qu'elles restent propres, bien alignées et adaptées à toutes les tailles de fenêtre. Pour obtenir un résultat agréable à regarder, nous devions conserver leur ratio d'aspect, leur attribuer une taille dynamique à l'aide de `resizeEvent`, trouver la position relative des cases afin d'y insérer du texte, gérer la superposition des éléments et éviter que l'interface se déforme lorsque la fenêtre changeait de taille. Nous avons exploré plusieurs façons de placer les images et les textes, mais certaines solutions fonctionnaient seulement pour une résolution précise ou causaient des décalages visuels. La solution retenue a été de calculer les positions et les dimensions de manière relative, puis de mettre à jour l'affichage automatiquement lors du redimensionnement. Cela a rendu l'interface plus stable, plus professionnelle et plus facile à utiliser.
   <br><br>
 
 **Y a-t-il eu un moment où vous avez réellement senti que les trois disciplines (mathématiques, sciences, informatique) se renforçaient mutuellement dans votre travail ? Décrivez ce moment.**
@@ -53,19 +53,22 @@ Le plus gros problème scientifique rencontré a été la physique, sourtout la 
 *(Identifiez trois liens entre les éléments techniques du projet et les notions abordées dans les cours de cette discipline.)*
 
 * **Mathématiques :**
-  1. <br>
-  2. <br>
-  3. <br>
+  1. Le calcul vectoriel a été consolidé avec la gestion des positions, des vitesses et des directions des boules. Chaque déplacement et chaque rebond demandaient de manipuler des vecteurs, des normales et des projections.
+  2. La géométrie analytique a été appliquée dans la détection des collisions avec les bandes, les segments de table et les poches. Le projet nous a permis de mieux comprendre l'importance des distances, des intersections et des angles dans une simulation.
+  3. Les transformations géométriques ont été utilisées pour l'affichage des trajectoires, les mouvements de caméra et la représentation visuelle des objets dans l'espace. Cela a rendu plus concret le lien entre les calculs mathématiques et leur effet visible dans le jeu.
+  <br>
 
 * **Sciences :**
-  1. <br>
-  2. <br>
-  3. <br>
+  1. Les collisions entre les boules nous ont permis de revoir la conservation de la quantité de mouvement et de l'énergie. Même si la simulation reste une approximation, il fallait que les échanges de vitesse soient cohérents pour que le billard semble réaliste.
+  2. La friction entre les boules et le tapis a renforcé notre compréhension des forces opposées au mouvement. Le passage entre glissement, roulement et arrêt des boules nous a montré que la physique devait être modélisée progressivement pour obtenir un comportement naturel.
+  3. La rotation des boules et le transfert de spin ont permis de mieux comprendre le lien entre mouvement linéaire et mouvement angulaire. Ces notions étaient importantes pour que les boules ne donnent pas seulement l'impression de glisser, mais bien de rouler sur la table.
+  <br>
 
 * **Informatique :**
-  1. <br>
-  2. <br>
-  3. <br>
+  1. L'organisation du code en classes et en modules a consolidé notre compréhension de la programmation orientée objet. Les boules, la table, les profils, les sauvegardes et les widgets devaient être séparés clairement pour rendre le projet maintenable.
+  2. L'interface graphique nous a permis d'approfondir la gestion des événements, de l'affichage dynamique et de l'expérience utilisateur. Les boutons, les fenêtres, les images redimensionnées et les interactions avec le joueur demandaient une logique informatique précise.
+  3. Les sauvegardes en JSON et la communication avec la tablette ont renforcé notre compréhension de la sérialisation, des échanges de données et de la structure d'une application complète.
+  <br>
 
 ---
 
