@@ -270,40 +270,63 @@ J'étais presque toujours le premier dans les appels le soir et je poussais les 
 
 ### Étudiant(e) : [Votre Nom et Prénom]
 
-**1. Quelle est votre satisfaction personnelle du résultat final obtenu ?**
+**1. Quelle est votre satisfaction personnelle du résultat final obtenu?
 
-<br><br>
+<br>Je suis satisfait du résultat final obtenu. Bien que j'aurais aimé ajouter quelques détails comme la possibilité de personnaliser notre profil ou même la création de défis impliquant des positions initiales délicates, l'esthétisme global du jeu et les détails déjà implémenté suffisent à me satisfaire du projet. J'aime particulièrement la musique de fond et tous les effets sonores et visuels qui donnent vie au jeu. Je suis aussi satisfait des solutions que nous avons eu au niveau de la simulation comme l'implémentation d'un visuel 3d pour visualiser le déplacement de sphères ou le choix d'un algorithme de détection de collision continue pour une simulation fluide. Some tout, je trouve que nous avons bien réussi à camoufler la complexité des sciences derrière un interface ludique pour être à la hauteur des attentes d'un large public ayant un niveau d'expertise varié dans différents secteurs.<br>
 
-**2. En considérant chacune des disciplines, discutez de la valeur de votre contribution personnelle à la réalisation du projet.**  
-*(Nommez au moins 2 accomplissements personnels pour chacune des disciplines. Si vous n'y avez pas participé significativement, indiquez-le.)*
+**2. En considérant chacune des disciplines, discutez de la valeur de votre contribution personnelle à la réalisation du projet. On vous demande de nommer au moins 2 accomplissements personnels pour chacune des disciplines suivantes. Toutefois, si vous n'avez pas participé significativement à la discipline, indiquez-le.
+    
+    - Mathématiques:
+     Implémentation de l'algorithme de détection de collision continue (Recherche du time of impact).
+     Utilisation du calcul matriciel pour opérer les calculs physiques.
 
-* **Mathématiques :**
-  <br><br>
-* **Sciences :**
-  <br><br>
-* **Informatique :**
-  <br><br>
-* **Gestion :**
-  <br><br>
+    - Sciences
+    Recherches sur les différentes méthodes d'aborder les collisions et réflexions sur les moyens d’adapter nos recherches à la programmation.
 
-**3. En considérant le travail d'équipe, discutez de votre expérience personnelle.**
+    Recherches sur les différentes méthodes de prédiction du mouvement et réflexions sur les moyens d'adapter nos recherches à la programmation.
 
-* **Quel a été le meilleur et le pire aspect de la collaboration au niveau de l'équipe ?**
-  <br><br>
-* **Quel a été le meilleur et le pire aspect de la collaboration au niveau de votre apport personnel ?**
-  <br><br>
-* **Quelles sont les leçons que vous tirez de cette expérience pour vos futurs projets d'équipe ?**
-  <br><br>
+    - Informatique
+    Je n’ai pas participé significativement à la discipline informatique du projet.
 
-**4. Bilan global :**
 
-* **Êtes-vous satisfait de votre projet d’intégration ?**
-  <br><br>
-* **Êtes-vous satisfait de vos études collégiales ?**
-  <br><br>
-* **Avez-vous l'impression d'avoir atteint vos objectifs initiaux en vous inscrivant au programme ?**
-  <br><br>
-* **Vous sentez-vous prêt à poursuivre vos études universitaires ?**
-  <br><br>
-* **Si vous deviez laisser un conseil ou un avertissement à la prochaine cohorte qui débutera ce cours, que leur diriez-vous ?**
-  <br><br>
+    - Gestion
+    Contribution à détendre l’atmosphère quand des conflits avaient lieux.
+    Contribution à approfondir les réflexions lorsque des idées étaient lancé.
+    
+
+
+**3. En considérant le travail d'équipe, discutez de votre expérience personnelle.
+
+    - Quel a été le meilleur et le pire aspect de la collaboration au niveau de l'équipe? Détaillez votre réponse.
+
+<br>Selon moi, le meilleur aspect de la collaboration a été la dédication de l’équipe à rester tard le soir et à travailler sans relâche même lorsque nous étions en période d’examen. Le pire aspect serait la mauvaise communication qui a parfois mené à travailler sur des choses en double ou reprendre du travail déjà entreprit.<br>
+
+    - Quel a été le meilleur et le pire aspect de la collaboration au niveau de votre apport personnel? Détaillez votre réponse.
+
+<br>Le meilleur aspect de la collaboration au niveau de mon apport personnel a selon moi été ma capacité à aborder des problèmes de manière calme et logique lorsque mes collègues étaient au bout de leurs patience. Le pire aspect a cependant été que j’avais tendance à agir de manière égoïste et quitter les appels quelques heures avant mes collègues, heures qui se sont visiblement accumulé au courant de la session lorsque que je me sentais un peu à l’arrière, car le projet avançait dans mon dos.<br>
+
+    - Toujours du point de vue de votre expérience personnelle, quelles sont les leçons que vous tirez de cette expérience pour vos futurs projets d'équipe?
+
+<br>Ce projet a été une expérience marquante pour ma relation avec le travail en équipe. C’est l’une des rares fois que je me suis senti de l’arrière et ou j’ai du réellement délaisser mon habitude de travailler seul et faire confiance à mes coéquipiers. J’ai pris lors de mon parcours scolaire l’habitude de simplement faire confiance à mes compétences et m’occuper d’effectuer le travail en plus grande partie possible. Durant ce projet, j’ai dû reconnaitre les forces de mon équipe et  faire confiance en leurs capacité car la charge de travail de travail était beaucoup trop grande pour un travail solitaire.<br>
+
+ Cette dernière question est en cinq volets :
+
+    - Êtes-vous satisfait de votre projet d'intégration?
+
+<br>Oui, je suis satisfait du projet lorsque je regarde maintenant le parcours que nous avons fait, mais je me souviens que ce n’est pas le sentiment que j’ai ressenti tout au long du projet. Beaucoup de frustration et de stress ont été vécu durant la création de cette simulation de billard, mais je comprends que cela est le cout de l’apprentissage que j’ai fait cette session.<br>
+
+    - Êtes-vous satisfait de vos études collégiales?
+
+<br>Je suis en partie satisfait de mes études collégiales. Je suis content d’avoir réussi à finir le programme sans friction et d’avoir pu profiter d’un enseignement supérieur par de bons enseignants. C’était toutefois un défi de m’adapter aux exigences des études collégiales et des exigences aussi d’une vie en appartement. Je sens que mon temps passé au cégep a eu l’effet escompté et m’a fait développer certaines parties de moi.<br>
+
+    - Avez-vous l'impression d'avoir atteint vos objectifs initiaux en vous inscrivant au programme?
+
+<br>Mes objectifs en m’inscrivant à ce programme n’étaient pas clairement définit. Mon objectif principal était évidemment d’obtenir mon DEC, mais j’ai été agréablement surpris par l’informatique. Je croyais avant ce programme que l’informatique était une activité pour les intellectuels et ne voyais pas complètement la pertinence. Je vois maintenant les tonnes de possibilités qui s’ouvre avec la programmation et c’est selon moi la plus grande valeur qu’a apporté mes études à mon bagage personnel.<br>
+
+    - Vous sentez-vous prêt à poursuivre vos études universitaires?
+
+<br>Oui, je me sens prêt à poursuivre mes études universitaires. Je suis heureux de finalement arriver à une étape ou ce qui m’est enseigné est réellement aligné avec mes intérêts. Aussi, j’aime les défis et je sens que l’université m’en apportera de bons. Avec une bonne balance dans mon quotidien, je sens que l’université peut réellement être un lieu qui me permettra de m’accomplir en tant que personne.<br>
+
+    - Si vous deviez laisser un conseil ou un avertissement à la prochaine cohorte qui débutera ce cours, que leur diriez-vous?
+
+<br>Je conseil à la prochaine cohorte d’améliorer l’aspect social du programme. Il y aurait le potentiel de mettre en place des activités hors cours ou des activités en général.<br>
