@@ -35,7 +35,8 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
   <br><br>
 
 **Y a-t-il eu un moment où vous avez réellement senti que les trois disciplines (mathématiques, sciences, informatique) se renforçaient mutuellement dans votre travail ? Décrivez ce moment.**
-<br> 
+
+<br> Lorsque nous avions la première version fonctionnelle du jeu. Nous avons enfin vu la physique de collisions et de friction en jeu, les vecteurs normaux de vitesse bien fonctionnels qui créaient un mouvement réaliste et fluide ainsi que tous les éléments d'informatique comme le 3D qui permettait de bien visualiser ce qui se passait et tous les widgets autour qui permettaient d'intéragir avec le jeu.
 
 <br><br>
 
@@ -45,9 +46,9 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
 
 **Quels sont les résultats les plus significatifs de votre projet d’intégration ? (maximum 3)**
 
-1. <br>
-2. <br>
-3. <br>
+1. La visualisation du jeu de billard en 3D.
+2. Les éléments de UX (effets sonores / visuels).
+3. La fluidité de la simulation de physique.
 
 **En considérant chacune des disciplines, comment la réalisation du projet a permis de consolider votre compréhension des concepts couverts ?**  
 *(Identifiez trois liens entre les éléments techniques du projet et les notions abordées dans les cours de cette discipline.)*
@@ -59,7 +60,7 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
   <br>
 
 * **Sciences :**
-  1. Les collisions entre les boules nous ont permis de revoir la conservation de la quantité de mouvement et de l'énergie. Même si la simulation reste une approximation, il fallait que les échanges de vitesse soient cohérents pour que le billard semble réaliste.
+  1. Les collisions entre les boules nous ont permis de revoir la conservation de la quantité de mouvement et de l'énergie. Il fallait que les échanges de vitesse soient cohérents pour que le billard semble réaliste.
   2. La friction entre les boules et le tapis a renforcé notre compréhension des forces opposées au mouvement. Le passage entre glissement, roulement et arrêt des boules nous a montré que la physique devait être modélisée progressivement pour obtenir un comportement naturel.
   3. La rotation des boules et le transfert de spin ont permis de mieux comprendre le lien entre mouvement linéaire et mouvement angulaire. Ces notions étaient importantes pour que les boules ne donnent pas seulement l'impression de glisser, mais bien de rouler sur la table.
   <br>
@@ -67,7 +68,7 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
 * **Informatique :**
   1. L'organisation du code en classes et en modules a consolidé notre compréhension de la programmation orientée objet. Les boules, la table, les profils, les sauvegardes et les widgets devaient être séparés clairement pour rendre le projet maintenable.
   2. L'interface graphique nous a permis d'approfondir la gestion des événements, de l'affichage dynamique et de l'expérience utilisateur. Les boutons, les fenêtres, les images redimensionnées et les interactions avec le joueur demandaient une logique informatique précise.
-  3. Les sauvegardes en JSON et la communication avec la tablette ont renforcé notre compréhension de la sérialisation, des échanges de données et de la structure d'une application complète.
+  3. Les sauvegardes en JSON et la communication avec la tablette ont renforcé notre compréhension de la sérialisation, des échanges de données et de la structure d'une application complète. Le projet devait conserver des informations et communiquer avec d'autres composants.
   <br>
 
 ---
@@ -77,12 +78,15 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
 **Discutez de la valeur des points suivants dans le contexte de la réalisation :**
 
 * **La pertinence d'avoir fait une conception initiale d'environ 5 semaines :**
+  La conception nous a permis de mieux comprendre à quoi ressemblerait le projet. Elle nous a aussi permis de connaître en avance à peu près tout ce que nous avions à faire et de nous séparer les grandes tâches à l'avance en binômes ou par personne, avec une échéance générale pour chacune. Nous étions sûrs de tous être sur la même page et d'avoir la même vision d'où le projet se dirige et à quoi on s'attends comme résultat final.
   <br><br>
 
 * **La pertinence des rencontres hebdomadaires Scrum :**
+  Nous pouvions tout mettre à niveau entre nous et voir ce qui a été complété, ce qu'il reste à faire et pour quand, où il y a des bogues à régler ou même discuter de problèmes dans l'équipe comme la gestion des tâches ou la communication. Avoir un temps de discussion à chaque semaine permettait aussi de se diviser quelques sous-tâches à compléter par semaine jusqu'au prochain SCRUM, ce qui nous gardait organisés et efficaces.
   <br><br>
 
 * **L'utilisation de GitHub pour la gestion des documents :**
+  GitHub nous a permis de tous travailler simultanément sur le projet et parfois sur les mêmes éléments sans nuire à la productivité du reste de l'équipe. À chaque nouvelle fonctionnalité à ajouter, nous avons créé des branches et cela nous a permis de considerer ce que nous aimons ou aimons moins et ce que nous voulons garder ou non sans devoir tout effacer du projet ou remodifier les fichiers. Si quelque chose ne nous plaisait pas sur une branche, nous la laissions simplement de côté et ne la mettait pas sur la branche principale.
   <br><br>
 
 ---
@@ -92,27 +96,26 @@ En informatique, l'un des problèmes techniques les plus difficiles à résoudre
 **Spécifications fonctionnelles réussies**  
 *(Liste d'environ 10 éléments fonctionnels, triés du plus significatif au moins significatif)*
 
-1. <br>
-2. <br>
-3. <br>
-4. <br>
-5. <br>
-6. <br>
-7. <br>
-8. <br>
-9. <br>
-10. <br>
+1. Moteur physique
+2. Visualisation en 3D
+3. Création et chargement de parties
+4. Barre de puissance de tir
+5. Système de visée et de trajectoire
+6. Heatmap de collisions
+7. Balle de sélection de spin
+8. Création et chargement de profils
+9. Menus de réglages et de configuration
+10. Système de bruitages et effets sonores
 
 **Spécifications fonctionnelles abandonnées ou non terminées**  
 *(Maximum de 5 éléments. Donnez une brève explication d'une seule phrase pour chacun)*
 
-1. <br>
-2. <br>
-3. <br>
-4. <br>
-5. <br>
+1. Adversaire IA : Manque de temps.
+2. Mise à jour des profils : Manque de temps.
+3. Affichage des heatmap au rechergement d'une partie : Manque de temps (bogue trouvé pendant la présentation).
+4. Menu de réglages dans le menu principal non implémenté : Manque de temps et oubli / moins prioritaire.
 
----
+
 ---
 
 ## Partie 2 : Synthèse individuelle
