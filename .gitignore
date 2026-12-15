@@ -188,3 +188,8 @@ Desktop.ini
 # nvim
 lazy.nvim/
 lazy-lock.json
+
+dev/app/resource/compiled_resource_rc.py
+.vs/
+__pycache__/
+typings/
