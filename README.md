@@ -7,7 +7,7 @@
 ![Photoshop](https://img.shields.io/badge/Photoshop-Image%20Editing-31A8FF)
 ![Logo du projet](dev/app/assets/logo.png)
 
-# Le Coup Parfait
+# WMMH : Perfect Shot
  
 A realistic 3D billiards game built in Python with PySide6 and Qt Quick 3D, featuring a custom physics simulation engine, shot trajectory prediction, and a tablet that can be used as a wireless cue controller.
  
